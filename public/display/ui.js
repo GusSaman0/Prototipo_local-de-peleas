@@ -1,0 +1,99 @@
+// Pantallas HTML de la pantalla principal: lobby, selección de modo, HUD y pausa.
+import { PHASE } from '/shared/protocol.js';
+
+const $ = (id) => document.getElementById(id);
+
+export class DisplayUI {
+  constructor({ onMode, onPause, onLobby }) {
+    this.onMode = onMode;
+    this.characters = [];
+    this.charById = new Map();
+    this.modes = [];
+    $('pauseBtn').onclick = () => onPause(true);
+    $('resumeBtn').onclick = () => onPause(false);
+    $('lobbyBtn').onclick = () => onLobby();
+  }
+
+  setup({ qr, joinUrl, room, characters, modes }) {
+    this.characters = characters;
+    this.charById = new Map(characters.map((c) => [c.id, c]));
+    this.modes = modes;
+    $('qr').src = qr;
+    $('miniQr').src = qr;
+    $('roomCode').textContent = room;
+    $('joinUrl').textContent = joinUrl;
+
+    $('chars').innerHTML = characters.map((c) => `
+      <div class="char" data-id="${c.id}">
+        <div class="circle" style="background:${c.color}">${esc(c.name[0])}</div>
+        <b>${esc(c.name)}</b>
+        <div class="pickers"></div>
+      </div>`).join('');
+
+    $('modeList').innerHTML = modes.map((m) => `
+      <button class="mode" data-mode="${m.id}"><b>${esc(m.name)}</b><span>${esc(m.desc)}</span></button>`).join('');
+    $('modeList').querySelectorAll('.mode').forEach((b) => { b.onclick = () => this.onMode(b.dataset.mode); });
+  }
+
+  show(id) {
+    for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id);
+    if (id === 'modes') $('modeList').querySelector('.mode')?.focus();
+  }
+
+  renderRoom(room) {
+    const screen = room.phase === PHASE.MATCH ? 'game' : room.phase === PHASE.MODE ? 'modes' : 'lobby';
+    this.show(screen);
+    $('pause').classList.toggle('on', room.phase === PHASE.MATCH && room.paused);
+    this.renderPlayers(room);
+  }
+
+  renderPlayers(room) {
+    const { players, maxPlayers, minPlayers } = room;
+
+    // Puntos de color bajo cada personaje: quién lo eligió.
+    for (const el of $('chars').children) {
+      const picks = players.filter((p) => p.characterId === el.dataset.id);
+      el.querySelector('.pickers').innerHTML = picks.map((p) => `<span class="dot" style="background:${p.color}" title="${esc(p.name)}"></span>`).join('');
+    }
+
+    const cards = players.map((p) => {
+      const ch = this.charById.get(p.characterId);
+      const mini = ch ? `<div class="mini" style="background:${ch.color}">${esc(ch.name[0])}</div>` : '<div class="mini">?</div>';
+      const st = !p.connected ? 'Desconectado' : p.ready ? 'LISTO' : ch ? ch.name : 'Eligiendo…';
+      return `<div class="pl ${p.ready ? 'ready' : ''} ${p.connected ? '' : 'off'}" style="border-left-color:${p.color}">
+        ${mini}<div style="min-width:0"><div class="nm">${esc(p.name)}</div><div class="st">${esc(st)}</div></div></div>`;
+    });
+    for (let i = players.length; i < Math.max(minPlayers, Math.min(maxPlayers, players.length + 1)); i++) {
+      cards.push('<div class="pl empty">Esperando…</div>');
+    }
+    $('players').innerHTML = cards.join('');
+
+    const active = players.filter((p) => p.connected);
+    const ready = active.filter((p) => p.ready).length;
+    $('lobbyStatus').textContent = active.length < minPlayers
+      ? `Se necesitan al menos ${minPlayers} jugadores`
+      : `Listos ${ready}/${active.length}. Cuando todos presionen "Listo" se elige el modo.`;
+  }
+
+  renderScore(snapshotPlayers, infoById) {
+    const rows = [...snapshotPlayers].sort((a, b) => b.k - a.k || a.d - b.d);
+    $('score').innerHTML = rows.map((s) => {
+      const p = infoById.get(s.id);
+      return p ? `<div style="border-left-color:${p.color}">${esc(p.name)} · ${s.k} KO</div>` : '';
+    }).join('');
+  }
+
+  feed(text) {
+    const el = document.createElement('div');
+    el.textContent = text;
+    $('feed').prepend(el);
+    setTimeout(() => el.remove(), 3500);
+    while ($('feed').children.length > 4) $('feed').lastChild.remove();
+  }
+
+  connection(ok) { $('conn').style.display = ok ? 'none' : 'block'; }
+}
+
+export function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}

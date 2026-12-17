@@ -1,0 +1,31 @@
+// Protocolo compartido entre servidor, pantalla y teléfonos.
+// Todos los mensajes son JSON: { t: <tipo>, ...datos }
+
+export const MSG = {
+  // cliente -> servidor
+  HELLO: 'hello',          // { role: 'display' } | { role: 'controller', room, name, playerId?, token? }
+  SELECT: 'select',        // { characterId }
+  READY: 'ready',          // { ready: bool }
+  INPUT: 'input',          // { mx, my, a, b, x, y }   (mx,my en -1..1, arriba = +1)
+  MODE: 'mode',            // { mode }                 (solo pantalla)
+  PAUSE: 'pause',          // { paused: bool }         (solo pantalla)
+  TO_LOBBY: 'toLobby',     //                          (solo pantalla)
+
+  // servidor -> cliente
+  WELCOME: 'welcome',      // controller: { playerId, token, characters } | display: { room, joinUrl, qr, characters, modes }
+  ERROR: 'error',          // { code, message }
+  ROOM: 'room',            // { phase, paused, mode, minPlayers, players: [...] }
+  MATCH: 'match',          // { arena } al iniciar partida
+  STATE: 'state',          // { st: tiempo servidor ms, p: [...] } a frecuencia fija
+  EVENT: 'event',          // { kind: 'hit' | 'ko' | 'respawn', ... }
+};
+
+export const PHASE = {
+  LOBBY: 'lobby',   // selección de personaje
+  MODE: 'mode',     // todos listos: la pantalla elige modo
+  MATCH: 'match',   // en partida (puede estar en pausa)
+};
+
+export const MODES = [
+  { id: 'arena', name: 'Arena libre', desc: 'Todos contra todos. Reapareces a los 3 s. Sin ganador: para probar.' },
+];

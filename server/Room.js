@@ -1,0 +1,227 @@
+// Sala: jugadores, fases (lobby -> modo -> partida <-> pausa), reconexión y loop de simulación.
+import { randomBytes } from 'node:crypto';
+import { MSG, PHASE, MODES } from '../shared/protocol.js';
+import { Player } from './Player.js';
+import { Simulation } from './game/Simulation.js';
+
+const PLAYER_COLORS = [
+  '#ff595e', '#1982c4', '#ffca3a', '#8ac926', '#6a4c93', '#ff924c',
+  '#00bbf9', '#f15bb5', '#52b788', '#fee440', '#ffffff', '#9b5de5',
+];
+
+export class Room {
+  constructor({ characters, config, joinUrl, qr }) {
+    this.code = randomCode();
+    this.characters = characters;       // { characters: [], byId: Map }
+    this.cfg = config;
+    this.joinUrl = `${joinUrl}?room=${this.code}`;
+    this.qr = qr;                       // función async (url) => dataURL
+    this.qrDataUrl = null;
+    this.players = new Map();           // id -> Player
+    this.displays = new Set();          // ws de pantallas principales
+    this.phase = PHASE.LOBBY;
+    this.paused = false;
+    this.mode = null;
+    this.sim = null;
+    this.nextId = 1;
+  }
+
+  async init() {
+    this.qrDataUrl = await this.qr(this.joinUrl);
+    this.startLoop();
+  }
+
+  // ---------- conexiones ----------
+
+  addDisplay(ws) {
+    this.displays.add(ws);
+    send(ws, {
+      t: MSG.WELCOME, role: 'display', room: this.code, joinUrl: this.joinUrl, qr: this.qrDataUrl,
+      characters: this.characters.characters, modes: MODES,
+    });
+    if (this.sim) send(ws, { t: MSG.MATCH, mode: this.mode, arena: this.sim.arena });
+    send(ws, this.roomMsg());
+  }
+
+  removeDisplay(ws) { this.displays.delete(ws); }
+
+  joinController(ws, msg) {
+    if (msg.room !== this.code) return { error: 'room', message: 'La sala ya no existe. Escanea el QR de nuevo.' };
+
+    // Reconexión con token.
+    const existing = this.players.get(msg.playerId);
+    if (existing && existing.token === msg.token) {
+      if (existing.ws && existing.ws !== ws) existing.ws.close(4000, 'replaced');
+      existing.attach(ws);
+      this.welcome(existing);
+      this.broadcastRoom();
+      return { player: existing };
+    }
+
+    const name = String(msg.name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12);
+    if (!name) return { error: 'needName', message: 'Escribe tu nombre.' };
+    if (this.players.size >= this.cfg.maxPlayers) return { error: 'full', message: 'La sala está llena (12).' };
+
+    const used = new Set([...this.players.values()].map((p) => p.color));
+    const color = PLAYER_COLORS.find((c) => !used.has(c)) || '#cccccc';
+    const player = new Player(String(this.nextId++), name, color);
+    player.attach(ws);
+    this.players.set(player.id, player);
+    this.welcome(player);
+    this.refreshReadyPhase();
+    this.broadcastRoom();
+    return { player };
+  }
+
+  welcome(p) {
+    p.send({ t: MSG.WELCOME, role: 'controller', playerId: p.id, token: p.token, characters: this.characters.characters });
+  }
+
+  disconnectController(player, ws) {
+    if (player.ws !== ws) return; // conexión vieja ya reemplazada
+    player.detach();
+    player.graceTimer = setTimeout(() => this.removePlayer(player), this.cfg.reconnectGraceMs);
+    this.refreshReadyPhase();
+    this.broadcastRoom();
+  }
+
+  removePlayer(player) {
+    if (player.connected) return;
+    this.players.delete(player.id);
+    this.sim?.removeBody(player.id);
+    this.refreshReadyPhase();
+    this.broadcastRoom();
+  }
+
+  // ---------- mensajes ----------
+
+  onControllerMessage(p, m) {
+    switch (m.t) {
+      case MSG.INPUT:
+        p.setInput(m);
+        break;
+      case MSG.SELECT:
+        if (p.ready || !this.characters.byId.has(m.characterId)) return;
+        p.characterId = m.characterId;
+        this.broadcastRoom();
+        break;
+      case MSG.READY: {
+        const ready = !!m.ready && !!p.characterId;
+        if (this.phase === PHASE.MATCH) {
+          if (!ready || p.ready) return; // en partida solo se puede "entrar"
+          p.ready = true;
+          this.sim?.addBody(p);
+        } else {
+          p.ready = ready;
+          this.refreshReadyPhase();
+        }
+        this.broadcastRoom();
+        break;
+      }
+    }
+  }
+
+  onDisplayMessage(ws, m) {
+    switch (m.t) {
+      case MSG.MODE:
+        if (this.phase === PHASE.MODE && MODES.some((x) => x.id === m.mode)) this.startMatch(m.mode);
+        break;
+      case MSG.PAUSE:
+        if (this.phase !== PHASE.MATCH) return;
+        this.paused = !!m.paused;
+        this.broadcastRoom();
+        break;
+      case MSG.TO_LOBBY:
+        this.toLobby();
+        break;
+    }
+  }
+
+  // ---------- fases ----------
+
+  refreshReadyPhase() {
+    if (this.phase === PHASE.MATCH) return;
+    const active = [...this.players.values()].filter((p) => p.connected);
+    const allReady = active.length >= this.cfg.minPlayers && active.every((p) => p.ready);
+    this.phase = allReady ? PHASE.MODE : PHASE.LOBBY;
+  }
+
+  startMatch(mode) {
+    const players = [...this.players.values()].filter((p) => p.ready && p.characterId);
+    this.mode = mode;
+    this.phase = PHASE.MATCH;
+    this.paused = false;
+    this.sim = new Simulation({
+      characters: this.characters.byId, config: this.cfg, players,
+      onEvent: (e) => this.onSimEvent(e),
+    });
+    this.toDisplays({ t: MSG.MATCH, mode, arena: this.sim.arena });
+    this.broadcastRoom();
+  }
+
+  toLobby() {
+    this.phase = PHASE.LOBBY;
+    this.paused = false;
+    this.mode = null;
+    this.sim = null;
+    for (const p of this.players.values()) p.ready = false;
+    this.broadcastRoom();
+  }
+
+  onSimEvent(e) {
+    const msg = { t: MSG.EVENT, ...e };
+    this.players.get(e.target)?.send(msg);
+    if (e.kind === 'ko') this.players.get(e.by)?.send(msg);
+    this.toDisplays(msg);
+  }
+
+  // ---------- loop de tick fijo ----------
+
+  startLoop() {
+    const dt = 1 / this.cfg.tickRate;
+    const ticksPerSnap = Math.max(1, Math.round(this.cfg.tickRate / this.cfg.snapshotRate));
+    let last = performance.now();
+    let acc = 0;
+    let tick = 0;
+    setInterval(() => {
+      const now = performance.now();
+      acc += Math.min(0.25, (now - last) / 1000);
+      last = now;
+      while (acc >= dt) {
+        acc -= dt;
+        if (!this.sim || this.paused) continue;
+        this.sim.step(dt, this.players);
+        if (++tick % ticksPerSnap === 0) this.toDisplays({ t: MSG.STATE, ...this.sim.snapshot() });
+      }
+    }, 1000 / this.cfg.tickRate / 2); // revisa al doble de la frecuencia para reducir jitter
+  }
+
+  // ---------- difusión ----------
+
+  roomMsg() {
+    return {
+      t: MSG.ROOM, phase: this.phase, paused: this.paused, mode: this.mode,
+      minPlayers: this.cfg.minPlayers, maxPlayers: this.cfg.maxPlayers,
+      players: [...this.players.values()].map((p) => p.publicInfo()),
+    };
+  }
+
+  broadcastRoom() {
+    const msg = this.roomMsg();
+    this.toDisplays(msg);
+    const data = JSON.stringify(msg);
+    for (const p of this.players.values()) if (p.ws?.readyState === 1) p.ws.send(data);
+  }
+
+  toDisplays(msg) {
+    const data = JSON.stringify(msg);
+    for (const ws of this.displays) if (ws.readyState === 1) ws.send(data);
+  }
+}
+
+function send(ws, msg) { if (ws.readyState === 1) ws.send(JSON.stringify(msg)); }
+
+function randomCode() {
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  return [...randomBytes(4)].map((b) => abc[b % abc.length]).join('');
+}

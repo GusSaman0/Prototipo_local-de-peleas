@@ -1,0 +1,66 @@
+// Pantalla principal: une red, UI y render.
+import { MSG, PHASE } from '/shared/protocol.js';
+import { Socket } from '/common/ws-client.js';
+import { DisplayUI } from './ui.js';
+import { Renderer } from './render.js';
+
+let room = null;
+const infoById = new Map();
+
+
+const ui = new DisplayUI({
+  onMode: (mode) => socket.send({ t: MSG.MODE, mode }),
+  onPause: (paused) => socket.send({ t: MSG.PAUSE, paused }),
+  onLobby: () => socket.send({ t: MSG.TO_LOBBY }),
+});
+
+const renderer = new Renderer(document.getElementById('canvas'), document.getElementById('plates'));
+
+const socket = new Socket({
+  onOpen: () => socket.send({ t: MSG.HELLO, role: 'display' }),
+  onStatus: (s) => ui.connection(s === 'open'),
+  onMessage: handle,
+});
+
+let scoreTimer = 0;
+
+function handle(m) {
+  switch (m.t) {
+    case MSG.WELCOME:
+      ui.setup(m);
+      renderer.setCharacters(m.characters);
+      break;
+    case MSG.ROOM:
+      room = m;
+      infoById.clear();
+      for (const p of m.players) infoById.set(p.id, p);
+      renderer.setPlayers(m.players);
+      if (m.phase !== PHASE.MATCH && renderer.active) renderer.clearMatch();
+      ui.renderRoom(m);
+      break;
+    case MSG.MATCH:
+      renderer.buildArena(m.arena);
+      break;
+    case MSG.STATE:
+      renderer.pushSnapshot(m);
+      if (performance.now() - scoreTimer > 500) { scoreTimer = performance.now(); ui.renderScore(m.p, infoById); }
+      break;
+    case MSG.EVENT:
+      if (m.kind === 'ko') {
+        const a = infoById.get(m.by)?.name ?? '?';
+        const b = infoById.get(m.target)?.name ?? '?';
+        ui.feed(`${a} noqueó a ${b}`);
+      }
+      break;
+  }
+}
+
+window.addEventListener('keydown', (e) => {
+  if (!room) return;
+  if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+    if (room.phase === PHASE.MATCH) socket.send({ t: MSG.PAUSE, paused: !room.paused });
+  } else if (e.key === 'Enter' && room.phase === PHASE.MODE) {
+    const focused = document.activeElement?.dataset?.mode;
+    if (!focused) socket.send({ t: MSG.MODE, mode: 'arena' });
+  }
+});

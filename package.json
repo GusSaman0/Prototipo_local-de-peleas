@@ -1,0 +1,20 @@
+{
+  "name": "prototipo-local-de-peleas",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Juego de peleas local 2.5D: la PC es la pantalla y servidor, los teléfonos son controles vía QR.",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "solo": "MIN_PLAYERS=1 node server/index.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "express": "^5.1.0",
+    "qrcode": "^1.5.4",
+    "three": "^0.187.0",
+    "ws": "^8.18.0"
+  }
+}

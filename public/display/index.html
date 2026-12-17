@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Peleas – Pantalla</title>
+  <script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js" } }</script>
+  <style>
+    :root { --bg:#14151f; --panel:#1f2130; --panel2:#2a2d40; --text:#f2f2f7; --muted:#8b8fa8; --accent:#ffd166; --ok:#06d6a0; }
+    * { box-sizing: border-box; margin: 0; }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font: 16px/1.3 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; overflow: hidden; user-select: none; }
+    .screen { position: absolute; inset: 0; display: none; }
+    .screen.on { display: flex; }
+    button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+
+    /* Lobby */
+    #lobby { flex-direction: column; padding: 28px 36px; gap: 24px; }
+    .lobby-top { flex: 1; display: flex; gap: 36px; min-height: 0; }
+    .join { width: 300px; flex-shrink: 0; background: var(--panel); padding: 20px; display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; }
+    .join img { width: 100%; image-rendering: pixelated; background: #fff; }
+    .join .code { font-size: 40px; font-weight: 800; letter-spacing: 6px; color: var(--accent); }
+    .join .url { font-size: 13px; color: var(--muted); word-break: break-all; }
+    .roster { flex: 1; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+    h1 { font-size: 30px; font-weight: 800; }
+    h2 { font-size: 15px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; }
+    .chars { display: flex; flex-wrap: wrap; gap: 26px; }
+    .char { width: 120px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .char .circle { width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center; font-size: 44px; font-weight: 800; color: #14151f; position: relative; }
+    .char .pickers { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; min-height: 14px; }
+    .dot { width: 14px; height: 14px; border-radius: 50%; }
+    .players { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+    .pl { background: var(--panel); padding: 10px 12px; display: flex; align-items: center; gap: 10px; border-left: 6px solid; min-width: 0; }
+    .pl.off { opacity: .35; }
+    .pl .mini { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font-weight: 800; color: #14151f; background: var(--panel2); }
+    .pl .nm { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pl .st { font-size: 12px; color: var(--muted); }
+    .pl.ready .st { color: var(--ok); font-weight: 700; }
+    .pl.empty { border-left-color: var(--panel2); color: var(--muted); justify-content: center; }
+    .status { font-size: 18px; color: var(--muted); text-align: center; }
+
+    /* Modos */
+    #modes { flex-direction: column; align-items: center; justify-content: center; gap: 28px; }
+    .mode { width: 420px; background: var(--panel); padding: 28px; text-align: left; border-left: 8px solid var(--accent); }
+    .mode:hover, .mode:focus { background: var(--panel2); outline: none; }
+    .mode b { display: block; font-size: 28px; margin-bottom: 6px; }
+    .mode span { color: var(--muted); }
+
+    /* Juego */
+    #game canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #plates { position: absolute; inset: 0; pointer-events: none; }
+    .plate { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; gap: 3px; will-change: transform; }
+    .plate .n { padding: 2px 8px; font-weight: 800; font-size: 14px; color: #14151f; white-space: nowrap; }
+    .plate .hp { width: 64px; height: 6px; background: #0008; }
+    .plate .hp i { display: block; height: 100%; background: var(--ok); }
+    .plate.ko .n { opacity: .5; }
+    #pauseBtn { position: absolute; top: 16px; right: 16px; width: 56px; height: 56px; background: var(--panel); font-size: 22px; font-weight: 800; }
+    #score { position: absolute; top: 16px; left: 16px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+    #score div { background: #1f2130cc; padding: 3px 10px; border-left: 5px solid; }
+    #feed { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    #feed div { background: #1f2130dd; padding: 4px 12px; font-weight: 600; }
+    #miniQr { position: absolute; right: 16px; bottom: 16px; width: 92px; background: #fff; padding: 4px; opacity: .85; }
+
+    /* Pausa */
+    #pause { position: absolute; inset: 0; background: #14151fcc; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+    #pause.on { display: flex; }
+    #pause h1 { font-size: 64px; }
+    .btn { background: var(--panel2); padding: 14px 28px; font-weight: 700; min-width: 260px; }
+    .btn.primary { background: var(--accent); color: #14151f; }
+    .hint { color: var(--muted); font-size: 14px; }
+    #conn { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); color: #ef476f; font-weight: 700; display: none; }
+  </style>
+</head>
+<body>
+  <section id="lobby" class="screen">
+    <div class="lobby-top">
+      <div class="join">
+        <h2>Escanea para jugar</h2>
+        <img id="qr" alt="QR para unirse" />
+        <div class="code" id="roomCode">----</div>
+        <div class="url" id="joinUrl"></div>
+        <div class="hint">El teléfono debe estar en el mismo WiFi</div>
+      </div>
+      <div class="roster">
+        <h1>Elige tu personaje</h1>
+        <div class="chars" id="chars"></div>
+      </div>
+    </div>
+    <h2>Jugadores</h2>
+    <div class="players" id="players"></div>
+    <div class="status" id="lobbyStatus"></div>
+  </section>
+
+  <section id="modes" class="screen">
+    <h1>Modo de juego</h1>
+    <div id="modeList"></div>
+    <div class="hint">Clic o Enter para empezar</div>
+  </section>
+
+  <section id="game" class="screen">
+    <canvas id="canvas"></canvas>
+    <div id="plates"></div>
+    <div id="score"></div>
+    <div id="feed"></div>
+    <img id="miniQr" alt="QR" />
+    <button id="pauseBtn" title="Pausa (P)">II</button>
+    <div id="pause">
+      <h1>Pausa</h1>
+      <button class="btn primary" id="resumeBtn">Continuar</button>
+      <button class="btn" id="lobbyBtn">Volver a selección</button>
+      <div class="hint">P para continuar</div>
+    </div>
+  </section>
+
+  <div id="conn">Reconectando con el servidor…</div>
+  <script type="module" src="./display.js"></script>
+</body>
+</html>

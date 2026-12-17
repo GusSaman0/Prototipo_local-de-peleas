@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#14151f" />
+  <link rel="icon" href="data:," />
+  <title>Control</title>
+  <script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js" } }</script>
+  <link rel="stylesheet" href="./controller.css" />
+</head>
+<body>
+  <!-- 1. Nombre -->
+  <section id="join" class="screen">
+    <form id="joinForm" class="join-box">
+      <h1>¡A pelear!</h1>
+      <input id="nameInput" maxlength="12" autocomplete="off" autocapitalize="words" placeholder="Tu nombre" />
+      <button class="big" type="submit">Entrar</button>
+      <p id="joinError" class="error"></p>
+    </form>
+  </section>
+
+  <!-- 2. Selección de personaje -->
+  <section id="select" class="screen">
+    <div class="sel-top">
+      <div class="preview"><canvas id="previewCanvas"></canvas><div class="you" id="youTag"></div></div>
+      <div class="char-list" id="charList"></div>
+    </div>
+    <div class="sel-bottom">
+      <div class="info">
+        <div class="cname" id="cName">Elige un personaje</div>
+        <div class="stats" id="cStats"></div>
+      </div>
+      <div class="info skills">
+        <div><h3>Habilidades</h3><ul id="cAbilities"></ul></div>
+        <div><h3>Combos <small>(próximamente)</small></h3><ul id="cCombos"></ul></div>
+      </div>
+      <button id="readyBtn" class="ready" disabled>Listo</button>
+    </div>
+  </section>
+
+  <!-- 3. Espera -->
+  <section id="wait" class="screen center">
+    <h1 id="waitTitle">¡Todos listos!</h1>
+    <p id="waitText">Elijan el modo en la pantalla principal.</p>
+  </section>
+
+  <!-- 4. Control -->
+  <section id="pad" class="screen">
+    <div id="stickZone" class="stick-zone">
+      <div id="stickBase" class="stick-base"><div id="stickKnob" class="stick-knob"></div></div>
+      <span class="zone-hint">Mover</span>
+    </div>
+    <div class="pad-name" id="padName"></div>
+    <div class="buttons">
+      <button class="pbtn y" data-btn="y"><b>Y</b><span>Agachar</span></button>
+      <button class="pbtn x" data-btn="x"><b>X</b><span>Bloqueo</span></button>
+      <button class="pbtn b" data-btn="b"><b>B</b><span>Golpe</span></button>
+      <button class="pbtn a" data-btn="a"><b>A</b><span>Saltar</span></button>
+    </div>
+    <div id="pausedOverlay" class="overlay"><h1>Pausa</h1></div>
+  </section>
+
+  <div id="rotate" class="overlay rotate"><h1>Gira tu teléfono ↻</h1><p>El control funciona en horizontal</p></div>
+  <div id="conn" class="conn">Reconectando…</div>
+
+  <script type="module" src="./controller.js"></script>
+</body>
+</html>

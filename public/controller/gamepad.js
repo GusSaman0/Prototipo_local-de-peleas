@@ -1,0 +1,117 @@
+// Control en partida: joystick flotante a la izquierda y botones A/B/X/Y a la derecha.
+// Multitouch con Pointer Events. Envía entradas al cambiar y un latido cada 50 ms.
+
+const DEADZONE = 0.15;
+const HEARTBEAT_MS = 50;
+
+export class Gamepad {
+  constructor({ send }) {
+    this.send = send;
+    this.state = { mx: 0, my: 0, a: false, b: false, x: false, y: false };
+    this.lastSent = '';
+    this.enabled = false;
+    this.zone = document.getElementById('stickZone');
+    this.base = document.getElementById('stickBase');
+    this.knob = document.getElementById('stickKnob');
+    this.stickPointer = null;
+    this.origin = { x: 0, y: 0 };
+    this.radius = 70;
+    this.btnPointers = new Map(); // pointerId -> botón
+
+    this.initStick();
+    this.initButtons();
+    setInterval(() => this.flush(true), HEARTBEAT_MS);
+  }
+
+  setEnabled(on) {
+    this.enabled = on;
+    if (!on) this.reset();
+  }
+
+  reset() {
+    this.stickPointer = null;
+    this.btnPointers.clear();
+    document.querySelectorAll('.pbtn.down').forEach((b) => b.classList.remove('down'));
+    Object.assign(this.state, { mx: 0, my: 0, a: false, b: false, x: false, y: false });
+    this.knob.style.transform = '';
+    this.flush(true);
+  }
+
+  initStick() {
+    const z = this.zone;
+    z.addEventListener('pointerdown', (e) => {
+      if (this.stickPointer !== null) return;
+      e.preventDefault();
+      z.setPointerCapture(e.pointerId);
+      this.stickPointer = e.pointerId;
+      // Joystick flotante: la base aparece donde pones el dedo.
+      const r = z.getBoundingClientRect();
+      this.radius = this.base.offsetWidth / 2 - 10;
+      this.origin = { x: e.clientX, y: e.clientY };
+      this.base.style.left = `${e.clientX - r.left}px`;
+      this.base.style.top = `${e.clientY - r.top}px`;
+      this.moveStick(e);
+    });
+    z.addEventListener('pointermove', (e) => { if (e.pointerId === this.stickPointer) this.moveStick(e); });
+    const end = (e) => {
+      if (e.pointerId !== this.stickPointer) return;
+      this.stickPointer = null;
+      this.knob.style.transform = '';
+      this.state.mx = 0; this.state.my = 0;
+      this.flush();
+    };
+    z.addEventListener('pointerup', end);
+    z.addEventListener('pointercancel', end);
+  }
+
+  moveStick(e) {
+    let dx = e.clientX - this.origin.x;
+    let dy = e.clientY - this.origin.y;
+    const len = Math.hypot(dx, dy);
+    if (len > this.radius) { dx = (dx / len) * this.radius; dy = (dy / len) * this.radius; }
+    this.knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    let mx = dx / this.radius, my = -dy / this.radius; // arriba = +1
+    if (Math.hypot(mx, my) < DEADZONE) { mx = 0; my = 0; }
+    this.state.mx = Math.round(mx * 100) / 100;
+    this.state.my = Math.round(my * 100) / 100;
+    this.flush();
+  }
+
+  initButtons() {
+    for (const btn of document.querySelectorAll('.pbtn')) {
+      const key = btn.dataset.btn;
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        btn.setPointerCapture(e.pointerId);
+        this.btnPointers.set(e.pointerId, key);
+        btn.classList.add('down');
+        navigator.vibrate?.(8);
+        this.updateButtons();
+      });
+      const up = (e) => {
+        if (!this.btnPointers.has(e.pointerId)) return;
+        this.btnPointers.delete(e.pointerId);
+        if (![...this.btnPointers.values()].includes(key)) btn.classList.remove('down');
+        this.updateButtons();
+      };
+      btn.addEventListener('pointerup', up);
+      btn.addEventListener('pointercancel', up);
+      btn.addEventListener('lostpointercapture', up);
+    }
+  }
+
+  updateButtons() {
+    const held = new Set(this.btnPointers.values());
+    for (const k of ['a', 'b', 'x', 'y']) this.state[k] = held.has(k);
+    this.flush();
+  }
+
+  flush(heartbeat = false) {
+    if (!this.enabled) return;
+    const s = this.state;
+    const key = `${s.mx},${s.my},${+s.a}${+s.b}${+s.x}${+s.y}`;
+    if (!heartbeat && key === this.lastSent) return;
+    this.lastSent = key;
+    this.send({ t: 'input', ...s });
+  }
+}
