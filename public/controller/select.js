@@ -1,10 +1,13 @@
-// Menú del jugador: lista de personajes, vista previa 3D animada, stats, habilidades y botón Listo.
+// Menú del jugador: personajes, vista previa 3D animada, stats, habilidades (con su botón) y Listo.
 import * as THREE from 'three';
 import { createCharacterModel, poseCharacter, disposeModel } from '/common/shapes.js';
 
 const $ = (id) => document.getElementById(id);
-const STAT_MAX = { maxHp: 150, strength: 15, speed: 10, jump: 15 };
-const STAT_LABEL = { maxHp: 'Vida', strength: 'Fuerza', speed: 'Velocidad', jump: 'Salto' };
+const STATS = [
+  ['vida', 'Vida', 150], ['fuerza', 'Fuerza', 10], ['velocidad', 'Velocidad', 10],
+  ['resistencia', 'Resistencia', 10], ['movilidad', 'Movilidad', 10], ['alcance', 'Alcance', 10],
+];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export class CharacterSelect {
   constructor({ onSelect, onReady }) {
@@ -21,7 +24,6 @@ export class CharacterSelect {
       this.onReady(this.inMatch ? true : !this.ready);
     });
 
-    // Vista previa 3D
     this.canvas = $('previewCanvas');
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true });
     this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
@@ -35,8 +37,8 @@ export class CharacterSelect {
     floor.position.y = -0.075;
     this.scene.add(floor);
     this.camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
-    this.camera.position.set(0, 1.6, 6);
-    this.camera.lookAt(0, 0.95, 0);
+    this.camera.position.set(0, 2.6, 5.6);
+    this.camera.lookAt(0, 0.9, 0);
     this.clock = new THREE.Clock();
     this.loop = this.loop.bind(this);
     requestAnimationFrame(this.loop);
@@ -46,21 +48,21 @@ export class CharacterSelect {
     this.characters = list;
     $('charList').innerHTML = list.map((c) => `
       <button class="cbtn" data-id="${c.id}">
-        <span class="circle" style="background:${c.color}">${c.name[0]}</span>${c.name}
+        <span class="circle" style="background:${c.color}">${esc(c.name[0])}</span>${esc(c.name)}
       </button>`).join('');
     for (const b of $('charList').querySelectorAll('.cbtn')) {
       b.addEventListener('click', () => { if (!this.ready) this.onSelect(b.dataset.id); });
     }
   }
 
+  character(id) { return this.characters.find((x) => x.id === id); }
+
   setMe(me, { inMatch }) {
     this.inMatch = inMatch;
     this.ready = me.ready;
-    const tag = $('youTag');
-    tag.textContent = me.name;
-    tag.style.background = me.color;
+    $('youTag').textContent = me.name;
+    $('youTag').style.background = me.color;
     if (me.characterId !== this.selectedId) this.show(me.characterId);
-
     for (const b of $('charList').querySelectorAll('.cbtn')) {
       b.classList.toggle('sel', b.dataset.id === me.characterId);
       b.disabled = me.ready;
@@ -73,23 +75,28 @@ export class CharacterSelect {
 
   show(id) {
     this.selectedId = id;
-    const c = this.characters.find((x) => x.id === id);
+    const c = this.character(id);
     if (this.model) { this.scene.remove(this.model.group); disposeModel(this.model); this.model = null; }
     if (!c) return;
-
     this.model = createCharacterModel(c);
     this.scene.add(this.model.group);
-    const s = Math.min(1, 1.9 / c.height);
-    this.model.group.scale.setScalar(s);
 
     $('cName').textContent = c.name;
     $('cName').style.color = c.color;
-    $('cStats').innerHTML = Object.keys(STAT_LABEL).map((k) => `
-      <span>${STAT_LABEL[k]}</span>
-      <div class="bar"><i style="width:${Math.min(100, (c.stats[k] / STAT_MAX[k]) * 100)}%;background:${c.color}"></i></div>
-      <span>${c.stats[k]}</span>`).join('');
-    $('cAbilities').innerHTML = c.abilities.map((a) => `<li><b>${a.name}</b> <small>${a.desc || ''}</small></li>`).join('') || '<li><small>—</small></li>';
-    $('cCombos').innerHTML = c.combos.map((a) => `<li><b>${a.name}</b> <small>${a.input || ''}</small></li>`).join('') || '<li><small>—</small></li>';
+    $('cStats').innerHTML = STATS.map(([k, label, max]) => `
+      <span>${label}</span>
+      <div class="bar"><i style="width:${Math.min(100, (c.stats[k] / max) * 100)}%;background:${c.color}"></i></div>
+      <span>${c.stats[k]}${max === 10 ? '/10' : ''}</span>`).join('');
+    $('cMoves').innerHTML = Object.values(c.moves).map((m) =>
+      `<li><kbd>${esc(m.key)}</kbd><b>${esc(m.name)}</b> <small>${esc(m.desc)}</small></li>`).join('');
+    $('cInteract').innerHTML = (c.interactDesc || []).map((t) => `<li><small>${esc(t)}</small></li>`).join('');
+  }
+
+  // Resumen corto de combinaciones para el control en partida.
+  hint(id) {
+    const c = this.character(id);
+    if (!c) return '';
+    return Object.values(c.moves).filter((m) => m.key !== 'B').map((m) => `${m.key} ${m.name}`).join(' · ');
   }
 
   loop() {
@@ -104,14 +111,14 @@ export class CharacterSelect {
       this.camera.updateProjectionMatrix();
     }
 
-    // Demo en bucle: mira a un lado, golpea, cambia de lado.
+    // Demo en bucle: gira, golpea, se agacha, salta.
     const t = this.clock.elapsedTime;
     const cycle = t % 4;
-    const face = Math.floor(t / 4) % 2 === 0 ? 1 : -1;
-    const at = cycle > 1.5 && cycle < 1.85 ? (cycle - 1.5) / 0.35 : 0;
-    const cr = cycle > 2.6 && cycle < 3.1;
-    poseCharacter(this.model, { f: face, at, cr, moving: false }, t, dt);
-    this.model.group.position.y = cycle > 3.3 ? Math.sin(((cycle - 3.3) / 0.7) * Math.PI) * 0.5 : 0;
+    const st = cycle > 1.5 && cycle < 1.8 ? 'punch' : 'idle';
+    const fx = cycle > 2.4 && cycle < 2.9 ? 16 : 0;
+    const jump = cycle > 3.2 ? Math.sin(((cycle - 3.2) / 0.8) * Math.PI) * 0.6 : 0;
+    poseCharacter(this.model, { a: t * 0.8, st, at: cycle - 1.5, fx, y: jump, gy: 0, moving: false }, t, dt);
+    this.model.group.position.y = jump;
     this.renderer.render(this.scene, this.camera);
   }
 }

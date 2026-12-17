@@ -1,0 +1,2 @@
+{ "id": "caja", "name": "Caja", "size": "medium", "shape": "box", "color": "#bc8a5f", "dims": [1.2, 1.2, 1.2],
+  "weight": 30, "hp": 60, "movable": true, "grab": true, "throwDamage": 12, "cover": true, "reactsToAbilities": true, "respawn": 20 }

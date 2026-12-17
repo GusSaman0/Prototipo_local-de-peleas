@@ -4,31 +4,55 @@ export const config = {
   hostIp: process.env.HOST_IP || null,          // fuerza la IP del QR si la detección falla
   minPlayers: Number(process.env.MIN_PLAYERS) || 2,
   maxPlayers: 12,
+  map: process.env.MAP || 'prueba',
 
   tickRate: 60,          // simulación (Hz)
   snapshotRate: 30,      // envío de estado a la pantalla (Hz)
-  reconnectGraceMs: 60_000,
+
+  input: {
+    chordWindow: 0.09,   // s para que dos botones cuenten como combinación (también es la "preparación" de A y B)
+    seqGap: 0.4,         // s máximo entre botones de una secuencia
+    seqTotal: 1.6,       // s máximo para toda la secuencia
+  },
 
   physics: {
-    gravity: -38,
-    maxFallSpeed: -28,
-    groundAccel: 60,     // m/s² para alcanzar la velocidad objetivo en suelo
-    airAccel: 30,
-    crouchSpeedFactor: 0,
-    blockSpeedFactor: 0.25,
+    gravity: -32,
+    maxFallSpeed: -30,
+    groundAccel: 70,
+    airAccel: 22,
+    friction: 10,        // frenado de objetos en el suelo
+    stepHeight: 0.35,    // altura que se sube sin saltar
+  },
+
+  // Conversión de stats 1-10 del JSON a números de juego.
+  stats: {
+    damage: (fuerza) => 4 + 1.2 * fuerza,
+    speed: (velocidad) => 3 + 0.5 * velocidad,
+    resist: (resistencia) => 0.03 * resistencia,          // reducción de daño
+    jump: (movilidad) => 7 + 0.5 * movilidad,
+    airControl: (movilidad) => 0.3 + 0.06 * movilidad,
+    mobility: (movilidad) => 0.6 + 0.06 * movilidad,       // multiplica distancias de impulsos
+    reach: (alcance) => 0.7 + 0.1 * alcance,               // largo del golpe (m, desde el borde del cuerpo)
+    range: (alcance) => 0.6 + 0.06 * alcance,              // multiplica alcance de proyectiles
+    pushPower: (fuerza) => 20 + 2 * fuerza,                // para empujar y cargar objetos
   },
 
   combat: {
-    windup: 0.07,        // s antes de que el golpe sea activo
-    active: 0.12,        // s que el golpe puede conectar
-    recovery: 0.16,      // s después del golpe
-    cooldown: 0.4,       // s mínimo entre golpes
-    range: 1.1,          // largo de la caja de golpe (m)
-    hitHeight: 0.9,      // alto de la caja de golpe (m)
-    knockback: 7,        // empuje horizontal base (escala con fuerza/10)
-    knockUp: 6,
-    blockFactor: 0.2,    // multiplicador de daño al bloquear de frente
-    hitStun: 0.25,
+    punch: { windup: 0.05, active: 0.1, recovery: 0.16, cooldown: 0.32 },
+    knockback: 6,
+    hitStun: 0.22,
+    knockdownTime: 1.2,
+    slowFactor: 0.5,
     respawnTime: 3,
+    defaultCooldown: 1,
+  },
+
+  interact: {
+    range: 1.1,          // m desde el borde del cuerpo
+    webRange: 11,
+    webCone: 0.75,       // cos del ángulo máximo para apuntar con telaraña
+    throwSpeed: 13,
+    carrySpeedFactor: 0.75,
+    dragSpeedFactor: 0.45,
   },
 };

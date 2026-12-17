@@ -40,7 +40,7 @@ export function attachNetwork(server, room) {
 
     ws.on('close', () => {
       if (role === 'display') room.removeDisplay(ws);
-      else if (player) room.disconnectController(player, ws);
+      else if (player && room.players.has(player.id)) room.disconnectController(player, ws);
     });
   });
 

@@ -1,0 +1,2 @@
+{ "id": "piedra", "name": "Piedra", "size": "small", "shape": "gem", "color": "#adb5bd", "dims": [0.45, 0.45, 0.45],
+  "weight": 3, "hp": 0, "movable": true, "pickup": true, "throwDamage": 10, "reactsToAbilities": true }

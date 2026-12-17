@@ -1,0 +1,2 @@
+{ "id": "pilar", "name": "Pilar", "size": "large", "shape": "box", "color": "#6c757d", "dims": [2.2, 4.5, 2.2],
+  "weight": 1000, "hp": 0, "movable": false, "grapple": true, "cover": true, "reactsToAbilities": false }

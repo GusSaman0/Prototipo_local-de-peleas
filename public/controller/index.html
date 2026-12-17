@@ -24,19 +24,19 @@
 
   <!-- 2. Selección de personaje -->
   <section id="select" class="screen">
-    <div class="sel-top">
+    <div class="col left">
       <div class="preview"><canvas id="previewCanvas"></canvas><div class="you" id="youTag"></div></div>
-      <div class="char-list" id="charList"></div>
+      <div class="panel"><div class="cname" id="cName">Elige un personaje</div><div class="stats" id="cStats"></div></div>
     </div>
-    <div class="sel-bottom">
-      <div class="info">
-        <div class="cname" id="cName">Elige un personaje</div>
-        <div class="stats" id="cStats"></div>
+    <div class="col mid">
+      <div class="char-list" id="charList"></div>
+      <div class="panel moves">
+        <div><h3>Habilidades</h3><ul id="cMoves"></ul></div>
+        <div><h3>Interactuar (X)</h3><ul id="cInteract"></ul></div>
       </div>
-      <div class="info skills">
-        <div><h3>Habilidades</h3><ul id="cAbilities"></ul></div>
-        <div><h3>Combos <small>(próximamente)</small></h3><ul id="cCombos"></ul></div>
-      </div>
+    </div>
+    <div class="col right">
+      <button class="leave" data-leave>Salir</button>
       <button id="readyBtn" class="ready" disabled>Listo</button>
     </div>
   </section>
@@ -51,17 +51,24 @@
   <section id="pad" class="screen">
     <div id="stickZone" class="stick-zone">
       <div id="stickBase" class="stick-base"><div id="stickKnob" class="stick-knob"></div></div>
-      <span class="zone-hint">Mover</span>
     </div>
     <div class="pad-name" id="padName"></div>
+    <button class="leave pad-leave" data-leave>Salir</button>
+    <div class="pad-hint" id="padHint"></div>
     <div class="buttons">
       <button class="pbtn y" data-btn="y"><b>Y</b><span>Agachar</span></button>
-      <button class="pbtn x" data-btn="x"><b>X</b><span>Bloqueo</span></button>
+      <button class="pbtn x" data-btn="x"><b>X</b><span>Interactuar</span></button>
       <button class="pbtn b" data-btn="b"><b>B</b><span>Golpe</span></button>
       <button class="pbtn a" data-btn="a"><b>A</b><span>Saltar</span></button>
     </div>
     <div id="pausedOverlay" class="overlay"><h1>Pausa</h1></div>
   </section>
+
+  <div id="leaveConfirm" class="overlay">
+    <h1>¿Salir de la sala?</h1>
+    <p>Tu personaje desaparece y la partida sigue sin ti.</p>
+    <div class="row"><button class="big danger" id="leaveYes">Salir</button><button class="big ghost" id="leaveNo">Cancelar</button></div>
+  </div>
 
   <div id="rotate" class="overlay rotate"><h1>Gira tu teléfono ↻</h1><p>El control funciona en horizontal</p></div>
   <div id="conn" class="conn">Reconectando…</div>

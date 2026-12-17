@@ -1,100 +1,149 @@
-// Modelos low poly de prototipo a partir de los datos del JSON, y su animación por estado.
+// Modelos low poly de prototipo (personajes = cápsulas, objetos según su JSON) y su animación por estado.
 // Lo usan la pantalla principal y la vista previa del teléfono.
 import * as THREE from 'three';
 
-function bodyGeometry(shape, w, h) {
-  let g;
-  switch (shape) {
-    case 'box': g = new THREE.BoxGeometry(w, h, w * 0.8); break;
-    case 'cone': g = new THREE.ConeGeometry(w * 0.55, h, 6); break;
-    case 'cylinder': g = new THREE.CylinderGeometry(w / 2, w / 2, h, 6); break;
-    case 'gem': g = new THREE.OctahedronGeometry(1, 0); g.scale(w / 2, h / 2, w / 2); break;
-    default: g = new THREE.CapsuleGeometry(w / 2, Math.max(0.1, h - w), 2, 7);
-  }
-  g.translate(0, h / 2, 0);
-  return g;
-}
+const FX = { slow: 1, root: 2, down: 4, invuln: 8, crouch: 16, prep: 32, glide: 64, flash: 128, hidden: 256, smoke: 512, stun: 1024 };
+export { FX };
 
-// Medio ancho del cuerpo a la altura relativa t (0 = pies, 1 = cabeza), para pegar el visor.
-function halfWidthAt(shape, w, t) {
-  if (shape === 'cone') return w * 0.55 * (1 - t);
-  if (shape === 'gem') return (w / 2) * (1 - Math.abs(t - 0.5) * 2);
-  return w / 2;
-}
+const lambert = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...extra });
 
 export function createCharacterModel(ch, playerColor = null) {
-  const { width: w, height: h, shape } = ch;
+  const r = ch.radius ?? 0.45, h = ch.height ?? 1.8;
   const group = new THREE.Group();
-  const pivot = new THREE.Group(); // gira según la dirección
+  const pivot = new THREE.Group();   // gira hacia donde mira (yaw)
+  const tilt = new THREE.Group();    // inclinación / caer
   group.add(pivot);
+  pivot.add(tilt);
 
-  const bodyMat = new THREE.MeshLambertMaterial({ color: ch.color, flatShading: true, transparent: true });
-  const body = new THREE.Mesh(bodyGeometry(shape, w, h), bodyMat);
-  pivot.add(body);
+  const bodyMat = lambert(ch.color, { transparent: true });
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(0.1, h - 2 * r), 2, 8), bodyMat);
+  body.position.y = h / 2;
+  tilt.add(body);
 
-  const vy = 0.7;
-  const visor = new THREE.Mesh(
-    new THREE.BoxGeometry(0.22, h * 0.1, w * 0.55),
-    new THREE.MeshLambertMaterial({ color: '#1d1d2c', flatShading: true }),
-  );
-  visor.position.set(halfWidthAt(shape, w, vy) * 0.9 + 0.06, h * vy, 0);
-  body.add(visor);
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.2, h * 0.11, r * 1.3), lambert('#1d1d2c'));
+  visor.position.set(r * 0.85, h * 0.78, 0);
+  tilt.add(visor);
 
-  const fist = new THREE.Mesh(
-    new THREE.BoxGeometry(0.32, 0.32, 0.32),
-    new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true }),
-  );
-  fist.position.set(w / 2, h * 0.55, 0);
+  const fist = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), lambert('#ffffff'));
   fist.visible = false;
-  pivot.add(fist);
+  tilt.add(fist);
 
-  const shield = new THREE.Mesh(
-    new THREE.BoxGeometry(0.08, h * 0.85, w * 1.3),
-    new THREE.MeshBasicMaterial({ color: playerColor || '#ffffff', transparent: true, opacity: 0.55 }),
+  const board = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 0.9), lambert('#2d6a4f'));
+  board.position.y = -0.1;
+  board.visible = false;
+  pivot.add(board);
+
+  const cage = new THREE.Mesh(
+    new THREE.CylinderGeometry(r + 0.25, r + 0.25, h + 0.2, 8, 1, true),
+    new THREE.MeshBasicMaterial({ color: '#f1faee', wireframe: true }),
   );
-  shield.position.set(w / 2 + 0.2, h * 0.45, 0);
-  shield.visible = false;
-  pivot.add(shield);
+  cage.position.y = h / 2;
+  cage.visible = false;
+  group.add(cage);
 
+  const slowMark = new THREE.Mesh(new THREE.TorusGeometry(r + 0.18, 0.05, 4, 16), new THREE.MeshBasicMaterial({ color: '#a8dadc' }));
+  slowMark.rotation.x = Math.PI / 2;
+  slowMark.visible = false;
+  group.add(slowMark);
+
+  // Anillo de color del jugador en el suelo: sirve de sombra para leer la altura del salto.
   let ring = null;
   if (playerColor) {
-    ring = new THREE.Mesh(
-      new THREE.TorusGeometry(w * 0.75, 0.07, 4, 14),
-      new THREE.MeshBasicMaterial({ color: playerColor }),
-    );
+    ring = new THREE.Mesh(new THREE.TorusGeometry(r + 0.12, 0.07, 4, 18), new THREE.MeshBasicMaterial({ color: playerColor }));
     ring.rotation.x = Math.PI / 2;
-    ring.position.y = 0.04;
     group.add(ring);
   }
 
-  return { ch, group, pivot, body, bodyMat, fist, shield, ring, face: 1, rotY: -0.4, crouch: 1 };
+  return { ch, r, h, group, pivot, tilt, body, bodyMat, fist, board, cage, slowMark, ring, yaw: 0, squash: 1, roll: 0, lean: 0 };
 }
 
-// s: { f, cr, bl, at, ko, fl, moving }  time en segundos.
+// s: { a (ángulo en XZ), st (estado), at (tiempo de la acción), fx (banderas), moving, gy (suelo) , y }
 export function poseCharacter(m, s, time, dt = 1 / 60) {
-  const { ch } = m;
-  // Gira suave hacia donde mira, ligeramente hacia la cámara para que se lea el visor.
-  const targetY = s.f >= 0 ? -0.4 : Math.PI + 0.4;
-  m.rotY += (targetY - m.rotY) * Math.min(1, dt * 18);
-  m.pivot.rotation.y = m.rotY;
+  const fx = s.fx || 0;
+  const k = (rate) => Math.min(1, dt * rate);
+  m.group.visible = !(fx & FX.hidden);
 
-  const crouchTarget = s.ko ? 0.15 : s.cr ? 0.6 : 1;
-  m.crouch += (crouchTarget - m.crouch) * Math.min(1, dt * 20);
-  const bob = !s.ko && !s.moving && !s.cr ? Math.sin(time * 4) * 0.03 : 0;
-  m.pivot.scale.set(1 + (1 - m.crouch) * 0.25, m.crouch + bob, 1);
+  // Orientación: dirección (cos a, sin a) en XZ -> rotation.y = -a
+  const target = -(s.a || 0);
+  let d = target - m.yaw;
+  d = Math.atan2(Math.sin(d), Math.cos(d));
+  m.yaw += d * k(16);
+  m.pivot.rotation.y = m.yaw;
 
-  m.bodyMat.opacity = s.ko ? 0.35 : 1;
-  m.bodyMat.emissive.set(s.fl ? '#ffffff' : '#000000');
-  m.bodyMat.emissiveIntensity = s.fl ? 0.7 : 0;
+  const down = s.st === 'ko' || fx & FX.down;
+  m.roll += ((down ? 1 : 0) - m.roll) * k(12);
+  const lean = s.st === 'dash' ? -0.45 : s.st === 'back' ? 0.35 : s.st === 'zip' ? -0.6 : 0;
+  m.lean += (lean - m.lean) * k(14);
+  m.tilt.rotation.z = m.lean + m.roll * (Math.PI / 2) * 0.95;
+  m.tilt.position.y = m.roll * m.r;
 
-  const atk = s.at || 0;
-  m.fist.visible = atk > 0 && !s.ko;
-  if (m.fist.visible) {
-    const ext = Math.sin(Math.min(1, atk * 1.6) * Math.PI) * 1.0;
-    m.fist.position.set(ch.width / 2 + ext, ch.height * 0.55, 0);
+  const squashT = fx & FX.crouch ? 0.6 : fx & FX.prep ? 0.82 : 1;
+  m.squash += (squashT - m.squash) * k(22);
+  const bob = !s.moving && s.st === 'idle' ? Math.sin(time * 4) * 0.025 : 0;
+  m.tilt.scale.set(1 + (1 - m.squash) * 0.4, m.squash + bob, 1 + (1 - m.squash) * 0.4);
+
+  m.bodyMat.opacity = s.st === 'ko' ? 0.3 : fx & FX.invuln ? (Math.sin(time * 30) > 0 ? 0.45 : 0.85) : 1;
+  m.bodyMat.emissive.set(fx & FX.flash ? '#ffffff' : '#000000');
+  m.bodyMat.emissiveIntensity = fx & FX.flash ? 0.8 : 0;
+
+  // Golpes: puño visible extendiéndose al frente.
+  const atk = s.st === 'punch' ? Math.sin(Math.min(1, s.at / 0.2) * Math.PI)
+    : s.st === 'sweep' ? Math.sin(Math.min(1, s.at / 0.3) * Math.PI) : 0;
+  m.fist.visible = atk > 0.05;
+  if (m.fist.visible) m.fist.position.set(m.r + 0.15 + atk * 0.7, s.st === 'sweep' ? 0.2 : m.h * 0.6, 0);
+
+  m.board.visible = !!(fx & FX.glide);
+  m.cage.visible = !!(fx & FX.root);
+  m.slowMark.visible = !!(fx & FX.slow);
+  if (m.slowMark.visible) m.slowMark.position.y = m.h * 0.5 + Math.sin(time * 6) * 0.3;
+  if (m.ring) {
+    m.ring.visible = s.st !== 'ko';
+    m.ring.position.y = (s.gy ?? 0) - (s.y ?? 0) + 0.04; // siempre en el suelo
   }
-  m.shield.visible = !!s.bl && !s.ko;
-  if (m.ring) m.ring.visible = !s.ko;
+}
+
+// ---------- objetos ----------
+
+export function createObjectModel(type) {
+  const { w, h, d } = type;
+  const group = new THREE.Group();
+  const mat = lambert(type.color, { transparent: true });
+  let geo;
+  switch (type.shape) {
+    case 'cylinder': geo = new THREE.CylinderGeometry(w / 2, w / 2, h, 8); break;
+    case 'gem': geo = new THREE.OctahedronGeometry(1, 0); geo.scale(w / 2, h / 2, d / 2); break;
+    case 'sphere': geo = new THREE.IcosahedronGeometry(w / 2, 0); break;
+    case 'glider': geo = new THREE.BoxGeometry(w, h, d); break;
+    default: geo = new THREE.BoxGeometry(w, h, d);
+  }
+  geo.translate(0, h / 2, 0);
+  const mesh = new THREE.Mesh(geo, mat);
+  group.add(mesh);
+
+  if (type.heal) {   // cruz
+    const am = lambert(type.accent || '#ef233c');
+    const a = new THREE.Mesh(new THREE.BoxGeometry(w * 0.7, 0.04, w * 0.2), am);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w * 0.2, 0.04, w * 0.7), am);
+    a.position.y = b.position.y = h + 0.02;
+    group.add(a, b);
+  }
+  if (type.terminal) {  // pantalla
+    const sc = new THREE.Mesh(new THREE.BoxGeometry(w * 0.8, h * 0.35, 0.05), new THREE.MeshBasicMaterial({ color: type.accent || '#4cc9f0' }));
+    sc.position.set(0, h * 0.7, d / 2 + 0.03);
+    group.add(sc);
+  }
+  if (type.grapple) {   // marca de enganche en la cima
+    const g = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.08, 4, 10), new THREE.MeshBasicMaterial({ color: '#f1faee' }));
+    g.rotation.x = Math.PI / 2;
+    g.position.y = h + 0.05;
+    group.add(g);
+  }
+  if (type.explosive) { // franja
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(w / 2 + 0.02, w / 2 + 0.02, h * 0.15, 8), lambert('#ffd166'));
+    s.position.y = h * 0.6;
+    group.add(s);
+  }
+  return { type, group, mesh, mat, base: new THREE.Color(type.color) };
 }
 
 export function disposeModel(m) {

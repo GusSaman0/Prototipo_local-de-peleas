@@ -10,6 +10,7 @@ const infoById = new Map();
 
 const ui = new DisplayUI({
   onMode: (mode) => socket.send({ t: MSG.MODE, mode }),
+  onKick: (playerId) => socket.send({ t: MSG.KICK, playerId }),
   onPause: (paused) => socket.send({ t: MSG.PAUSE, paused }),
   onLobby: () => socket.send({ t: MSG.TO_LOBBY }),
 });
@@ -39,7 +40,7 @@ function handle(m) {
       ui.renderRoom(m);
       break;
     case MSG.MATCH:
-      renderer.buildArena(m.arena);
+      renderer.buildMatch(m);
       break;
     case MSG.STATE:
       renderer.pushSnapshot(m);
@@ -47,9 +48,13 @@ function handle(m) {
       break;
     case MSG.EVENT:
       if (m.kind === 'ko') {
-        const a = infoById.get(m.by)?.name ?? '?';
+        const a = infoById.get(m.by)?.name;
         const b = infoById.get(m.target)?.name ?? '?';
-        ui.feed(`${a} noqueó a ${b}`);
+        ui.feed(a ? `${a} noqueó a ${b}` : `${b} cayó`);
+      } else if (m.kind === 'move' && m.key !== 'B') {
+        ui.feed(`${infoById.get(m.target)?.name ?? '?'}: ${m.name} (${m.key})`);
+      } else if (m.kind === 'terminal') {
+        ui.feed(`${infoById.get(m.by)?.name ?? '?'} activó la terminal`);
       }
       break;
   }

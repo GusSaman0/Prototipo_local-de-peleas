@@ -1,0 +1,30 @@
+{
+  "id": "spiderman",
+  "name": "Spiderman",
+  "color": "#e63946",
+  "radius": 0.45,
+  "height": 1.8,
+  "stats": { "vida": 125, "fuerza": 6, "velocidad": 9, "resistencia": 5, "movilidad": 10, "alcance": 6 },
+  "interact": ["pickup", "grab", "web"],
+  "interactDesc": [
+    "Recoger objetos pequeños y medianos",
+    "Atraer cajas y objetos con telaraña (X a distancia)",
+    "Engancharse a pilares (X apuntando al pilar)",
+    "Jalar a jugadores derribados con telaraña"
+  ],
+  "moves": {
+    "B": { "ability": "punch", "name": "Golpe", "desc": "Golpe rápido." },
+    "A+B": {
+      "ability": "projectile", "name": "Telaraña", "desc": "Ralentiza al enemigo.",
+      "params": { "speed": 20, "range": 10, "damage": 3, "shape": "web", "color": "#f1faee", "effect": { "slow": 2.5 }, "cooldown": 1.2 }
+    },
+    "A+X": { "ability": "dash", "name": "Impulso", "desc": "Se impulsa hacia donde apuntas.", "params": { "distance": 7, "duration": 0.22, "useStick": true, "cooldown": 0.9 } },
+    "A+Y": { "ability": "backstep", "name": "Evasión", "desc": "Salta hacia atrás y esquiva.", "params": { "distance": 4.5, "duration": 0.24, "invuln": 0.3, "cooldown": 1 } },
+    "B+X": { "ability": "diveStrike", "name": "Golpe en picada", "desc": "Salta y golpea hacia abajo.", "params": { "jump": 11, "forward": 5, "damage": 13, "radius": 1.8, "knockdown": 1, "cooldown": 2.5 } },
+    "B+Y": { "ability": "sweep", "name": "Barrida", "desc": "Golpe a las piernas, puede derribar.", "params": { "damage": 6, "knockdownChance": 0.65, "cooldown": 1.2 } },
+    "B,B,Y,A,B": {
+      "ability": "zone", "name": "Red total", "desc": "Cubre una zona e inmoviliza.",
+      "params": { "radius": 4.5, "damage": 5, "linger": 2, "shape": "webdome", "color": "#f1faee", "effect": { "root": 2 }, "cooldown": 12 }
+    }
+  }
+}

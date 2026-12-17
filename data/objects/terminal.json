@@ -1,0 +1,2 @@
+{ "id": "terminal", "name": "Terminal", "size": "medium", "shape": "box", "color": "#4361ee", "accent": "#4cc9f0", "dims": [0.8, 1.2, 0.6],
+  "weight": 1000, "hp": 0, "movable": false, "terminal": true, "cover": true, "reactsToAbilities": false }

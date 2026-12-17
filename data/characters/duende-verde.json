@@ -1,0 +1,30 @@
+{
+  "id": "duende-verde",
+  "name": "Duende Verde",
+  "color": "#57cc04",
+  "radius": 0.47,
+  "height": 1.85,
+  "stats": { "vida": 140, "fuerza": 7, "velocidad": 7, "resistencia": 6, "movilidad": 9, "alcance": 8 },
+  "interact": ["pickup", "grab", "terminal", "glider"],
+  "interactDesc": [
+    "Recoger objetos pequeños y medianos",
+    "Activar terminales (abre/cierra la compuerta)",
+    "Bomba en objetos: B+Y pegado a un barril",
+    "Volar con un objeto pequeño en la mano",
+    "Recuperar su planeador si quedó en el suelo"
+  ],
+  "moves": {
+    "B": { "ability": "punch", "name": "Golpe", "desc": "Golpe rápido." },
+    "A+B": {
+      "ability": "projectile", "name": "Bomba", "desc": "Daño en área pequeña.",
+      "params": { "speed": 13, "range": 9, "arc": true, "damage": 14, "explodeRadius": 2.2, "shape": "bomb", "color": "#2d6a4f", "cooldown": 1.8 }
+    },
+    "A+X": { "ability": "glider", "name": "Planeador", "desc": "Vuela unos segundos.", "params": { "duration": 3, "speed": 10, "height": 2.6, "cooldown": 1 } },
+    "A+Y": {
+      "ability": "backstep", "name": "Humo", "desc": "Nube de humo y se mueve atrás.",
+      "params": { "distance": 4, "duration": 0.26, "invuln": 0.2, "area": { "shape": "smoke", "radius": 2.6, "linger": 3, "color": "#adb5bd", "effect": { "smokeSlow": 0.3 } }, "cooldown": 3 }
+    },
+    "B+X": { "ability": "dash", "name": "Embestida", "desc": "Carga hacia delante.", "params": { "distance": 7, "duration": 0.38, "damage": 12, "knockback": 9, "cooldown": 2 } },
+    "B+Y": { "ability": "mine", "name": "Bomba de suelo", "desc": "Explota tras un tiempo. Se pega a barriles.", "params": { "fuse": 2.5, "radius": 2.6, "damage": 20, "color": "#d00000", "cooldown": 3 } }
+  }
+}

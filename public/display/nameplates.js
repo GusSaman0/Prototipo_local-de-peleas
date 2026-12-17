@@ -31,7 +31,7 @@ export class Nameplates {
     const x = (this.v.x * 0.5 + 0.5) * w;
     const y = (-this.v.y * 0.5 + 0.5) * h;
     it.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
-    it.el.style.opacity = connected ? 1 : 0.4;
+    it.el.style.display = connected ? '' : 'none';
     it.el.classList.toggle('ko', !!ko);
     const pct = Math.max(0, Math.min(100, (hp / maxHp) * 100));
     it.hpEl.style.width = pct + '%';

@@ -61,6 +61,16 @@ function handle(m) {
       save(creds);
       select.setCharacters(m.characters);
       break;
+    case MSG.REMOVED:
+      creds = null;
+      pendingName = null;
+      joined = false;
+      me = null;
+      localStorage.removeItem(STORE_KEY);
+      pad.setEnabled(false);
+      $('leaveConfirm').classList.remove('on');
+      showJoin(m.reason === 'kick' ? 'Te expulsaron de la sala.' : '');
+      break;
     case MSG.ERROR:
       if (m.code === 'needName' || m.code === 'room') {
         creds = null;
@@ -81,14 +91,27 @@ function handle(m) {
   }
 }
 
+// Salir: botón en el menú y en partida, con confirmación.
+for (const b of document.querySelectorAll('[data-leave]')) {
+  b.addEventListener('click', () => { pad.setEnabled(false); $('leaveConfirm').classList.add('on'); });
+}
+$('leaveNo').addEventListener('click', () => {
+  $('leaveConfirm').classList.remove('on');
+  if (lastRoom) route(lastRoom);
+});
+$('leaveYes').addEventListener('click', () => socket.send({ t: MSG.LEAVE }));
+
+let lastRoom = null;
 function route(room) {
+  lastRoom = room;
   document.documentElement.style.setProperty('--me', me.color);
   $('padName').textContent = me.name;
+  $('padHint').textContent = select.hint(me.characterId);
 
   if (room.phase === PHASE.MATCH && me.ready) {
     show('pad');
     $('pausedOverlay').classList.toggle('on', room.paused);
-    pad.setEnabled(!room.paused);
+    pad.setEnabled(!room.paused && !$('leaveConfirm').classList.contains('on'));
     return;
   }
   pad.setEnabled(false);

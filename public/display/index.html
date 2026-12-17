@@ -31,7 +31,11 @@
     .dot { width: 14px; height: 14px; border-radius: 50%; }
     .players { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
     .pl { background: var(--panel); padding: 10px 12px; display: flex; align-items: center; gap: 10px; border-left: 6px solid; min-width: 0; }
-    .pl.off { opacity: .35; }
+    .pl.off { opacity: .45; }
+    .kick { width: 30px; height: 30px; flex-shrink: 0; background: var(--panel2); color: var(--muted); font-size: 18px; font-weight: 800; white-space: nowrap; }
+    .kick:hover { color: var(--text); }
+    .kick.confirm { width: auto; padding: 0 8px; background: #ef476f; color: #fff; font-size: 12px; }
+    #pausePlayers { display: grid; grid-template-columns: repeat(4, 220px); gap: 8px; margin-top: 12px; }
     .pl .mini { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font-weight: 800; color: #14151f; background: var(--panel2); }
     .pl .nm { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pl .st { font-size: 12px; color: var(--muted); }
@@ -109,6 +113,7 @@
       <button class="btn primary" id="resumeBtn">Continuar</button>
       <button class="btn" id="lobbyBtn">Volver a selección</button>
       <div class="hint">P para continuar</div>
+      <div id="pausePlayers"></div>
     </div>
   </section>
 

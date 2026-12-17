@@ -1,10 +1,11 @@
-// Escena Three.js 2.5D: arena vista de lado, personajes interpolados entre estados del servidor.
+// Escena Three.js 3D vista a ~45°: mapa, objetos y jugadores interpolados entre estados del servidor.
 import * as THREE from 'three';
-import { createCharacterModel, poseCharacter, disposeModel } from '/common/shapes.js';
+import { createCharacterModel, poseCharacter, createObjectModel, disposeModel, FX } from '/common/shapes.js';
 import { Nameplates } from './nameplates.js';
+import { FollowCamera } from './camera.js';
+import { Effects } from './effects.js';
 
-const INTERP_DELAY_MS = 90; // ~3 estados a 30 Hz: suaviza jitter de WiFi
-const FOV = 30;
+const INTERP_DELAY_MS = 90; // ~3 estados a 30 Hz: suaviza el jitter del WiFi
 
 export class Renderer {
   constructor(canvas, platesEl) {
@@ -13,23 +14,28 @@ export class Renderer {
     this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#14151f');
-    this.camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 500);
-    this.scene.add(new THREE.HemisphereLight('#ffffff', '#3a3f58', 2.2));
-    const sun = new THREE.DirectionalLight('#ffffff', 1.4);
-    sun.position.set(-4, 10, 8);
+    this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 400);
+    this.follow = new FollowCamera(this.camera);
+    this.scene.add(new THREE.HemisphereLight('#ffffff', '#3a3f58', 2.1));
+    const sun = new THREE.DirectionalLight('#ffffff', 1.5);
+    sun.position.set(-6, 12, 8);
     this.scene.add(sun);
 
-    this.arena = null;
-    this.arenaGroup = null;
+    this.effects = new Effects(this.scene);
+    this.map = null;
+    this.mapGroup = null;
+    this.types = new Map();
     this.charById = new Map();
-    this.infoById = new Map();   // datos de lobby (nombre, color, conectado)
-    this.models = new Map();     // id -> modelo 3D
+    this.infoById = new Map();
+    this.models = new Map();     // playerId -> modelo
+    this.objModels = new Map();  // uid -> modelo de objeto
     this.plates = new Nameplates(platesEl);
-    this.buf = [];               // estados recibidos
-    this.offset = null;          // reloj local - reloj del servidor
-    this.lastX = new Map();
+    this.buf = [];
+    this.offset = null;
+    this.lastPos = new Map();
     this.clock = new THREE.Clock();
     this.active = false;
+    this.tmp = new THREE.Vector3();
 
     window.addEventListener('resize', () => this.resize());
     this.resize();
@@ -44,76 +50,69 @@ export class Renderer {
     for (const p of players) if (this.models.has(p.id)) this.plates.sync(p.id, p);
   }
 
-  buildArena(arena) {
+  buildMatch({ map, objectTypes }) {
     this.clearMatch();
-    this.arena = arena;
+    this.map = map;
+    this.types = new Map(objectTypes.map((t) => [t.id, t]));
     const g = new THREE.Group();
-    const mat = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+    const lam = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
 
-    const ground = new THREE.Mesh(new THREE.BoxGeometry(arena.width, 1.2, 6), mat('#3a3f58'));
-    ground.position.set(0, arena.groundY - 0.6, 0);
+    const ground = new THREE.Mesh(new THREE.BoxGeometry(map.width, 1, map.depth), lam('#2b2e42'));
+    ground.position.y = -0.5;
     g.add(ground);
-    const lip = new THREE.Mesh(new THREE.BoxGeometry(arena.width, 0.08, 6.02), mat('#4f5577'));
-    lip.position.set(0, arena.groundY - 0.04, 0);
-    g.add(lip);
-
-    for (const p of arena.platforms) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(p.w, 0.35, 3), mat('#565d84'));
-      m.position.set(p.x, p.y - 0.175, 0);
+    const grid = new THREE.GridHelper(Math.max(map.width, map.depth), Math.max(map.width, map.depth) / 2, '#3a3f58', '#33374d');
+    grid.position.y = 0.01;
+    grid.scale.set(map.width / Math.max(map.width, map.depth), 1, map.depth / Math.max(map.width, map.depth));
+    g.add(grid);
+    const wallMat = lam('#1f2130');
+    const t = 0.5, h = 0.8;
+    for (const [w, d, x, z] of [
+      [map.width + t * 2, t, 0, -map.depth / 2 - t / 2], [map.width + t * 2, t, 0, map.depth / 2 + t / 2],
+      [t, map.depth, -map.width / 2 - t / 2, 0], [t, map.depth, map.width / 2 + t / 2, 0],
+    ]) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+      m.position.set(x, h / 2, z);
       g.add(m);
     }
-    for (const x of [arena.minX, arena.maxX]) {
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 12, 6), mat('#262838'));
-      wall.position.set(x + Math.sign(x) * 0.15, 6, 0);
-      g.add(wall);
-    }
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(arena.width + 40, 40), mat('#1b1c29'));
-    back.position.set(0, 10, -4);
-    g.add(back);
-
     this.scene.add(g);
-    this.arenaGroup = g;
+    this.mapGroup = g;
     this.active = true;
-    this.fitCamera();
   }
 
   clearMatch() {
-    if (this.arenaGroup) {
-      this.scene.remove(this.arenaGroup);
-      this.arenaGroup.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
-      this.arenaGroup = null;
-    }
+    if (this.mapGroup) { this.scene.remove(this.mapGroup); disposeModel({ group: this.mapGroup }); this.mapGroup = null; }
     for (const m of this.models.values()) { this.scene.remove(m.group); disposeModel(m); }
+    for (const m of this.objModels.values()) { this.scene.remove(m.group); disposeModel(m); }
     this.models.clear();
+    this.objModels.clear();
+    this.effects.clear();
     this.plates.clear();
     this.buf = [];
     this.offset = null;
+    this.follow.ready = false;
     this.active = false;
   }
 
   pushSnapshot(s) {
     const now = performance.now();
     const d = now - s.st;
-    // Estima el desfase de relojes; si salta mucho (p. ej. tras una pausa) lo reinicia.
     if (this.offset === null || d < this.offset || d - this.offset > 250) this.offset = d;
     else this.offset += (d - this.offset) * 0.02;
     this.buf.push(s);
     if (this.buf.length > 40) this.buf.shift();
   }
 
-  latest() { return this.buf[this.buf.length - 1]; }
-
-  // Devuelve el estado interpolado a "ahora - retraso".
+  // Estado interpolado a "ahora - retraso".
   sample() {
-    if (this.buf.length === 0) return null;
+    if (!this.buf.length) return null;
     const target = performance.now() - this.offset - INTERP_DELAY_MS;
     let a = this.buf[0], b = null;
     for (let i = this.buf.length - 1; i >= 0; i--) {
       if (this.buf[i].st <= target) { a = this.buf[i]; b = this.buf[i + 1] || null; break; }
     }
-    if (!b) return { players: a.p, alpha: 0, prev: null };
+    if (!b) return { cur: a, prev: null, alpha: 0 };
     const alpha = Math.min(1, (target - a.st) / Math.max(1, b.st - a.st));
-    return { players: b.p, prev: new Map(a.p.map((p) => [p.id, p])), alpha };
+    return { cur: b, prev: a, alpha };
   }
 
   loop() {
@@ -121,12 +120,19 @@ export class Renderer {
     const dt = Math.min(0.05, this.clock.getDelta());
     if (!this.active) return;
     const time = this.clock.elapsedTime;
-    const sample = this.sample();
-    const seen = new Set();
+    const smp = this.sample();
+    const points = [];
 
-    if (sample) {
+    if (smp) {
+      const { cur, prev, alpha } = smp;
+      const prevP = prev && new Map(prev.p.map((x) => [x.id, x]));
+      const prevO = prev && new Map(prev.o.map((x) => [x.u, x]));
+      const prevJ = prev && new Map(prev.j.map((x) => [x.u, x]));
       const { width: w, height: h } = this.canvas.getBoundingClientRect();
-      for (const s of sample.players) {
+
+      // Jugadores
+      const seen = new Set();
+      for (const s of cur.p) {
         const ch = this.charById.get(s.c);
         const info = this.infoById.get(s.id);
         if (!ch) continue;
@@ -138,33 +144,48 @@ export class Renderer {
           this.models.set(s.id, m);
           if (info) this.plates.sync(s.id, info);
         }
-        const p = sample.prev?.get(s.id);
-        const x = p ? p.x + (s.x - p.x) * sample.alpha : s.x;
-        const y = p ? p.y + (s.y - p.y) * sample.alpha : s.y;
-        const moving = Math.abs(x - (this.lastX.get(s.id) ?? x)) > 0.002;
-        this.lastX.set(s.id, x);
-        m.group.position.set(x, y, 0);
-        poseCharacter(m, { ...s, moving }, time, dt);
-        const headY = y + ch.height * (s.cr ? 0.6 : 1) + 0.45;
-        this.plates.update(s.id, new THREE.Vector3(x, headY, 0), this.camera, w, h, s.hp, s.mhp, s.ko, info?.connected ?? true);
-      }
-    }
-    for (const [id, m] of this.models) {
-      if (!seen.has(id)) { this.scene.remove(m.group); disposeModel(m); this.models.delete(id); this.plates.remove(id); }
-    }
-    this.renderer.render(this.scene, this.camera);
-  }
+        const p = prevP?.get(s.id);
+        const x = lerp(p?.x, s.x, alpha), y = lerp(p?.y, s.y, alpha), z = lerp(p?.z, s.z, alpha);
+        const last = this.lastPos.get(s.id);
+        const moving = last ? Math.hypot(x - last.x, z - last.z) > 0.003 : false;
+        this.lastPos.set(s.id, { x, z });
+        m.group.position.set(x, y, z);
+        poseCharacter(m, { ...s, y, moving }, time, dt);
 
-  // Cámara fija que encuadra el mapa completo.
-  fitCamera() {
-    if (!this.arena) return;
-    const aspect = this.camera.aspect;
-    const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-    const halfW = this.arena.width / 2 + 1.5;
-    const halfH = 5.5;
-    const dist = Math.max(halfW / (t * aspect), halfH / t);
-    this.camera.position.set(0, 5, dist);
-    this.camera.lookAt(0, 3.6, 0);
+        const hidden = s.fx & FX.hidden;
+        this.effects.syncLine(s.id, { x, y: y + ch.height * 0.65, z }, hidden ? null : s.ln);
+        if (!hidden) points.push({ x, y, z });
+        this.tmp.set(x, y + ch.height * (s.fx & FX.crouch ? 0.6 : 1) + 0.55, z);
+        this.plates.update(s.id, this.tmp, this.camera, w, h, s.hp, s.mhp, s.st === 'ko', !hidden && (info?.connected ?? true));
+      }
+      for (const [id, m] of this.models) {
+        if (!seen.has(id)) { this.scene.remove(m.group); disposeModel(m); this.models.delete(id); this.plates.remove(id); this.effects.removeLine(id); }
+      }
+
+      // Objetos
+      const seenO = new Set();
+      for (const o of cur.o) {
+        const type = this.types.get(o.t);
+        if (!type) continue;
+        seenO.add(o.u);
+        let m = this.objModels.get(o.u);
+        if (!m) { m = createObjectModel(type); this.scene.add(m.group); this.objModels.set(o.u, m); }
+        const q = prevO?.get(o.u);
+        const dead = o.s & 1, open = o.s & 2;
+        m.group.visible = !dead;
+        const sink = open ? -(type.h - 0.15) : 0;
+        m.group.position.set(lerp(q?.x, o.x, alpha), lerp(q?.y, o.y, alpha) + sink, lerp(q?.z, o.z, alpha));
+        m.mat.opacity = open ? 0.5 : 1;
+        m.mat.color.copy(m.base).multiplyScalar(0.55 + 0.45 * (o.h / 100)); // se oscurece con el daño
+      }
+      for (const [u, m] of this.objModels) if (!seenO.has(u)) { this.scene.remove(m.group); disposeModel(m); this.objModels.delete(u); }
+
+      this.effects.syncProjectiles(cur.j, prevJ, alpha);
+      this.effects.syncAreas(cur.ar, time);
+    }
+
+    this.follow.update(points, this.map, dt);
+    this.renderer.render(this.scene, this.camera);
   }
 
   resize() {
@@ -172,6 +193,7 @@ export class Renderer {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.fitCamera();
   }
 }
+
+function lerp(a, b, t) { return a === undefined ? b : a + (b - a) * t; }

@@ -1,7 +1,7 @@
-// Estado de un jugador conectado desde un teléfono.
+// Estado de un jugador conectado desde un teléfono. Solo guarda entradas; no simula.
 import { randomBytes } from 'node:crypto';
 
-const EMPTY_INPUT = Object.freeze({ mx: 0, my: 0, a: false, b: false, x: false, y: false });
+const BTN = { a: 'A', b: 'B', x: 'X', y: 'Y' };
 
 export class Player {
   constructor(id, name, color) {
@@ -13,40 +13,42 @@ export class Player {
     this.ready = false;
     this.ws = null;
     this.connected = false;
-    this.graceTimer = null;
-    this.input = { ...EMPTY_INPUT };
-    // Flancos (se "consumen" en la simulación) para no perder toques más cortos que un tick.
-    this.pressed = { jump: false, attack: false };
+    this.input = { mx: 0, my: 0 };
+    this.held = { A: false, B: false, X: false, Y: false };
+    this.events = [];   // pulsaciones nuevas { btn, t } pendientes de procesar
   }
 
-  attach(ws) {
-    this.ws = ws;
-    this.connected = true;
-    clearTimeout(this.graceTimer);
-    this.graceTimer = null;
-  }
+  attach(ws) { this.ws = ws; this.connected = true; }
 
   detach() {
     this.ws = null;
     this.connected = false;
-    this.input = { ...EMPTY_INPUT };
+    this.clearInput();
+  }
+
+  clearInput() {
+    this.input = { mx: 0, my: 0 };
+    this.held = { A: false, B: false, X: false, Y: false };
+    this.events = [];
   }
 
   setInput(i) {
-    const next = {
-      mx: clamp(Number(i.mx) || 0),
-      my: clamp(Number(i.my) || 0),
-      a: !!i.a, b: !!i.b, x: !!i.x, y: !!i.y,
-    };
-    if (next.a && !this.input.a) this.pressed.jump = true;
-    if (next.b && !this.input.b) this.pressed.attack = true;
-    this.input = next;
+    const t = performance.now() / 1000;
+    let mx = clamp(Number(i.mx) || 0), my = clamp(Number(i.my) || 0);
+    const len = Math.hypot(mx, my);
+    if (len > 1) { mx /= len; my /= len; }
+    this.input = { mx, my };
+    for (const [k, B] of Object.entries(BTN)) {
+      const down = !!i[k];
+      if (down && !this.held[B] && this.events.length < 16) this.events.push({ btn: B, t });
+      this.held[B] = down;
+    }
   }
 
-  consume(key) {
-    const v = this.pressed[key];
-    this.pressed[key] = false;
-    return v;
+  drainEvents() {
+    const e = this.events;
+    this.events = [];
+    return e;
   }
 
   send(msg) {

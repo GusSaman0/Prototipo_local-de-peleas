@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
 import { config } from './config.js';
 import { loadCharacters } from './characters.js';
+import { loadObjectTypes } from './objects.js';
+import { loadMap } from './maps.js';
 import { Room } from './Room.js';
 import { attachNetwork } from './net.js';
 
@@ -22,8 +24,11 @@ app.get('/play', (req, res) => res.redirect(`/controller/${req.url.slice(5)}`));
 const ip = config.hostIp || lanIp();
 const joinUrl = `http://${ip}:${config.port}/controller/`;
 
+const objectTypes = loadObjectTypes();
 const room = new Room({
   characters: loadCharacters(),
+  objectTypes,
+  map: loadMap(config.map, objectTypes),
   config,
   joinUrl,
   qr: (url) => QRCode.toDataURL(url, { margin: 1, width: 360, color: { dark: '#000000', light: '#ffffff' } }),
@@ -34,7 +39,7 @@ const server = http.createServer(app);
 attachNetwork(server, room);
 
 server.listen(config.port, '0.0.0.0', () => {
-  console.log('\n  Juego de peleas – prototipo Fase 1');
+  console.log('\n  Juego de peleas – prototipo Fase 2');
   console.log(`  Pantalla principal:  http://localhost:${config.port}/`);
   console.log(`  Unirse (teléfono):   ${room.joinUrl}`);
   console.log(`  Sala: ${room.code}   Mín. jugadores: ${config.minPlayers}\n`);

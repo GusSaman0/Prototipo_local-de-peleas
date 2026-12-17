@@ -1,0 +1,2 @@
+{ "id": "botiquin", "name": "Botiquín", "size": "small", "shape": "box", "color": "#ffffff", "accent": "#ef233c", "dims": [0.5, 0.35, 0.5],
+  "weight": 1, "hp": 0, "movable": false, "heal": 35, "respawn": 15, "reactsToAbilities": false }

@@ -7,17 +7,20 @@ export const MSG = {
   SELECT: 'select',        // { characterId }
   READY: 'ready',          // { ready: bool }
   INPUT: 'input',          // { mx, my, a, b, x, y }   (mx,my en -1..1, arriba = +1)
+  LEAVE: 'leave',          // el jugador sale de la sala (teléfono)
   MODE: 'mode',            // { mode }                 (solo pantalla)
   PAUSE: 'pause',          // { paused: bool }         (solo pantalla)
   TO_LOBBY: 'toLobby',     //                          (solo pantalla)
+  KICK: 'kick',            // { playerId }             (solo pantalla)
 
   // servidor -> cliente
   WELCOME: 'welcome',      // controller: { playerId, token, characters } | display: { room, joinUrl, qr, characters, modes }
   ERROR: 'error',          // { code, message }
   ROOM: 'room',            // { phase, paused, mode, minPlayers, players: [...] }
-  MATCH: 'match',          // { arena } al iniciar partida
-  STATE: 'state',          // { st: tiempo servidor ms, p: [...] } a frecuencia fija
-  EVENT: 'event',          // { kind: 'hit' | 'ko' | 'respawn', ... }
+  MATCH: 'match',          // { mode, map, objectTypes } al iniciar partida
+  STATE: 'state',          // { st, p: jugadores, o: objetos, j: proyectiles, ar: zonas } a frecuencia fija
+  EVENT: 'event',          // { kind: 'hit' | 'ko' | 'respawn' | 'move' | 'heal' | ... }
+  REMOVED: 'removed',      // { reason: 'kick' | 'leave' } -> el teléfono vuelve a la pantalla de ingreso
 };
 
 export const PHASE = {
@@ -27,5 +30,5 @@ export const PHASE = {
 };
 
 export const MODES = [
-  { id: 'arena', name: 'Arena libre', desc: 'Todos contra todos. Reapareces a los 3 s. Sin ganador: para probar.' },
+  { id: 'arena', name: 'Arena libre', desc: 'Todos contra todos en el mapa de prueba. Reapareces a los 3 s. Sin ganador.' },
 ];

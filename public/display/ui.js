@@ -4,8 +4,18 @@ import { PHASE } from '/shared/protocol.js';
 const $ = (id) => document.getElementById(id);
 
 export class DisplayUI {
-  constructor({ onMode, onPause, onLobby }) {
+  constructor({ onMode, onPause, onLobby, onKick }) {
     this.onMode = onMode;
+    this.onKick = onKick;
+    // Expulsar: primer clic pide confirmación, segundo clic (en 3 s) expulsa.
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-kick]');
+      if (!btn) return;
+      if (btn.classList.contains('confirm')) { this.onKick(btn.dataset.kick); return; }
+      btn.classList.add('confirm');
+      btn.textContent = '¿Expulsar?';
+      setTimeout(() => { btn.classList.remove('confirm'); btn.textContent = '×'; }, 3000);
+    });
     this.characters = [];
     this.charById = new Map();
     this.modes = [];
@@ -61,8 +71,13 @@ export class DisplayUI {
       const mini = ch ? `<div class="mini" style="background:${ch.color}">${esc(ch.name[0])}</div>` : '<div class="mini">?</div>';
       const st = !p.connected ? 'Desconectado' : p.ready ? 'LISTO' : ch ? ch.name : 'Eligiendo…';
       return `<div class="pl ${p.ready ? 'ready' : ''} ${p.connected ? '' : 'off'}" style="border-left-color:${p.color}">
-        ${mini}<div style="min-width:0"><div class="nm">${esc(p.name)}</div><div class="st">${esc(st)}</div></div></div>`;
+        ${mini}<div style="min-width:0;flex:1"><div class="nm">${esc(p.name)}</div><div class="st">${esc(st)}</div></div>
+        <button class="kick" data-kick="${p.id}" title="Expulsar">×</button></div>`;
     });
+    $('pausePlayers').innerHTML = players.map((p) => `
+      <div class="pl ${p.connected ? '' : 'off'}" style="border-left-color:${p.color}">
+        <div style="min-width:0;flex:1"><div class="nm">${esc(p.name)}</div><div class="st">${p.connected ? (this.charById.get(p.characterId)?.name ?? '') : 'Desconectado'}</div></div>
+        <button class="kick" data-kick="${p.id}" title="Expulsar">×</button></div>`).join('');
     for (let i = players.length; i < Math.max(minPlayers, Math.min(maxPlayers, players.length + 1)); i++) {
       cards.push('<div class="pl empty">Esperando…</div>');
     }

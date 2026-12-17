@@ -1,0 +1,2 @@
+{ "id": "compuerta", "name": "Compuerta", "size": "large", "shape": "box", "color": "#ffb703", "dims": [6, 2.6, 0.5],
+  "weight": 1000, "hp": 0, "movable": false, "gate": true, "cover": true, "reactsToAbilities": false }

@@ -10,7 +10,9 @@ const PLAYER_COLORS = [
 ];
 
 export class Room {
-  constructor({ characters, config, joinUrl, qr }) {
+  constructor({ characters, objectTypes, map, config, joinUrl, qr }) {
+    this.objectTypes = objectTypes;   // Map id -> tipo de objeto
+    this.map = map;
     this.code = randomCode();
     this.characters = characters;       // { characters: [], byId: Map }
     this.cfg = config;
@@ -39,7 +41,7 @@ export class Room {
       t: MSG.WELCOME, role: 'display', room: this.code, joinUrl: this.joinUrl, qr: this.qrDataUrl,
       characters: this.characters.characters, modes: MODES,
     });
-    if (this.sim) send(ws, { t: MSG.MATCH, mode: this.mode, arena: this.sim.arena });
+    if (this.sim) send(ws, { t: MSG.MATCH, mode: this.mode, ...this.sim.describe() });
     send(ws, this.roomMsg());
   }
 
@@ -77,16 +79,21 @@ export class Room {
     p.send({ t: MSG.WELCOME, role: 'controller', playerId: p.id, token: p.token, characters: this.characters.characters });
   }
 
+  // Desconexión accidental: el jugador conserva su lugar mientras la sala siga abierta.
   disconnectController(player, ws) {
     if (player.ws !== ws) return; // conexión vieja ya reemplazada
     player.detach();
-    player.graceTimer = setTimeout(() => this.removePlayer(player), this.cfg.reconnectGraceMs);
     this.refreshReadyPhase();
     this.broadcastRoom();
   }
 
-  removePlayer(player) {
-    if (player.connected) return;
+  // Salida voluntaria o expulsión: el personaje desaparece y la sala sigue.
+  removePlayer(player, reason) {
+    if (!this.players.has(player.id)) return;
+    player.send({ t: MSG.REMOVED, reason });
+    const ws = player.ws;
+    player.ws = null;
+    if (ws) setTimeout(() => ws.close(4001, reason), 50);
     this.players.delete(player.id);
     this.sim?.removeBody(player.id);
     this.refreshReadyPhase();
@@ -99,6 +106,9 @@ export class Room {
     switch (m.t) {
       case MSG.INPUT:
         p.setInput(m);
+        break;
+      case MSG.LEAVE:
+        this.removePlayer(p, 'leave');
         break;
       case MSG.SELECT:
         if (p.ready || !this.characters.byId.has(m.characterId)) return;
@@ -134,6 +144,11 @@ export class Room {
       case MSG.TO_LOBBY:
         this.toLobby();
         break;
+      case MSG.KICK: {
+        const p = this.players.get(String(m.playerId));
+        if (p) this.removePlayer(p, 'kick');
+        break;
+      }
     }
   }
 
@@ -152,10 +167,10 @@ export class Room {
     this.phase = PHASE.MATCH;
     this.paused = false;
     this.sim = new Simulation({
-      characters: this.characters.byId, config: this.cfg, players,
-      onEvent: (e) => this.onSimEvent(e),
+      characters: this.characters.byId, objectTypes: this.objectTypes, map: this.map,
+      config: this.cfg, players, onEvent: (e) => this.onSimEvent(e),
     });
-    this.toDisplays({ t: MSG.MATCH, mode, arena: this.sim.arena });
+    this.toDisplays({ t: MSG.MATCH, mode, ...this.sim.describe() });
     this.broadcastRoom();
   }
 
@@ -170,9 +185,11 @@ export class Room {
 
   onSimEvent(e) {
     const msg = { t: MSG.EVENT, ...e };
-    this.players.get(e.target)?.send(msg);
-    if (e.kind === 'ko') this.players.get(e.by)?.send(msg);
-    this.toDisplays(msg);
+    if (e.kind === 'hit' || e.kind === 'ko' || e.kind === 'heal') {
+      this.players.get(e.target)?.send(msg);
+      if (e.kind === 'ko') this.players.get(e.by)?.send(msg);
+    }
+    if (e.kind !== 'hit') this.toDisplays(msg);
   }
 
   // ---------- loop de tick fijo ----------
