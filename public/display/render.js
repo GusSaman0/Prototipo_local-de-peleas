@@ -4,6 +4,7 @@ import { createCharacterModel, poseCharacter, createObjectModel, disposeModel, F
 import { Nameplates } from './nameplates.js';
 import { FollowCamera } from './camera.js';
 import { Effects } from './effects.js';
+import { groundMaterial, tiledBoxGeometry, tiledMaterial } from '/common/models.js';
 
 const INTERP_DELAY_MS = 90; // ~3 estados a 30 Hz: suaviza el jitter del WiFi
 
@@ -60,17 +61,33 @@ export class Renderer {
     const ground = new THREE.Mesh(new THREE.BoxGeometry(map.width, 1, map.depth), lam('#2b2e42'));
     ground.position.y = -0.5;
     g.add(ground);
-    const grid = new THREE.GridHelper(Math.max(map.width, map.depth), Math.max(map.width, map.depth) / 2, '#3a3f58', '#33374d');
-    grid.position.y = 0.01;
-    grid.scale.set(map.width / Math.max(map.width, map.depth), 1, map.depth / Math.max(map.width, map.depth));
-    g.add(grid);
-    const wallMat = lam('#1f2130');
+    if (map.suelo) {
+      // Suelo con texturas: base + zonas (carretera, cemento…) en capas, cada una repetida cada "metros".
+      const S = map.suelo;
+      const base = new THREE.Mesh(new THREE.PlaneGeometry(map.width, map.depth), groundMaterial(S.base, map.width, map.depth, S.metros));
+      base.rotation.x = -Math.PI / 2;
+      base.position.y = 0.001;
+      g.add(base);
+      S.zonas.forEach((z, i) => {
+        const w = Math.min(z.w, map.width), d = Math.min(z.d, map.depth);
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), groundMaterial(z.tipo, w, d, S.metros, i + 1));
+        m.rotation.x = -Math.PI / 2;
+        m.position.set(z.x, 0.002 + i * 0.0005, z.z);
+        g.add(m);
+      });
+    } else {
+      const grid = new THREE.GridHelper(Math.max(map.width, map.depth), Math.max(map.width, map.depth) / 2, '#3a3f58', '#33374d');
+      grid.position.y = 0.01;
+      grid.scale.set(map.width / Math.max(map.width, map.depth), 1, map.depth / Math.max(map.width, map.depth));
+      g.add(grid);
+    }
+    const wallMat = map.suelo ? tiledMaterial({ archivo: '/assets/terrain/cemento.jpg', metros: 3 }) : lam('#1f2130');
     const t = 0.5, h = 0.8;
     for (const [w, d, x, z] of [
       [map.width + t * 2, t, 0, -map.depth / 2 - t / 2], [map.width + t * 2, t, 0, map.depth / 2 + t / 2],
       [t, map.depth, -map.width / 2 - t / 2, 0], [t, map.depth, map.width / 2 + t / 2, 0],
     ]) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+      const m = new THREE.Mesh(map.suelo ? tiledBoxGeometry(w, h, d, 3) : new THREE.BoxGeometry(w, h, d), wallMat);
       m.position.set(x, h / 2, z);
       g.add(m);
     }

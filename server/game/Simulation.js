@@ -499,7 +499,7 @@ export class Simulation {
   // Datos estáticos para que la pantalla arme la escena.
   describe() {
     return {
-      map: { id: this.map.id, name: this.map.name, width: this.map.width, depth: this.map.depth },
+      map: { id: this.map.id, name: this.map.name, width: this.map.width, depth: this.map.depth, suelo: this.map.suelo },
       objectTypes: [...this.types.values()],
     };
   }

@@ -18,6 +18,7 @@ const app = express();
 app.use(express.static(path.join(ROOT, 'public')));
 app.use('/shared', express.static(path.join(ROOT, 'shared')));
 app.use('/vendor/three', express.static(path.join(ROOT, 'node_modules', 'three', 'build')));
+app.use('/vendor/three-addons', express.static(path.join(ROOT, 'node_modules', 'three', 'examples', 'jsm')));
 app.get('/', (_req, res) => res.redirect('/display/'));
 app.get('/play', (req, res) => res.redirect(`/controller/${req.url.slice(5)}`));
 

@@ -1,6 +1,7 @@
 // Modelos low poly de prototipo (personajes = cápsulas, objetos según su JSON) y su animación por estado.
 // Lo usan la pantalla principal y la vista previa del teléfono.
 import * as THREE from 'three';
+import { fitModel, tiledBoxGeometry, tiledMaterial } from './models.js';
 
 const FX = {
   slow: 1, root: 2, down: 4, invuln: 8, dodge: 16, prep: 32, glide: 64, flash: 128, hidden: 256, smoke: 512, stun: 1024,
@@ -191,9 +192,10 @@ export function poseCharacter(m, s, time, dt = 1 / 60) {
 export function createObjectModel(type) {
   const { w, h, d } = type;
   const group = new THREE.Group();
-  const mat = lambert(type.color, { transparent: true });
+  let mat = type.textura ? tiledMaterial(type.textura) : lambert(type.color, { transparent: true });
   let geo;
-  switch (type.shape) {
+  if (type.textura && type.shape === 'box') geo = tiledBoxGeometry(w, h, d, type.textura.metros);
+  else switch (type.shape) {
     case 'cylinder': geo = new THREE.CylinderGeometry(w / 2, w / 2, h, 8); break;
     case 'gem': geo = new THREE.OctahedronGeometry(1, 0); geo.scale(w / 2, h / 2, d / 2); break;
     case 'sphere': geo = new THREE.IcosahedronGeometry(w / 2, 0); break;
@@ -205,6 +207,16 @@ export function createObjectModel(type) {
   const mesh = new THREE.Mesh(geo, mat);
   group.add(mesh);
 
+  const decor = [];   // adornos de la versión plana (se ocultan si hay modelo)
+  if (type.gate && type.textura?.transparente) {  // marco de color para que la reja se lea de lejos
+    const fm = lambert(type.color);
+    const t = 0.18;
+    for (const [fw, fh, fx, fy] of [[t, h, -w / 2 + t / 2, h / 2], [t, h, w / 2 - t / 2, h / 2], [w, t, 0, h - t / 2], [w, t, 0, t / 2]]) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, d + 0.04), fm);
+      bar.position.set(fx, fy, 0);
+      group.add(bar);
+    }
+  }
   if (type.heal) {   // cruz
     const am = lambert(type.accent || '#ef233c');
     const a = new THREE.Mesh(new THREE.BoxGeometry(w * 0.7, 0.04, w * 0.2), am);
@@ -216,6 +228,7 @@ export function createObjectModel(type) {
     const sc = new THREE.Mesh(new THREE.BoxGeometry(w * 0.8, h * 0.35, 0.05), new THREE.MeshBasicMaterial({ color: type.accent || '#4cc9f0' }));
     sc.position.set(0, h * 0.7, d / 2 + 0.03);
     group.add(sc);
+    decor.push(sc);
   }
   if (type.grapple) {   // marca de enganche en la cima
     const g = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.08, 4, 10), new THREE.MeshBasicMaterial({ color: '#f1faee' }));
@@ -262,8 +275,21 @@ export function createObjectModel(type) {
     const s = new THREE.Mesh(new THREE.CylinderGeometry(w / 2 + 0.02, w / 2 + 0.02, h * 0.15, 8), lambert('#ffd166'));
     s.position.y = h * 0.6;
     group.add(s);
+    decor.push(s);
   }
-  return { type, group, mesh, mat, base: new THREE.Color(type.color), cracks, plateGlow };
+  const m = { type, group, mesh, mat, base: new THREE.Color(type.textura ? '#ffffff' : type.color), cracks, plateGlow };
+  // Modelo 3D (OBJ + textura): mientras carga se ve la caja de color; luego se reemplaza.
+  if (type.modelo) {
+    for (const extra of decor) extra.visible = false;
+    fitModel(type).then((r) => {
+      if (!r) return;
+      mesh.visible = false;
+      group.add(r.group);
+      m.mat = r.material;
+      m.base = new THREE.Color('#ffffff');
+    }).catch((e) => console.warn('Modelo de objeto no cargó', type.id, e));
+  }
+  return m;
 }
 
 export function disposeModel(m) {

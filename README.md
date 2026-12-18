@@ -117,6 +117,11 @@ public/
   controller/              Teléfono: ingreso, selección, control, salir.
 ```
 
+### Modelos, texturas y suelo
+- **Objetos** (`data/objects/*.json`): `"modelo": { "archivo": "objetos.obj", "pieza": "Cube", "textura": "caja.jpg" }` usa una pieza de un OBJ con su textura, escalada a `dims` (solo visual; la colisión sigue siendo la caja). `"textura": { "archivo": "cemento.jpg", "metros": 3, "transparente": false }` repite la textura sobre la caja cada N metros; `transparente` vuelve hueco lo oscuro (rejas). Los archivos van en `public/assets/objects/` o `public/assets/terrain/`.
+- **Suelo** (`data/maps/*.json`): `"suelo": { "base": "tierra", "metros": 4, "zonas": [ { "tipo": "carretera", "x": 0, "z": 0, "w": 40, "d": 5 } ] }`. Cada tipo es `public/assets/terrain/<tipo>.jpg`; las zonas se dibujan en orden, una encima de otra.
+- El servidor avisa al arrancar si falta algún archivo.
+
 ### Agregar un personaje
 Copia un JSON de `data/characters/`, cambia `id`, `name`, `color`, `stats` y en `moves` asigna a cada entrada (`"B"`, `"A+B"`, `"B+B+Y+A+B"`, `"mantener B"`) una habilidad del registro (`punch`, `sweep`, `diveStrike`, `dash`, `backstep`, `glider`, `projectile`, `zone`, `mine`, `charge`, `guard`, `buff`, `evade`, `counter`, `grab`, `bombRun`, `dance`) con `tipo` (golpe/proyectil/area), `interrumpe`, `final`/`fuerte` opcionales y sus `params`. La `pasiva` elige una de `server/game/passives/`. Reinicia el servidor: si algo no existe o un combo final contiene a otro, avisa al arrancar.
 

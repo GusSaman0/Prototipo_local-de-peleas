@@ -1,9 +1,22 @@
 // Carga data/objects/*.json: tipos de objeto interactivo.
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 
-const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'objects');
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DIR = path.join(ROOT, 'data', 'objects');
+const ASSETS = path.join(ROOT, 'public', 'assets', 'objects');
+
+// Modelo/textura opcionales (solo visuales). Se buscan en public/assets/objects y luego en public/assets/terrain
+// (así el cemento del suelo sirve también para muros). Devuelve la URL. Avisa si falta para no descubrirlo en pantalla.
+function asset(f, file) {
+  if (!file) return null;
+  for (const dir of ['objects', 'terrain']) {
+    if (existsSync(path.join(ASSETS, '..', dir, file))) return `/assets/${dir}/${file}`;
+  }
+  throw new Error(`${f}: no existe ${file} en public/assets/objects ni public/assets/terrain`);
+}
 const SIZES = new Set(['small', 'medium', 'large']);
 
 export function loadObjectTypes() {
@@ -39,6 +52,10 @@ export function loadObjectTypes() {
       shield: !!o.shield,                    // escudo del Capitán (activa placas)
       heavyMultiplier: Number(o.heavyMultiplier) || 0,
       stages: !!o.stages,                    // muestra daño progresivo
+      // Visual: modelo de public/assets/objects (pieza de un OBJ + textura), escalado a "dims".
+      modelo: o.modelo ? { archivo: asset(f, o.modelo.archivo), pieza: o.modelo.pieza || null, textura: asset(f, o.modelo.textura) } : null,
+      // Visual: textura repetida cada "metros" sobre la caja (cemento, rejas con transparencia).
+      textura: o.textura ? { archivo: asset(f, o.textura.archivo), metros: Number(o.textura.metros) || 2, transparente: !!o.textura.transparente } : null,
     });
   }
   return types;
