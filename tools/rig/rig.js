@@ -61,6 +61,31 @@ export function buildRig({ skeletonRoot, mesh, texture, log = () => {} }) {
   if (geo.index) geo = geo.toNonIndexed();
   const pos = geo.attributes.position;
   const v = new THREE.Vector3();
+  // Caras al revés (normales hacia adentro): si el volumen con signo es negativo, se invierte el orden de cada triángulo.
+  {
+    const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+    let vol = 0;
+    for (let i = 0; i < pos.count; i += 3) {
+      A.fromBufferAttribute(pos, i); B.fromBufferAttribute(pos, i + 1); C.fromBufferAttribute(pos, i + 2);
+      vol += A.dot(B.clone().cross(C));
+    }
+    if (vol < 0) {
+      for (const name of Object.keys(geo.attributes)) {
+        const at = geo.attributes[name];
+        for (let i = 0; i < at.count; i += 3) for (let k = 0; k < at.itemSize; k++) {
+          const t = at.array[(i + 1) * at.itemSize + k];
+          at.array[(i + 1) * at.itemSize + k] = at.array[(i + 2) * at.itemSize + k];
+          at.array[(i + 2) * at.itemSize + k] = t;
+        }
+      }
+      log('caras invertidas: corregidas');
+    }
+  }
+  // Escala: la malla se lleva a la altura del esqueleto (el OBJ puede venir en otra unidad).
+  geo.computeBoundingBox();
+  const skelH = wp(bones.HeadTop_End).y - Math.min(wp(bones.LeftToe_End).y, wp(bones.LeftFoot).y);
+  const meshH = geo.boundingBox.max.y - geo.boundingBox.min.y;
+  if (Math.abs(meshH / skelH - 1) > 0.05) { geo.scale(skelH / meshH, skelH / meshH, skelH / meshH); log(`escala x${(skelH / meshH).toFixed(2)}`); }
   // Alinear: centro del torso de la malla con la columna del esqueleto.
   const hipsY = wp(bones.Hips).y, neckY = wp(bones.Neck).y;
   let cx = 0, cz = 0, n = 0, minY = Infinity;

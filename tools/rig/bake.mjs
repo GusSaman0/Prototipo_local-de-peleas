@@ -38,7 +38,7 @@ const b64 = await p.evaluate(async () => {
   const files = {
     quieto: 'Idle.fbx', salto: 'A.fbx', esquiva: 'Y.fbx', golpe: 'B.fbx', picada: 'B+X.fbx', barrida: 'B+Y.fbx',
     trampa: 'A+Y.fbx', caida: 'Caida.fbx', ko: 'Dying.fbx', levantarse: 'Getting Up.fbx', columpio: 'Telaraña en alturas.fbx',
-    disparo: 'X o A+B.glb',
+    disparo: 'X o A+B.glb', correr: 'Standard Run.fbx',
   };
   const all = await rig.loadAll('/a/', files);
   const r = rig.buildRig({ skeletonRoot: all.quieto.root, mesh: obj.children[0], texture: tex, log: console.log });
@@ -48,7 +48,7 @@ const b64 = await p.evaluate(async () => {
     const k = rig.inPlace(c); k.name = name; clips.push(k);
   }
   r.skeleton.pose();
-  clips.push(rig.makeRunClip(r.bones));
+  if (!all.correr) clips.push(rig.makeRunClip(r.bones)); // solo si no hay animación de correr
   console.log('clips', clips.map(c => `${c.name} ${c.duration.toFixed(2)}s`).join(', '));
   const glb = await new GLTFExporter().parseAsync(r.holder, { binary: true, animations: clips, onlyVisible: false });
   const bytes = new Uint8Array(glb); let s = '';

@@ -124,7 +124,7 @@ public/
 
 ### Personajes con modelo (Spiderman)
 - `data/characters/spiderman.json` → `"modelo"`: el GLB riggeado y qué animación va en cada estado (`idle`, `run`, `air`, `punch`, `dodge`, `sweep`, `dive`, `zip`, `cast`, `down`, `ko`…) más su velocidad. Sin `"modelo"` el personaje sigue siendo cápsula. La colisión no cambia.
-- El GLB se genera desde los archivos originales de `assets-src/spiderman/` (OBJ sin huesos + animaciones Mixamo sin malla): `tools/rig/bake.mjs` pone el esqueleto de las animaciones dentro de la malla, ajusta los brazos a la pose A del modelo, reparte pesos por cercanía a cada hueso, deja las animaciones en su lugar y agrega un ciclo de **correr** generado (no venía).
+- El GLB se genera desde los archivos originales de `assets-src/spiderman/` (OBJ sin huesos + animaciones Mixamo sin malla): `tools/rig/bake.mjs` pone el esqueleto de las animaciones dentro de la malla, ajusta los brazos a la pose A del modelo, reparte pesos por cercanía a cada hueso, deja las animaciones en su lugar (correr = `Standard Run.fbx`; si falta, genera uno simple) y corrige caras invertidas y la escala del OBJ.
 - Para regenerarlo (necesita Playwright): `npm i -D playwright && npx playwright install chromium && node tools/rig/bake.mjs assets-src/spiderman`.
 - Si después consigues el FBX "With Skin" de Mixamo, se puede reemplazar el GLB sin tocar el juego.
 
