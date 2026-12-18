@@ -42,7 +42,17 @@ export class DisplayUI {
 
     $('modeList').innerHTML = modes.map((m) => `
       <button class="mode" data-mode="${m.id}"><b>${esc(m.name)}</b><span>${esc(m.desc)}</span></button>`).join('');
-    $('modeList').querySelectorAll('.mode').forEach((b) => { b.onclick = () => this.onMode(b.dataset.mode); });
+    $('modeList').querySelectorAll('.mode').forEach((b) => { b.onclick = () => this.onMode(b.dataset.mode, this.dummy()); });
+    $('dummyChar').innerHTML = '<option value="">Ninguno</option>' + characters.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+    const saved = JSON.parse(localStorage.getItem('dummy') || 'null');
+    if (saved) { $('dummyChar').value = saved.characterId || ''; $('dummyBehavior').value = saved.behavior || 'quieto'; }
+  }
+
+  // Opción elegida en la pantalla de modos (se recuerda entre partidas).
+  dummy() {
+    const d = { characterId: $('dummyChar').value || null, behavior: $('dummyBehavior').value };
+    localStorage.setItem('dummy', JSON.stringify(d));
+    return d.characterId ? d : null;
   }
 
   show(id) {
@@ -58,7 +68,7 @@ export class DisplayUI {
   }
 
   renderPlayers(room) {
-    const { players, maxPlayers, minPlayers } = room;
+    let { players, maxPlayers, minPlayers } = room;
 
     // Puntos de color bajo cada personaje: quién lo eligió.
     for (const el of $('chars').children) {
@@ -66,6 +76,7 @@ export class DisplayUI {
       el.querySelector('.pickers').innerHTML = picks.map((p) => `<span class="dot" style="background:${p.color}" title="${esc(p.name)}"></span>`).join('');
     }
 
+    players = players.filter((p) => !p.bot);
     const cards = players.map((p) => {
       const ch = this.charById.get(p.characterId);
       const mini = ch ? `<div class="mini" style="background:${ch.color}">${esc(ch.name[0])}</div>` : '<div class="mini">?</div>';
@@ -86,7 +97,7 @@ export class DisplayUI {
     const active = players.filter((p) => p.connected);
     const ready = active.filter((p) => p.ready).length;
     $('lobbyStatus').textContent = active.length < minPlayers
-      ? `Se necesitan al menos ${minPlayers} jugadores`
+      ? `Se necesita${minPlayers > 1 ? 'n' : ''} al menos ${minPlayers} jugador${minPlayers > 1 ? 'es' : ''}`
       : `Listos ${ready}/${active.length}. Cuando todos presionen "Listo" se elige el modo.`;
   }
 

@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { MSG, PHASE, MODES } from '../shared/protocol.js';
 import { Player } from './Player.js';
 import { Simulation } from './game/Simulation.js';
+import { createDummy, driveDummy, DUMMY_ID } from './game/dummy.js';
 
 const PLAYER_COLORS = [
   '#ff595e', '#1982c4', '#ffca3a', '#8ac926', '#6a4c93', '#ff924c',
@@ -134,7 +135,7 @@ export class Room {
   onDisplayMessage(ws, m) {
     switch (m.t) {
       case MSG.MODE:
-        if (this.phase === PHASE.MODE && MODES.some((x) => x.id === m.mode)) this.startMatch(m.mode);
+        if (this.phase === PHASE.MODE && MODES.some((x) => x.id === m.mode)) this.startMatch(m.mode, m.dummy);
         break;
       case MSG.PAUSE:
         if (this.phase !== PHASE.MATCH) return;
@@ -156,12 +157,17 @@ export class Room {
 
   refreshReadyPhase() {
     if (this.phase === PHASE.MATCH) return;
-    const active = [...this.players.values()].filter((p) => p.connected);
+    const active = [...this.players.values()].filter((p) => p.connected && !p.bot);
     const allReady = active.length >= this.cfg.minPlayers && active.every((p) => p.ready);
     this.phase = allReady ? PHASE.MODE : PHASE.LOBBY;
   }
 
-  startMatch(mode) {
+  startMatch(mode, dummy = null) {
+    // Muñeco de práctica opcional (para probar con un solo teléfono).
+    this.players.delete(DUMMY_ID);
+    if (dummy?.characterId && this.characters.byId.has(dummy.characterId)) {
+      this.players.set(DUMMY_ID, createDummy(dummy.characterId, dummy.behavior));
+    }
     const players = [...this.players.values()].filter((p) => p.ready && p.characterId);
     this.mode = mode;
     this.phase = PHASE.MATCH;
@@ -179,6 +185,7 @@ export class Room {
     this.paused = false;
     this.mode = null;
     this.sim = null;
+    this.players.delete(DUMMY_ID);
     for (const p of this.players.values()) p.ready = false;
     this.broadcastRoom();
   }
@@ -207,6 +214,8 @@ export class Room {
       while (acc >= dt) {
         acc -= dt;
         if (!this.sim || this.paused) continue;
+        const bot = this.players.get(DUMMY_ID);
+        if (bot) driveDummy(this.sim, bot, dt);
         this.sim.step(dt, this.players);
         if (++tick % ticksPerSnap === 0) this.toDisplays({ t: MSG.STATE, ...this.sim.snapshot() });
       }

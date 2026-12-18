@@ -9,7 +9,7 @@ const infoById = new Map();
 
 
 const ui = new DisplayUI({
-  onMode: (mode) => socket.send({ t: MSG.MODE, mode }),
+  onMode: (mode, dummy) => socket.send({ t: MSG.MODE, mode, dummy }),
   onKick: (playerId) => socket.send({ t: MSG.KICK, playerId }),
   onPause: (paused) => socket.send({ t: MSG.PAUSE, paused }),
   onLobby: () => socket.send({ t: MSG.TO_LOBBY }),
@@ -81,6 +81,6 @@ window.addEventListener('keydown', (e) => {
     if (room.phase === PHASE.MATCH) socket.send({ t: MSG.PAUSE, paused: !room.paused });
   } else if (e.key === 'Enter' && room.phase === PHASE.MODE) {
     const focused = document.activeElement?.dataset?.mode;
-    if (!focused) socket.send({ t: MSG.MODE, mode: 'arena' });
+    if (!focused) socket.send({ t: MSG.MODE, mode: 'arena', dummy: ui.dummy() });
   }
 });

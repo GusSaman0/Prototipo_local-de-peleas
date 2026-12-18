@@ -26,6 +26,12 @@ Variables opcionales:
 | `MIN_PLAYERS=1` | Permite probar solo con un teléfono (`npm run solo` en macOS/Linux). |
 | `MAP=prueba` | Mapa a cargar desde `data/maps/`. |
 
+## Probar con 1 teléfono (muñeco de práctica)
+1. `npm start`, abre `http://localhost:3000/` en la PC y entra con tu teléfono.
+2. Elige personaje y toca **Listo** (basta 1 jugador; para exigir más: `MIN_PLAYERS=2 npm start`).
+3. En la pantalla de modos elige **Muñeco de práctica** (qué personaje usa) y su **comportamiento**: *Quieto* (saco de golpes) o *Ataca* (te persigue, golpea y a veces esquiva). Luego *Arena libre*.
+4. El muñeco reaparece a los 3 s tras un KO. Se puede expulsar desde la pausa. La opción se recuerda para la siguiente partida.
+
 ## Probar con 2 teléfonos
 1. `npm start` y abre `http://localhost:3000/` en la PC.
 2. **Teléfono 1 y 2:** escanea el QR, escribe tu nombre, *Entrar*, gira a horizontal.
@@ -94,6 +100,7 @@ server/
   game/Simulation.js       Orquesta el tick: entradas -> habilidades -> física -> objetos -> proyectiles -> zonas.
   game/InputBuffer.js      Secuencias con ventana de tiempo, mantener B, esquiva en Y.
   game/dodge.js            Voltereta universal (Y).
+  game/dummy.js            Muñeco de práctica (jugador controlado por el servidor).
   game/physics.js          Movimiento XZ + salto, colisiones con cajas y entre jugadores.
   game/combat.js           Tubería de daño: esquiva por tipo, contra, pasivas, guardia, resistencia, derribo, KO.
   game/abilities/          Habilidades genéricas: melee, movement, projectiles, areas, charge, defense,

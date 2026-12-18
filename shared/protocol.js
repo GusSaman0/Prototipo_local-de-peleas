@@ -8,7 +8,7 @@ export const MSG = {
   READY: 'ready',          // { ready: bool }
   INPUT: 'input',          // { mx, my, a, b, x, y }   (mx,my en -1..1, arriba = +1)
   LEAVE: 'leave',          // el jugador sale de la sala (teléfono)
-  MODE: 'mode',            // { mode }                 (solo pantalla)
+  MODE: 'mode',            // { mode, dummy?: { characterId, behavior } } (solo pantalla)
   PAUSE: 'pause',          // { paused: bool }         (solo pantalla)
   TO_LOBBY: 'toLobby',     //                          (solo pantalla)
   KICK: 'kick',            // { playerId }             (solo pantalla)

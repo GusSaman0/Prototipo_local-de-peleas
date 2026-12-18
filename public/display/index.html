@@ -49,6 +49,9 @@
     .mode:hover, .mode:focus { background: var(--panel2); outline: none; }
     .mode b { display: block; font-size: 28px; margin-bottom: 6px; }
     .mode span { color: var(--muted); }
+    .dummy { display: flex; gap: 20px; background: var(--panel); padding: 14px 20px; }
+    .dummy label { display: flex; gap: 8px; align-items: center; color: var(--muted); }
+    .dummy select { font: inherit; background: var(--panel2); color: var(--text); border: 0; padding: 6px 10px; }
 
     /* Juego */
     #game canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -98,6 +101,10 @@
   <section id="modes" class="screen">
     <h1>Modo de juego</h1>
     <div id="modeList"></div>
+    <div class="dummy">
+      <label>Muñeco de práctica <select id="dummyChar"><option value="">Ninguno</option></select></label>
+      <label>Comportamiento <select id="dummyBehavior"><option value="quieto">Quieto</option><option value="ataca">Ataca</option></select></label>
+    </div>
     <div class="hint">Clic o Enter para empezar</div>
   </section>
 

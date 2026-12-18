@@ -2,7 +2,7 @@
 export const config = {
   port: Number(process.env.PORT) || 3000,
   hostIp: process.env.HOST_IP || null,          // fuerza la IP del QR si la detección falla
-  minPlayers: Number(process.env.MIN_PLAYERS) || 2,
+  minPlayers: Number(process.env.MIN_PLAYERS) || 1,   // 1 = se puede probar solo (con muñeco de práctica)
   maxPlayers: 12,
   map: process.env.MAP || 'prueba',
 
