@@ -128,6 +128,9 @@ public/
 - Para regenerarlo (necesita Playwright): `npm i -D playwright && npx playwright install chromium && node tools/rig/bake.mjs assets-src/spiderman`.
 - Si después consigues el FBX "With Skin" de Mixamo, se puede reemplazar el GLB sin tocar el juego.
 
+### Iconos de personaje
+- `"icono": "/assets/icons/<id>.png"` en cada JSON de personaje (PNG circular, 256 px, en `public/assets/icons/`). Se ve en la selección del teléfono, en el lobby y, en cuanto un jugador elige personaje, arriba al centro de la pantalla (borde del color del jugador), también durante la partida. Original en `assets-src/iconos/`. Sin `icono` se muestra la inicial.
+
 ### Agregar un personaje
 Copia un JSON de `data/characters/`, cambia `id`, `name`, `color`, `stats` y en `moves` asigna a cada entrada (`"B"`, `"A+B"`, `"B+B+Y+A+B"`, `"mantener B"`) una habilidad del registro (`punch`, `sweep`, `diveStrike`, `dash`, `backstep`, `glider`, `projectile`, `zone`, `mine`, `charge`, `guard`, `buff`, `evade`, `counter`, `grab`, `bombRun`, `dance`) con `tipo` (golpe/proyectil/area), `interrumpe`, `final`/`fuerte` opcionales y sus `params`. La `pasiva` elige una de `server/game/passives/`. Reinicia el servidor: si algo no existe o un combo final contiene a otro, avisa al arrancar.
 

@@ -48,7 +48,7 @@ export class CharacterSelect {
     this.characters = list;
     $('charList').innerHTML = list.map((c) => `
       <button class="cbtn" data-id="${c.id}">
-        <span class="circle" style="background:${c.color}">${esc(c.name[0])}</span>${esc(c.name)}
+        <span class="circle" style="background:${c.color}">${c.icono ? `<img src="${c.icono}" alt="">` : esc(c.name[0])}</span>${esc(c.name)}
       </button>`).join('');
     for (const b of $('charList').querySelectorAll('.cbtn')) {
       b.addEventListener('click', () => { if (!this.ready) this.onSelect(b.dataset.id); });

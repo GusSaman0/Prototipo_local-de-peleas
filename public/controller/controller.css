@@ -98,3 +98,7 @@ h3 small { text-transform: none; letter-spacing: 0; }
 .moves .t-proyectil { background: #4361ee; }
 .moves .t-area { background: #9d4edd; }
 .moves li.final kbd { background: #ffd60a; color: #14151f; }
+
+/* Iconos de personaje */
+.cbtn .circle { overflow: hidden; }
+.cbtn .circle img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }

@@ -138,5 +138,6 @@
         "cooldown": 12
       }
     }
-  }
+  },
+  "icono": "/assets/icons/red-skull.png"
 }

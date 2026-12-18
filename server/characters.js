@@ -67,6 +67,7 @@ function validate(c, file) {
     interactParams: c.interactParams || {},
     lineColor: c.lineColor || '#f1faee',
     modelo: modelo(c, file),
+    icono: icono(c, file),
     pasiva,
     moves,
   };
@@ -83,4 +84,12 @@ function modelo(c, file) {
   const rel = String(c.modelo.archivo || '').replace(/^\/+/, '');
   if (!existsSync(path.join(PUBLIC, rel))) throw new Error(`${file}: no existe public/${rel}`);
   return { archivo: '/' + rel, animaciones: c.modelo.animaciones || {}, velocidades: c.modelo.velocidades || {} };
+}
+
+// Icono redondo del personaje (PNG en public/). Opcional: sin él se usa un círculo de color con la inicial.
+function icono(c, file) {
+  if (!c.icono) return null;
+  const rel = String(c.icono).replace(/^\/+/, '');
+  if (!existsSync(path.join(PUBLIC, rel))) throw new Error(`${file}: no existe public/${rel}`);
+  return '/' + rel;
 }

@@ -35,7 +35,7 @@ export class DisplayUI {
 
     $('chars').innerHTML = characters.map((c) => `
       <div class="char" data-id="${c.id}">
-        <div class="circle" style="background:${c.color}">${esc(c.name[0])}</div>
+        <div class="circle" style="background:${c.color}">${c.icono ? `<img src="${c.icono}" alt="">` : esc(c.name[0])}</div>
         <b>${esc(c.name)}</b>
         <div class="pickers"></div>
       </div>`).join('');
@@ -69,6 +69,7 @@ export class DisplayUI {
 
   renderPlayers(room) {
     let { players, maxPlayers, minPlayers } = room;
+    this.renderPicks(players);
 
     // Puntos de color bajo cada personaje: quién lo eligió.
     for (const el of $('chars').children) {
@@ -99,6 +100,19 @@ export class DisplayUI {
     $('lobbyStatus').textContent = active.length < minPlayers
       ? `Se necesita${minPlayers > 1 ? 'n' : ''} al menos ${minPlayers} jugador${minPlayers > 1 ? 'es' : ''}`
       : `Listos ${ready}/${active.length}. Cuando todos presionen "Listo" se elige el modo.`;
+  }
+
+  // Arriba al centro: el icono chico del personaje de cada jugador, en cuanto lo elige en su control.
+  renderPicks(players) {
+    const html = players.filter((p) => p.characterId && !p.bot).map((p) => {
+      const ch = this.charById.get(p.characterId);
+      if (!ch) return '';
+      const pic = ch.icono ? `<img src="${ch.icono}" alt="${esc(ch.name)}" style="border-color:${p.color}">`
+        : `<div class="ini" style="background:${ch.color};border-color:${p.color}">${esc(ch.name[0])}</div>`;
+      return `<div class="pk ${p.connected ? '' : 'off'}" data-k="${p.id}:${p.characterId}">${pic}<span style="color:${p.color}">${esc(p.name)}</span></div>`;
+    }).join('');
+    // Solo redibuja si cambió algo (así la animación de entrada sale una vez por elección).
+    if (html !== this.picksHtml) { this.picksHtml = html; $('picks').innerHTML = html; }
   }
 
   renderScore(snapshotPlayers, infoById) {
