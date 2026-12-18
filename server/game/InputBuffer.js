@@ -1,103 +1,123 @@
-// Traduce botones crudos a comandos: toque, combinación (dos botones juntos o uno mantenido)
-// y secuencias con ventana de tiempo (p. ej. B,B,Y,A,B).
-//
-// Reglas (Fase 2):
-// - Cada pulsación espera `chordWindow` s. Si llega otro botón distinto en ese tiempo -> combinación.
-//   Si no, se resuelve sola: A = saltar, B = golpe, X = interactuar, Y = nada (agacharse es mantener Y).
-// - Mantener A o B y tocar otro botón también combina.
-// - Las secuencias se revisan primero en cada pulsación; si se completan, ganan.
+// Buffer de entradas por jugador. Modelo "inmediato + remate":
+// - Cada botón hace su acción simple al instante (A salta, B golpe, X interactuar, Y agacharse mientras se mantiene).
+// - Las pulsaciones se guardan en orden. Si las últimas forman una secuencia del personaje ("A+B" = A y luego B,
+//   con <= seqGap s entre cada una), sale esa habilidad EN LUGAR de la acción simple del último botón.
+// - Se busca primero la secuencia más larga. Si la que salió puede seguir creciendo hacia un combo más largo,
+//   el buffer se conserva; si no, se vacía. También se vacía por tiempo.
+// - "mantener B": en personajes que lo tienen, el golpe sale al soltar (< holdThreshold) y si no, sale cargado.
 
-const ORDER = 'ABXY';
+const BTNS = 'ABXY';
 
+// "A+B", "A,B", "b + b + y" -> "A+B" ; "mantener B" -> "hold:B" ; "B" -> "B"
 export function canonicalKey(raw) {
-  const s = String(raw).toUpperCase().replace(/\s+/g, '');
-  if (s.includes(',')) {
-    const parts = s.split(',');
-    return parts.length >= 2 && parts.every((p) => p.length === 1 && ORDER.includes(p)) ? parts.join(',') : null;
-  }
-  const parts = [...new Set(s.split('+'))];
-  if (parts.length < 1 || parts.length > 2 || !parts.every((p) => p.length === 1 && ORDER.includes(p))) return null;
-  return parts.sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).join('+');
+  const s = String(raw).trim().toUpperCase();
+  const hold = s.match(/^(MANTENER|HOLD)[\s:]*([ABXY])$/);
+  if (hold) return `hold:${hold[2]}`;
+  const parts = s.replace(/\s+/g, '').split(/[+,]/);
+  if (!parts.length || !parts.every((p) => p.length === 1 && BTNS.includes(p))) return null;
+  return parts.join('+');
 }
+
+export function isSequenceKey(key) { return key.includes('+'); }
 
 export class InputBuffer {
   constructor(cfg, moves) {
     this.cfg = cfg;
-    this.moves = moves;
-    this.sequences = Object.keys(moves).filter((k) => k.includes(','))
-      .map((k) => ({ key: k, btns: k.split(',') }))
+    this.sequences = Object.keys(moves).filter(isSequenceKey)
+      .map((k) => ({ key: k, btns: k.split('+') }))
       .sort((a, b) => b.btns.length - a.btns.length);
+    this.holdKeys = new Set(Object.keys(moves).filter((k) => k.startsWith('hold:')).map((k) => k.slice(5)));
     this.seq = [];
-    this.pending = null;
-    this.consumed = new Set();   // botones usados en combinación mientras siguen presionados
+    this.consumed = new Set();    // botones cuyo "soltar" ya no debe hacer nada (usados en una secuencia)
+    this.holding = null;          // { btn, t } carga en curso
   }
 
-  // events: [{ btn, t }] pulsaciones nuevas en orden. held: { A, B, X, Y }.
+  // events: [{ btn, t, down }] en orden. held: { A, B, X, Y }.
   update(now, events, held) {
     const cmds = [];
-    const { chordWindow: win, seqGap, seqTotal } = this.cfg;
-
     for (const ev of events) {
-      // 1) Secuencias
-      this.seq.push(ev);
-      while (this.seq.length && ev.t - this.seq[0].t > seqTotal) this.seq.shift();
-      const seqHit = this.sequences.find(({ btns }) => {
-        if (this.seq.length < btns.length) return false;
-        const tail = this.seq.slice(-btns.length);
-        return tail.every((e, i) => e.btn === btns[i] && (i === 0 || e.t - tail[i - 1].t <= seqGap));
-      });
-      if (seqHit) {
-        cmds.push({ type: 'move', key: seqHit.key });
-        this.seq = [];
-        this.pending = null;
-        this.consumed.add(ev.btn);
-        continue;
-      }
-
-      // 2) Combinación con la pulsación pendiente
-      if (this.pending && this.pending.btn !== ev.btn && ev.t - this.pending.t <= win) {
-        const key = canonicalKey(`${this.pending.btn}+${ev.btn}`);
-        if (this.moves[key]) {
-          cmds.push({ type: 'move', key });
-          this.consumed.add(this.pending.btn).add(ev.btn);
-          this.pending = null;
-          continue;
-        }
-      }
-
-      // 3) Combinación con A o B mantenido (modificador)
-      const mod = ['A', 'B'].find((m) => m !== ev.btn && held[m] && this.pending?.btn !== m && this.moves[canonicalKey(`${m}+${ev.btn}`)]);
-      if (mod) {
-        if (this.pending) { pushSingle(cmds, this.pending.btn); this.pending = null; }
-        cmds.push({ type: 'move', key: canonicalKey(`${mod}+${ev.btn}`) });
-        this.consumed.add(ev.btn);
-        continue;
-      }
-
-      // 4) Queda pendiente
-      if (this.pending) pushSingle(cmds, this.pending.btn);
-      this.pending = ev;
+      if (ev.down) this.onDown(ev, cmds);
+      else this.onUp(ev, cmds);
     }
-
-    if (this.pending && now - this.pending.t > win) {
-      pushSingle(cmds, this.pending.btn);
-      this.pending = null;
+    // Carga máxima: se suelta sola.
+    if (this.holding && now - this.holding.t >= this.cfg.holdMax) {
+      cmds.push({ type: 'move', key: `hold:${this.holding.btn}`, charge: 1 });
+      this.consumed.add(this.holding.btn);
+      this.holding = null;
     }
-
-    for (const b of [...this.consumed]) if (!held[b]) this.consumed.delete(b);
-
+    if (this.seq.length && now - this.seq[this.seq.length - 1].t > this.cfg.seqGap) this.seq = [];
     return {
       cmds,
-      crouch: !!held.Y && !this.consumed.has('Y') && this.pending?.btn !== 'Y',
-      prep: this.pending?.btn === 'A',
+      crouch: !!held.Y && !this.consumed.has('Y'),
+      charging: this.holding && now - this.holding.t >= this.cfg.holdThreshold
+        ? Math.min(1, (now - this.holding.t - this.cfg.holdThreshold) / (this.cfg.holdMax - this.cfg.holdThreshold)) : 0,
     };
   }
 
-  reset() { this.seq = []; this.pending = null; this.consumed.clear(); }
-}
+  onDown(ev, cmds) {
+    const { seqGap, maxBuffer } = this.cfg;
+    if (this.seq.length && ev.t - this.seq[this.seq.length - 1].t > seqGap) this.seq = [];
+    this.seq.push(ev);
+    if (this.seq.length > maxBuffer) this.seq.shift();
 
-function pushSingle(cmds, btn) {
-  if (btn === 'A') cmds.push({ type: 'jump' });
-  else if (btn === 'B') cmds.push({ type: 'move', key: 'B' });
-  else if (btn === 'X') cmds.push({ type: 'interact' });
+    // Si había una carga en curso y llega otra pulsación, la carga se resuelve como golpe simple.
+    if (this.holding && this.holding.btn !== ev.btn) this.releaseHold(ev.t, cmds);
+
+    const hit = this.sequences.find(({ btns }) => this.endsWith(btns));
+    if (hit) {
+      cmds.push({ type: 'move', key: hit.key });
+      this.consumed.add(ev.btn);
+      if (this.holding?.btn === ev.btn) this.holding = null;
+      if (!this.canGrow()) this.seq = [];
+      return;
+    }
+
+    switch (ev.btn) {
+      case 'A': cmds.push({ type: 'jump' }); break;
+      case 'X': cmds.push({ type: 'interact' }); break;
+      case 'B':
+        if (this.holdKeys.has('B')) {
+          if (this.holding) this.releaseHold(ev.t, cmds);
+          this.holding = { btn: 'B', t: ev.t };
+        } else {
+          cmds.push({ type: 'move', key: 'B' });
+        }
+        break;
+      default: break; // Y: agacharse se resuelve por "mantener"
+    }
+  }
+
+  onUp(ev, cmds) {
+    if (this.consumed.has(ev.btn)) { this.consumed.delete(ev.btn); return; }
+    if (this.holding?.btn === ev.btn) this.releaseHold(ev.t, cmds);
+  }
+
+  releaseHold(t, cmds) {
+    const h = this.holding;
+    this.holding = null;
+    const dur = t - h.t;
+    if (dur < this.cfg.holdThreshold) cmds.push({ type: 'move', key: h.btn });
+    else cmds.push({ type: 'move', key: `hold:${h.btn}`, charge: Math.min(1, (dur - this.cfg.holdThreshold) / (this.cfg.holdMax - this.cfg.holdThreshold)) });
+  }
+
+  // Interrumpe una carga (p. ej. al recibir un golpe bajo).
+  cancelHold() { if (this.holding) { this.consumed.add(this.holding.btn); this.holding = null; } }
+
+  endsWith(btns) {
+    if (this.seq.length < btns.length) return false;
+    const tail = this.seq.slice(-btns.length);
+    return tail.every((e, i) => e.btn === btns[i]);
+  }
+
+  // ¿Algún final del buffer es el inicio de una secuencia más larga?
+  canGrow() {
+    for (const { btns } of this.sequences) {
+      for (let n = 1; n < btns.length && n <= this.seq.length; n++) {
+        if (this.seq.slice(-n).every((e, i) => e.btn === btns[i])) return true;
+      }
+    }
+    return false;
+  }
+
+  reset() { this.seq = []; this.consumed.clear(); this.holding = null; }
 }

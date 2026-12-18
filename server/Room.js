@@ -185,11 +185,11 @@ export class Room {
 
   onSimEvent(e) {
     const msg = { t: MSG.EVENT, ...e };
-    if (e.kind === 'hit' || e.kind === 'ko' || e.kind === 'heal') {
+    if (e.kind === 'hit' || e.kind === 'ko' || e.kind === 'heal' || e.kind === 'sense') {
       this.players.get(e.target)?.send(msg);
       if (e.kind === 'ko') this.players.get(e.by)?.send(msg);
     }
-    if (e.kind !== 'hit') this.toDisplays(msg);
+    if (e.kind !== 'hit' && e.kind !== 'sense') this.toDisplays(msg);
   }
 
   // ---------- loop de tick fijo ----------

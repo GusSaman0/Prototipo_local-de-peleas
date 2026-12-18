@@ -10,9 +10,19 @@ export const config = {
   snapshotRate: 30,      // envío de estado a la pantalla (Hz)
 
   input: {
-    chordWindow: 0.09,   // s para que dos botones cuenten como combinación (también es la "preparación" de A y B)
-    seqGap: 0.4,         // s máximo entre botones de una secuencia
-    seqTotal: 1.6,       // s máximo para toda la secuencia
+    seqGap: 0.4,         // s máximo entre un botón y el siguiente de una secuencia ("A+B" = A y luego B)
+    holdThreshold: 0.25, // s: soltar antes = golpe normal; mantener más = ataque cargado ("mantener B")
+    holdMax: 1.0,        // s: carga máxima (se suelta sola)
+    maxBuffer: 8,        // pulsaciones recordadas
+  },
+
+  // Tipos de ataque: si agacharse (mantener Y) lo esquiva.
+  attackTypes: {
+    alto: { crouchDodge: true },
+    medio: { crouchDodge: false },
+    bajo: { crouchDodge: false, interrupts: true },   // interrumpe a quien esté agachado o cargando
+    proyectil: { crouchDodge: true },
+    area: { crouchDodge: false },
   },
 
   physics: {
@@ -38,18 +48,28 @@ export const config = {
   },
 
   combat: {
-    punch: { windup: 0.05, active: 0.1, recovery: 0.16, cooldown: 0.32 },
+    punch: { windup: 0.05, active: 0.1, recovery: 0.16, cooldown: 0.2 },
     knockback: 6,
     hitStun: 0.22,
     knockdownTime: 1.2,
     slowFactor: 0.5,
     respawnTime: 3,
     defaultCooldown: 1,
+    heavyMultiplier: 2.5,   // daño extra de golpes fuertes contra edificios (si el objeto no define el suyo)
+    damageLogWindow: 4,     // s de daño recibido que se recuerdan (explosión cinética de Black Panther)
+  },
+
+  passive: {
+    senseLead: 0.3,         // s que dura la señal del sentido arácnido
   },
 
   interact: {
     range: 1.1,          // m desde el borde del cuerpo
     webRange: 11,
+    stretchRange: 6,       // brazo largo de Mr. Fantástico
+    vaultRange: 5,         // salto a postes/paredes de Black Panther
+    plateWeight: 25,       // peso mínimo para activar una placa de presión
+    shieldOnPlate: 8,      // s que el escudo del Capitán se queda en la placa
     webCone: 0.75,       // cos del ángulo máximo para apuntar con telaraña
     throwSpeed: 13,
     carrySpeedFactor: 0.75,

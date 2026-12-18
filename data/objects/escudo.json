@@ -1,0 +1,2 @@
+{ "id": "escudo", "name": "Escudo", "size": "small", "shape": "shield", "color": "#e63946", "dims": [1.0, 0.15, 1.0],
+  "weight": 30, "hp": 0, "movable": false, "shield": true, "reactsToAbilities": false, "spawnOnly": true }

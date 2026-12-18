@@ -1,0 +1,2 @@
+{ "id": "placa", "name": "Placa de presión", "size": "medium", "shape": "box", "color": "#2a9d8f", "accent": "#90e0ef", "dims": [1.6, 0.12, 1.6],
+  "weight": 1000, "hp": 0, "movable": false, "plate": true, "reactsToAbilities": false }

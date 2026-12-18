@@ -86,8 +86,10 @@ function followCarrier(sim, o) {
   o.vx = o.vy = o.vz = 0;
 }
 
-export function damageObject(sim, o, dmg, impulse) {
+export function damageObject(sim, o, dmg, impulse, heavy = false) {
   if (o.dead || !o.type.reactsToAbilities) return;
+  // Golpes fuertes hacen más daño a edificios y objetos grandes.
+  if (heavy && (o.type.heavyMultiplier || o.type.size === 'large')) dmg *= o.type.heavyMultiplier || sim.cfg.combat.heavyMultiplier;
   if (impulse && o.type.movable && !o.carriedBy) {
     const k = 30 / Math.max(10, o.type.weight);
     o.vx += impulse.x * k;
@@ -104,7 +106,7 @@ export function destroyObject(sim, o) {
   if (o.carriedBy) sim.dropCarried(sim.bodies.get(o.carriedBy));
   o.dead = true;
   o.respawnT = o.type.respawn || 0;
-  sim.emit({ kind: 'break', uid: o.uid });
+  sim.emit({ kind: 'break', uid: o.uid, type: o.type.id, x: o.x, y: o.y, z: o.z, color: o.type.color, size: Math.max(o.type.w, o.type.h, o.type.d) });
   if (o.type.explosive) {
     sim.queue(() => explode(sim, o.x, o.y + o.type.h / 2, o.z, o.type.explosive.radius, o.type.explosive.damage, null, { ignore: o }));
   }
@@ -123,4 +125,26 @@ function respawnObject(sim, o) {
 
 export function toggleGates(sim, tag) {
   for (const o of sim.objects.values()) if (o.type.gate && o.tag === tag) o.open = !o.open;
+}
+
+// Placas de presión: activas mientras haya encima un objeto pesado o el escudo del Capitán.
+// Sus compuertas (tag = target) quedan abiertas mientras alguna placa esté activa.
+export function updatePlates(sim) {
+  const minW = sim.cfg.interact.plateWeight;
+  const plates = [...sim.objects.values()].filter((o) => o.type.plate && !o.dead);
+  if (!plates.length) return;
+  const byTarget = new Map();
+  for (const pl of plates) {
+    let active = false;
+    for (const o of sim.objects.values()) {
+      if (o === pl || o.dead || o.carriedBy) continue;
+      if (!(o.type.shield || o.type.weight >= minW) || o.type.size === 'large') continue;
+      if (Math.abs(o.x - pl.x) <= pl.type.w / 2 + 0.2 && Math.abs(o.z - pl.z) <= pl.type.d / 2 + 0.2 && o.y <= pl.y + 1) { active = true; break; }
+    }
+    pl.active = active;
+    if (pl.target) byTarget.set(pl.target, (byTarget.get(pl.target) || false) || active);
+  }
+  for (const o of sim.objects.values()) {
+    if (o.type.gate && byTarget.has(o.tag)) o.open = byTarget.get(o.tag);
+  }
 }

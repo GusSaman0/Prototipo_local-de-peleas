@@ -15,7 +15,7 @@ export class Player {
     this.connected = false;
     this.input = { mx: 0, my: 0 };
     this.held = { A: false, B: false, X: false, Y: false };
-    this.events = [];   // pulsaciones nuevas { btn, t } pendientes de procesar
+    this.events = [];   // cambios de botón { btn, t, down } pendientes de procesar
   }
 
   attach(ws) { this.ws = ws; this.connected = true; }
@@ -40,7 +40,7 @@ export class Player {
     this.input = { mx, my };
     for (const [k, B] of Object.entries(BTN)) {
       const down = !!i[k];
-      if (down && !this.held[B] && this.events.length < 16) this.events.push({ btn: B, t });
+      if (down !== this.held[B] && this.events.length < 32) this.events.push({ btn: B, t, down });
       this.held[B] = down;
     }
   }

@@ -1,8 +1,10 @@
-// Golpes cuerpo a cuerpo: golpe (B), barrida (B+Y) y golpe en picada (B+X).
+// Golpes cuerpo a cuerpo genéricos: golpe (B y remates), barrida (golpe bajo) y golpe en picada / al piso.
 import { applyHit, isTargetable, stat } from '../combat.js';
 
-// Golpea a todo lo que esté frente a b dentro del alcance. Devuelve cuántos golpeó.
-export function meleeHit(sim, b, act, { reach, arc = 0.35, damage, knockback, lift = 2, yMin = -0.6, yMax = 1.4, knockdownChance = 0, onlyGrounded = false }) {
+// Golpea a todo lo que esté frente a b dentro del alcance. Devuelve cuántos jugadores golpeó.
+export function meleeHit(sim, b, act, o) {
+  const { reach, arc = 0.35, damage, knockback, lift = 2, yMin = -0.6, yMax = 1.4, knockdownChance = 0, onlyGrounded = false,
+    tipo = 'medio', heavy = false, basic = false, effect = null, stun } = o;
   let n = 0;
   for (const t of sim.bodies.values()) {
     if (t === b || act.hit.has(t.id) || !isTargetable(t)) continue;
@@ -14,36 +16,43 @@ export function meleeHit(sim, b, act, { reach, arc = 0.35, damage, knockback, li
     if (d - t.ch.radius > b.ch.radius + reach) continue;
     if (d > 0.01 && (dx * b.face.x + dz * b.face.z) / d < arc) continue;
     act.hit.add(t.id);
-    applyHit(sim, b, t, { damage, dir: b.face, knockback, lift, knockdownChance });
-    n++;
+    if (applyHit(sim, b, t, { damage, dir: b.face, knockback, lift, knockdownChance, tipo, heavy, basic, effect, stun })) n++;
   }
-  // Objetos frente al golpe (cajas, barriles, piedras...).
-  for (const o of sim.objects.values()) {
-    if (o.dead || o.carriedBy || act.hit.has(o.uid) || !o.type.reactsToAbilities) continue;
-    const dx = o.x - b.x, dz = o.z - b.z;
-    const d = Math.hypot(dx, dz) - Math.max(o.type.w, o.type.d) / 2;
-    if (d > b.ch.radius + reach) continue;
+  // Objetos y edificios frente al golpe.
+  for (const ob of sim.objects.values()) {
+    if (ob.dead || ob.carriedBy || act.hit.has(ob.uid) || !ob.type.reactsToAbilities) continue;
+    const dx = ob.x - b.x, dz = ob.z - b.z;
+    const hw = ob.type.w / 2, hd = ob.type.d / 2;
+    const ex = Math.max(0, Math.abs(dx) - hw), ez = Math.max(0, Math.abs(dz) - hd);
+    if (Math.hypot(ex, ez) > b.ch.radius + reach) continue;
     const dl = Math.hypot(dx, dz) || 1;
-    if ((dx * b.face.x + dz * b.face.z) / dl < arc) continue;
-    act.hit.add(o.uid);
-    sim.damageObject(o, damage, { x: b.face.x * knockback * 1.5, z: b.face.z * knockback * 1.5, y: 1 });
+    if ((dx * b.face.x + dz * b.face.z) / dl < arc - 0.3 && Math.hypot(ex, ez) > 0.3) continue;
+    act.hit.add(ob.uid);
+    sim.damageObject(ob, damage, { x: b.face.x * knockback * 1.5, z: b.face.z * knockback * 1.5, y: 1 }, heavy);
   }
   return n;
 }
 
+// Golpe genérico. params: damageMul, damage, knockback, reachMul, lift, knockdownChance, recoil, tipo, heavy, effect
 export const punch = {
   defaultCooldown: (sim) => sim.cfg.combat.punch.cooldown,
   start(sim, b) {
     b.action = { type: 'punch', t: 0, hit: new Set(), moveFactor: 0.3 };
     return true;
   },
-  update(sim, b, act, dt) {
+  update(sim, b, act, dt, params) {
     const p = sim.cfg.combat.punch;
     act.t += dt;
+    const reach = stat(sim, b, 'reach') * (params.reachMul ?? 1);
     if (act.t >= p.windup && act.t <= p.windup + p.active) {
-      meleeHit(sim, b, act, { reach: stat(sim, b, 'reach'), damage: stat(sim, b, 'damage'), knockback: 5 });
+      const n = meleeHit(sim, b, act, {
+        reach, damage: params.damage ?? stat(sim, b, 'damage') * (params.damageMul ?? 1),
+        knockback: params.knockback ?? 5, lift: params.lift ?? 2, knockdownChance: params.knockdownChance ?? 0,
+        tipo: params.tipo, heavy: params.heavy, basic: !params.heavy && !params.damageMul, effect: params.effect,
+      });
+      if (n && params.recoil && !act.recoiled) { act.recoiled = true; b.vx -= b.face.x * params.recoil; b.vz -= b.face.z * params.recoil; }
     }
-    return act.t >= p.windup + p.active + p.recovery;
+    return act.t >= p.windup + p.active + p.recovery + (params.extraRecovery ?? 0);
   },
 };
 
@@ -59,12 +68,14 @@ export const sweep = {
       meleeHit(sim, b, act, {
         reach: stat(sim, b, 'reach') + 0.3, arc: 0.1, damage: params.damage ?? 6, knockback: 2, lift: 0,
         yMin: -0.3, yMax: 0.5, knockdownChance: params.knockdownChance ?? 0.5, onlyGrounded: true,
+        tipo: params.tipo ?? 'bajo', heavy: params.heavy, stun: params.stun,
       });
     }
     return act.t >= 0.45;
   },
 };
 
+// Salta y cae golpeando el piso (Spiderman B+X, Black Panther A+X).
 export const diveStrike = {
   start(sim, b, params) {
     b.vy = params.jump ?? 10;
@@ -80,13 +91,21 @@ export const diveStrike = {
     if (act.t > 0.25 && b.vy < 0) b.vy = Math.min(b.vy, -18); // cae en picada
     if (act.t > 0.12 && b.onGround) {
       const r = params.radius ?? 1.6;
-      sim.spawnArea({ shape: 'shock', color: '#ffffff', x: b.x, y: b.y, z: b.z, radius: r, linger: 0.3, owner: b.id });
+      sim.spawnArea({ shape: 'shock', color: params.color || '#ffffff', x: b.x, y: b.y, z: b.z, radius: r, linger: 0.3, owner: b.id });
       for (const t of sim.bodies.values()) {
         if (t === b || !isTargetable(t)) continue;
         const dx = t.x - b.x, dz = t.z - b.z;
         const d = Math.hypot(dx, dz);
         if (d > r + t.ch.radius || Math.abs(t.y - b.y) > 1.5) continue;
-        applyHit(sim, b, t, { damage: params.damage ?? 12, dir: { x: dx / (d || 1), z: dz / (d || 1) }, knockback: 5, lift: 3, knockdownChance: params.knockdown ?? 1 });
+        applyHit(sim, b, t, {
+          damage: params.damage ?? 12, dir: { x: dx / (d || 1), z: dz / (d || 1) }, knockback: params.knockback ?? 5, lift: 3,
+          knockdownChance: params.knockdown ?? 1, tipo: params.tipo ?? 'area', heavy: true, from: { x: b.x, z: b.z },
+        });
+      }
+      for (const o of sim.objects.values()) {
+        if (o.dead || !o.type.reactsToAbilities) continue;
+        if (Math.hypot(o.x - b.x, o.z - b.z) > r + Math.max(o.type.w, o.type.d) / 2) continue;
+        sim.damageObject(o, params.damage ?? 12, { x: (o.x - b.x) * 4, z: (o.z - b.z) * 4, y: 3 }, true);
       }
       b.vx *= 0.2; b.vz *= 0.2;
       return true;

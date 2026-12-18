@@ -46,7 +46,9 @@ function handle(m) {
       renderer.pushSnapshot(m);
       if (performance.now() - scoreTimer > 500) { scoreTimer = performance.now(); ui.renderScore(m.p, infoById); }
       break;
-    case MSG.EVENT:
+    case MSG.EVENT: {
+      renderer.onEvent(m);
+      const who = (id) => infoById.get(id)?.name ?? '?';
       if (m.kind === 'ko') {
         const a = infoById.get(m.by)?.name;
         const b = infoById.get(m.target)?.name ?? '?';
@@ -54,9 +56,20 @@ function handle(m) {
       } else if (m.kind === 'move' && m.key !== 'B') {
         ui.feed(`${infoById.get(m.target)?.name ?? '?'}: ${m.name} (${m.key})`);
       } else if (m.kind === 'terminal') {
-        ui.feed(`${infoById.get(m.by)?.name ?? '?'} activó la terminal`);
+        ui.feed(`${who(m.by)} activó la terminal`);
+      } else if (m.kind === 'passive') {
+        ui.feed(`${who(m.target)}: ${m.name}`);
+      } else if (m.kind === 'counter') {
+        ui.feed(`${who(m.target)} contraatacó a ${who(m.by)}`);
+      } else if (m.kind === 'break' && m.size >= 3) {
+        ui.feed('¡Un edificio se vino abajo!');
+      } else if (m.kind === 'plate') {
+        ui.feed(`${who(m.by)} activó la placa: compuerta abierta`);
+      } else if (m.kind === 'overload') {
+        ui.feed(`${who(m.by)} sobrecargó un objeto`);
       }
       break;
+    }
   }
 }
 

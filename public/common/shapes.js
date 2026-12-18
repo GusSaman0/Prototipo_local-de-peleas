@@ -2,7 +2,10 @@
 // Lo usan la pantalla principal y la vista previa del teléfono.
 import * as THREE from 'three';
 
-const FX = { slow: 1, root: 2, down: 4, invuln: 8, crouch: 16, prep: 32, glide: 64, flash: 128, hidden: 256, smoke: 512, stun: 1024 };
+const FX = {
+  slow: 1, root: 2, down: 4, invuln: 8, crouch: 16, prep: 32, glide: 64, flash: 128, hidden: 256, smoke: 512, stun: 1024,
+  guard: 2048, dr: 4096, evade: 8192, counter: 16384, cue: 32768, ready: 65536, noShield: 131072,
+};
 export { FX };
 
 const lambert = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...extra });
@@ -46,6 +49,55 @@ export function createCharacterModel(ch, playerColor = null) {
   slowMark.visible = false;
   group.add(slowMark);
 
+  // Fase 3: escudo (guardia / en el brazo), aura de reducción, aviso de sentido arácnido, pasiva lista,
+  // carga cinética, aturdimiento.
+  const hasShield = (ch.interact || []).includes('plate');
+  const shieldMat = lambert('#e63946');
+  const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 10), shieldMat);
+  shield.rotation.z = Math.PI / 2;
+  const star = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.1, 5), lambert('#f1faee'));
+  star.rotation.z = Math.PI / 2;
+  const shieldG = new THREE.Group();
+  shieldG.add(shield, star);
+  shieldG.visible = hasShield;
+  tilt.add(shieldG);
+
+  const aura = new THREE.Mesh(new THREE.IcosahedronGeometry(Math.max(r + 0.35, h * 0.62), 1), new THREE.MeshBasicMaterial({ color: ch.color, wireframe: true, transparent: true, opacity: 0.5 }));
+  aura.position.y = h / 2;
+  aura.visible = false;
+  group.add(aura);
+
+  const cue = new THREE.Group();   // tres rayitas amarillas sobre la cabeza
+  for (let i = -1; i <= 1; i++) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.32, 0.07), new THREE.MeshBasicMaterial({ color: '#ffd60a' }));
+    bar.position.set(i * 0.22, Math.abs(i) ? 0.0 : 0.08, 0);
+    bar.rotation.z = -i * 0.5;
+    cue.add(bar);
+  }
+  cue.position.y = h + 0.35;
+  cue.visible = false;
+  group.add(cue);
+
+  const readyMark = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+  readyMark.visible = false;
+  group.add(readyMark);
+
+  const kinetic = new THREE.Mesh(new THREE.TorusGeometry(r + 0.3, 0.06, 4, 20), new THREE.MeshBasicMaterial({ color: '#9d4edd', transparent: true }));
+  kinetic.rotation.x = Math.PI / 2;
+  kinetic.visible = false;
+  group.add(kinetic);
+
+  const stunMark = new THREE.Group();
+  for (let i = 0; i < 3; i++) {
+    const st = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), new THREE.MeshBasicMaterial({ color: '#ffd166' }));
+    const a = (i / 3) * Math.PI * 2;
+    st.position.set(Math.cos(a) * 0.4, 0, Math.sin(a) * 0.4);
+    stunMark.add(st);
+  }
+  stunMark.position.y = h + 0.15;
+  stunMark.visible = false;
+  group.add(stunMark);
+
   // Anillo de color del jugador en el suelo: sirve de sombra para leer la altura del salto.
   let ring = null;
   if (playerColor) {
@@ -54,7 +106,7 @@ export function createCharacterModel(ch, playerColor = null) {
     group.add(ring);
   }
 
-  return { ch, r, h, group, pivot, tilt, body, bodyMat, fist, board, cage, slowMark, ring, yaw: 0, squash: 1, roll: 0, lean: 0 };
+  return { ch, r, h, group, pivot, tilt, body, bodyMat, fist, board, cage, slowMark, ring, shieldG, hasShield, aura, cue, readyMark, kinetic, stunMark, yaw: 0, squash: 1, roll: 0, lean: 0 };
 }
 
 // s: { a (ángulo en XZ), st (estado), at (tiempo de la acción), fx (banderas), moving, gy (suelo) , y }
@@ -72,19 +124,24 @@ export function poseCharacter(m, s, time, dt = 1 / 60) {
 
   const down = s.st === 'ko' || fx & FX.down;
   m.roll += ((down ? 1 : 0) - m.roll) * k(12);
-  const lean = s.st === 'dash' ? -0.45 : s.st === 'back' ? 0.35 : s.st === 'zip' ? -0.6 : 0;
+  const lean = s.st === 'dash' || s.st === 'bombRun' ? -0.45 : s.st === 'back' ? 0.35 : s.st === 'zip' || s.st === 'vault' ? -0.6
+    : fx & FX.counter ? 0.25 : fx & FX.guard ? -0.12 : 0;
   m.lean += (lean - m.lean) * k(14);
   m.tilt.rotation.z = m.lean + m.roll * (Math.PI / 2) * 0.95;
   m.tilt.position.y = m.roll * m.r;
 
-  const squashT = fx & FX.crouch ? 0.6 : fx & FX.prep ? 0.82 : 1;
+  const squashT = fx & FX.evade ? 0.35 : fx & FX.crouch ? 0.6 : fx & FX.prep ? 0.82 : 1;
   m.squash += (squashT - m.squash) * k(22);
   const bob = !s.moving && s.st === 'idle' ? Math.sin(time * 4) * 0.025 : 0;
   m.tilt.scale.set(1 + (1 - m.squash) * 0.4, m.squash + bob, 1 + (1 - m.squash) * 0.4);
 
-  m.bodyMat.opacity = s.st === 'ko' ? 0.3 : fx & FX.invuln ? (Math.sin(time * 30) > 0 ? 0.45 : 0.85) : 1;
-  m.bodyMat.emissive.set(fx & FX.flash ? '#ffffff' : '#000000');
-  m.bodyMat.emissiveIntensity = fx & FX.flash ? 0.8 : 0;
+  m.bodyMat.opacity = s.st === 'ko' ? 0.3 : fx & FX.evade ? 0.55 : fx & FX.invuln ? (Math.sin(time * 30) > 0 ? 0.45 : 0.85) : 1;
+  // Destello: blanco al recibir golpe; pulso al cargar (más rápido cuanto más cargado); blanco suave en contra.
+  const charge = fx & FX.prep && s.ch ? s.ch : 0;
+  if (fx & FX.flash) { m.bodyMat.emissive.set('#ffffff'); m.bodyMat.emissiveIntensity = 0.8; }
+  else if (charge) { m.bodyMat.emissive.set('#ffffff'); m.bodyMat.emissiveIntensity = charge * (0.35 + 0.35 * Math.sin(time * (8 + charge * 20))); }
+  else if (fx & FX.counter) { m.bodyMat.emissive.set('#ffffff'); m.bodyMat.emissiveIntensity = 0.25 + 0.15 * Math.sin(time * 18); }
+  else { m.bodyMat.emissive.set('#000000'); m.bodyMat.emissiveIntensity = 0; }
 
   // Golpes: puño visible extendiéndose al frente.
   const atk = s.st === 'punch' ? Math.sin(Math.min(1, s.at / 0.2) * Math.PI)
@@ -96,6 +153,23 @@ export function poseCharacter(m, s, time, dt = 1 / 60) {
   m.cage.visible = !!(fx & FX.root);
   m.slowMark.visible = !!(fx & FX.slow);
   if (m.slowMark.visible) m.slowMark.position.y = m.h * 0.5 + Math.sin(time * 6) * 0.3;
+  // Escudo del Capitán: al frente en guardia, en el brazo si lo trae, oculto si lo dejó/lanzó.
+  if (m.hasShield) {
+    m.shieldG.visible = !(fx & FX.noShield) && s.st !== 'ko';
+    if (fx & FX.guard) { m.shieldG.position.set(m.r + 0.22, m.h * 0.58, 0); m.shieldG.scale.setScalar(1.25); }
+    else { m.shieldG.position.set(0, m.h * 0.55, m.r + 0.06); m.shieldG.scale.setScalar(0.85); m.shieldG.rotation.y = Math.PI / 2; }
+    if (fx & FX.guard) m.shieldG.rotation.y = 0;
+  }
+  m.aura.visible = !!(fx & FX.dr);
+  if (m.aura.visible) { m.aura.rotation.y = time * 1.2; m.aura.material.opacity = 0.35 + 0.15 * Math.sin(time * 6); }
+  m.cue.visible = !!(fx & FX.cue);
+  if (m.cue.visible) m.cue.position.y = m.h + 0.35 + Math.abs(Math.sin(time * 20)) * 0.08;
+  m.readyMark.visible = !!(fx & FX.ready) && s.st !== 'ko';
+  if (m.readyMark.visible) { m.readyMark.position.y = m.h + 0.95 + Math.sin(time * 3) * 0.06; m.readyMark.rotation.y = time * 2; m.readyMark.material.color.set(m.ch.color); }
+  m.kinetic.visible = (s.kc || 0) > 0.05;
+  if (m.kinetic.visible) { m.kinetic.scale.setScalar(0.8 + s.kc * 0.6); m.kinetic.position.y = 0.1 + s.kc * 0.3; m.kinetic.material.opacity = 0.4 + s.kc * 0.6; }
+  m.stunMark.visible = !!(fx & FX.stun);
+  if (m.stunMark.visible) m.stunMark.rotation.y = time * 6;
   if (m.ring) {
     m.ring.visible = s.st !== 'ko';
     m.ring.position.y = (s.gy ?? 0) - (s.y ?? 0) + 0.04; // siempre en el suelo
@@ -114,6 +188,7 @@ export function createObjectModel(type) {
     case 'gem': geo = new THREE.OctahedronGeometry(1, 0); geo.scale(w / 2, h / 2, d / 2); break;
     case 'sphere': geo = new THREE.IcosahedronGeometry(w / 2, 0); break;
     case 'glider': geo = new THREE.BoxGeometry(w, h, d); break;
+    case 'shield': geo = new THREE.CylinderGeometry(w / 2, w / 2, h, 12); break;
     default: geo = new THREE.BoxGeometry(w, h, d);
   }
   geo.translate(0, h / 2, 0);
@@ -138,12 +213,47 @@ export function createObjectModel(type) {
     g.position.y = h + 0.05;
     group.add(g);
   }
+  if (type.shield) {    // estrella del escudo
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.18, w * 0.18, h + 0.02, 5), lambert('#f1faee'));
+    st.position.y = h / 2;
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.34, w * 0.34, h + 0.01, 12), lambert('#1d3557'));
+    ring.position.y = h / 2;
+    group.add(ring, st);
+  }
+  let plateGlow = null;
+  if (type.plate) {     // marco de la placa
+    plateGlow = new THREE.Mesh(new THREE.BoxGeometry(w * 0.6, 0.02, d * 0.6), new THREE.MeshBasicMaterial({ color: type.accent || '#90e0ef' }));
+    plateGlow.position.y = h + 0.01;
+    group.add(plateGlow);
+  }
+  const cracks = [];
+  if (type.stages) {    // grietas que aparecen con el daño (66 % y 33 %)
+    const cm = new THREE.MeshBasicMaterial({ color: '#2b2d42' });
+    const sets = [
+      [[-0.25, 0.55, 0.5], [0.1, 0.35, -0.7], [0.3, 0.7, 0.9]],
+      [[0.0, 0.25, 0.3], [-0.35, 0.3, -1.1], [0.2, 0.85, -0.4], [0.38, 0.45, 1.2]],
+    ];
+    for (const set of sets) {
+      const g = new THREE.Group();
+      for (const [fx, fy, rot] of set) {
+        for (const side of [1, -1]) {
+          const c = new THREE.Mesh(new THREE.BoxGeometry(w * 0.28, 0.07, 0.03), cm);
+          c.position.set(fx * w, fy * h, side * (d / 2 + 0.016));
+          c.rotation.z = rot;
+          g.add(c);
+        }
+      }
+      g.visible = false;
+      group.add(g);
+      cracks.push(g);
+    }
+  }
   if (type.explosive) { // franja
     const s = new THREE.Mesh(new THREE.CylinderGeometry(w / 2 + 0.02, w / 2 + 0.02, h * 0.15, 8), lambert('#ffd166'));
     s.position.y = h * 0.6;
     group.add(s);
   }
-  return { type, group, mesh, mat, base: new THREE.Color(type.color) };
+  return { type, group, mesh, mat, base: new THREE.Color(type.color), cracks, plateGlow };
 }
 
 export function disposeModel(m) {

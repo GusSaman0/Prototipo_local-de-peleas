@@ -25,7 +25,7 @@ export const dash = {
         if (t === b || act.hit.has(t.id) || !isTargetable(t)) continue;
         if (Math.hypot(t.x - b.x, t.z - b.z) > b.ch.radius + t.ch.radius + 0.35 || Math.abs(t.y - b.y) > 1.2) continue;
         act.hit.add(t.id);
-        applyHit(sim, b, t, { damage: params.damage, dir: act.dir, knockback: params.knockback ?? 8, lift: 3, interrupt: true });
+        applyHit(sim, b, t, { damage: params.damage, dir: act.dir, knockback: params.knockback ?? 8, lift: 3, interrupt: true, tipo: params.tipo, heavy: params.heavy });
       }
     }
     if (act.t >= act.dur) { b.vx *= 0.25; b.vz *= 0.25; return true; }

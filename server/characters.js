@@ -3,7 +3,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { ABILITIES } from './game/abilities/index.js';
-import { canonicalKey } from './game/InputBuffer.js';
+import { canonicalKey, isSequenceKey } from './game/InputBuffer.js';
+import { PASSIVES } from './game/passives/index.js';
+import { config } from './config.js';
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'characters');
 const STAT_KEYS = ['fuerza', 'velocidad', 'resistencia', 'movilidad', 'alcance'];
@@ -29,11 +31,27 @@ function validate(c, file) {
   const moves = {};
   for (const [rawKey, m] of Object.entries(c.moves || {})) {
     const key = canonicalKey(rawKey);
-    if (!key) fail(`entrada inválida "${rawKey}" (usa A, B, X, Y con + para combinar o , para secuencia)`);
+    if (!key) fail(`entrada inválida "${rawKey}" (usa A, B, X, Y en secuencia con +, p. ej. "A+B", o "mantener B")`);
     if (!ABILITIES[m.ability]) fail(`habilidad desconocida "${m.ability}" en ${rawKey}`);
-    moves[key] = { key, ability: m.ability, name: m.name || m.ability, desc: m.desc || '', params: m.params || {} };
+    const tipo = m.tipo || 'medio';
+    if (!config.attackTypes[tipo]) fail(`tipo "${tipo}" inválido en ${rawKey} (usa ${Object.keys(config.attackTypes).join(', ')})`);
+    const label = key.startsWith('hold:') ? `Mantener ${key.slice(5)}` : key;
+    const params = { ...(m.params || {}), tipo, heavy: !!m.fuerte };
+    moves[key] = { key, label, ability: m.ability, name: m.name || m.ability, desc: m.desc || '', tipo, final: !!m.final, params };
   }
   if (!moves.B) fail('falta el movimiento "B"');
+
+  // Un combo final no puede contener a otro combo final (se dispararía el corto a mitad del largo).
+  const finals = Object.values(moves).filter((m) => m.final && isSequenceKey(m.key));
+  for (const a of finals) for (const b of finals) {
+    if (a !== b && `+${a.key}+`.includes(`+${b.key}+`)) fail(`el combo final ${a.key} contiene al combo final ${b.key}`);
+  }
+
+  let pasiva = null;
+  if (c.pasiva) {
+    if (!PASSIVES[c.pasiva.id]) fail(`pasiva desconocida "${c.pasiva.id}"`);
+    pasiva = { id: c.pasiva.id, name: c.pasiva.name || c.pasiva.id, desc: c.pasiva.desc || '', params: c.pasiva.params || {} };
+  }
 
   return {
     id: c.id,
@@ -45,6 +63,9 @@ function validate(c, file) {
     stats,
     interact: Array.isArray(c.interact) ? c.interact : ['pickup', 'grab'],
     interactDesc: Array.isArray(c.interactDesc) ? c.interactDesc : [],
+    interactParams: c.interactParams || {},
+    lineColor: c.lineColor || '#f1faee',
+    pasiva,
     moves,
   };
 }

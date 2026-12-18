@@ -1,12 +1,16 @@
-// Simulación autoritativa en 3D (plano XZ + salto en Y). Orquesta entradas, habilidades,
+// Simulación autoritativa en 3D (plano XZ + salto en Y). Orquesta entradas, habilidades, pasivas,
 // física, objetos, proyectiles y zonas. El teléfono solo manda entradas; todo se calcula aquí.
-import { InputBuffer } from './InputBuffer.js';
+import { InputBuffer, isSequenceKey } from './InputBuffer.js';
 import { ABILITIES } from './abilities/index.js';
 import { projectile as projectileAbility } from './abilities/projectiles.js';
+import { inPattern } from './abilities/areas.js';
 import { moveBody, separateBodies, groundAt, isSolid } from './physics.js';
-import { applyHit, explode, freshStatus, isTargetable, stat, tickStatus, cancelAction } from './combat.js';
-import { createObject, updateObjects, damageObject } from './objects.js';
-import { interact, zipAction } from './interact.js';
+import { applyHit, explode, freshStatus, isTargetable, stat, tickStatus, cancelAction, crouchDodges, recentDamage } from './combat.js';
+import { createObject, updateObjects, damageObject, updatePlates } from './objects.js';
+import { interact, zipAction, vaultAction } from './interact.js';
+import { runPassive, initPassive } from './passives/index.js';
+
+const SPECIAL_ACTIONS = { zip: zipAction, vault: vaultAction };
 
 export class Simulation {
   constructor({ characters, objectTypes, map, config, players, onEvent }) {
@@ -45,16 +49,19 @@ export class Simulation {
       id: player.id, player, ch,
       x: s.x, y: 0, z: s.z, vx: 0, vy: 0, vz: 0,
       face: { x: s.x > 0 ? -1 : 1, z: 0 },
-      onGround: true, groundY: 0, crouch: false, prep: false,
+      onGround: true, groundY: 0, crouch: false, charging: 0,
       hp: ch.stats.vida, maxHp: ch.stats.vida,
-      action: null, cd: {}, status: freshStatus(),
-      carry: null, gliding: false, hasGlider: ch.interact.includes('glider'),
+      action: null, cd: {}, status: freshStatus(), damageLog: [],
+      carry: null, gliding: false, guarding: false,
+      hasGlider: ch.interact.includes('glider'),
+      hasShield: ch.interact.includes('plate') || Object.values(ch.moves).some((m) => m.params.requiresShield),
       webLine: null, flash: 0,
       ko: false, respawnT: 0, kos: 0, deaths: 0, hidden: !player.connected,
       input: new InputBuffer(this.cfg.input, ch.moves),
       pushPower: 0,
     };
     b.pushPower = stat(this, b, 'pushPower');
+    initPassive(this, b);
     this.bodies.set(player.id, b);
   }
 
@@ -79,7 +86,7 @@ export class Simulation {
 
   respawn(b) {
     const s = this.freeSpawn();
-    Object.assign(b, { x: s.x, y: 3, z: s.z, vx: 0, vy: 0, vz: 0, hp: b.maxHp, ko: false, action: null, flash: 0, webLine: null });
+    Object.assign(b, { x: s.x, y: 3, z: s.z, vx: 0, vy: 0, vz: 0, hp: b.maxHp, ko: false, action: null, flash: 0, webLine: null, guarding: false });
     b.status = freshStatus();
     b.status.invuln = 1.5;
     b.input.reset();
@@ -103,8 +110,10 @@ export class Simulation {
     }
     separateBodies(this);
     updateObjects(this, dt);
+    updatePlates(this);
     this.updateProjectiles(dt);
     this.updateAreas(dt);
+    for (const b of this.bodies.values()) if (!b.ko && !b.hidden) runPassive(this, b, 'onTick', dt);
     while (this.deferred.length) this.deferred.shift()();
   }
 
@@ -117,7 +126,7 @@ export class Simulation {
     const wasHidden = b.hidden;
     b.hidden = !p.connected;
     if (b.hidden) {
-      if (!wasHidden) { this.dropCarried(b); cancelAction(this, b); }
+      if (!wasHidden) { this.dropCarried(b); cancelAction(this, b); b.input.reset(); }
       p.drainEvents();
       return;
     }
@@ -128,23 +137,23 @@ export class Simulation {
       return;
     }
 
-    tickStatus(b, dt);
+    tickStatus(this, b, dt);
     const s = b.status;
     const disabled = s.down > 0 || s.root > 0;
     const canAct = !disabled && s.stun <= 0;
 
     // Entradas -> comandos
-    const { cmds, crouch, prep } = b.input.update(now, p.drainEvents(), p.held);
-    b.crouch = crouch && b.onGround && canAct && !b.action;
-    b.prep = prep && b.onGround;
+    const { cmds, crouch, charging } = b.input.update(now, p.drainEvents(), p.held);
+    b.charging = canAct ? charging : 0;
     if (canAct) for (const c of cmds) this.execute(b, c);
+    b.crouch = crouch && b.onGround && canAct && (!b.action || b.action.type === 'punch');
 
     // Acción en curso (habilidad)
     if (b.action) {
       const a = b.action;
-      const impl = a.type === 'zip' ? zipAction : ABILITIES[a.ability];
+      const impl = SPECIAL_ACTIONS[a.type] || ABILITIES[a.ability];
       if (disabled || !impl || impl.update(this, b, a, dt, a.params || {})) {
-        if (b.action === a) b.action = null;
+        if (b.action === a) { b.action = null; if (a.type === 'guard') b.guarding = false; }
       }
     }
 
@@ -153,10 +162,11 @@ export class Simulation {
     const { mx, my } = p.input;
     const mag = Math.hypot(mx, my);
     if (!lock) {
-      let speed = stat(this, b, 'speed');
+      let speed = stat(this, b, 'speed') * runPassive(this, b, 'speedMul', 1);
       if (s.slow > 0) speed *= this.cfg.combat.slowFactor;
       if (s.smoke > 0) speed *= 1 - s.smoke;
-      if (b.crouch || b.prep) speed = 0;
+      if (b.crouch) speed = 0;
+      if (b.charging > 0) speed *= 0.4;
       if (b.action?.moveFactor !== undefined) speed *= b.action.moveFactor;
       const carried = b.carry && this.objects.get(b.carry);
       if (carried?.carryMode === 'carry') speed *= this.cfg.interact.carrySpeedFactor;
@@ -169,40 +179,51 @@ export class Simulation {
         b.vx += clamp(tx - b.vx, accel);
         b.vz += clamp(tz - b.vz, accel);
       }
-      if (canAct && mag > 0.2 && !b.action) b.face = { x: mx / mag, z: -my / mag };
+      if (canAct && mag > 0.2 && (!b.action || !b.action.keepFace && b.action.type !== 'punch')) b.face = { x: mx / mag, z: -my / mag };
     }
 
     moveBody(this, b, dt);
   }
 
   execute(b, cmd) {
-    const busy = b.action && b.action.type !== 'glide';
+    const act = b.action;
     if (cmd.type === 'jump') {
-      if (busy || !b.onGround || b.gliding) return;
+      if (act || !b.onGround || b.gliding) return;
       const carried = b.carry && this.objects.get(b.carry);
       b.vy = stat(this, b, 'jump') * (carried && carried.type.size !== 'small' ? 0.6 : 1);
       b.onGround = false;
       return;
     }
     if (cmd.type === 'interact') {
-      if (!busy) interact(this, b);
+      if (!act || act.type === 'glide') interact(this, b);
       return;
     }
     const move = b.ch.moves[cmd.key];
     if (!move) return;
     if (cmd.key === 'B' && b.carry) { this.throwCarried(b); return; }
-    const isSequence = cmd.key.includes(',');
-    if (b.action && !isSequence) return;
+
+    // Una secuencia (o un golpe ya pasado su momento activo) puede cancelar la acción en curso.
+    if (act) {
+      const punchDone = act.type === 'punch' && act.t >= this.cfg.combat.punch.windup + this.cfg.combat.punch.active;
+      const canCancel = !act.noCancel && (isSequenceKey(cmd.key) || punchDone || cmd.key.startsWith('hold:'));
+      if (!canCancel || (act.type === 'glide' && move.ability !== 'bombRun')) return;
+    }
     if (b.cd[cmd.key] > 0) return;
-    if (b.carry && move.ability !== 'glider') this.dropCarried(b);
-    if (b.action) cancelAction(this, b);
+    if (b.carry && move.ability !== 'glider' && move.ability !== 'bombRun') this.dropCarried(b);
 
     const impl = ABILITIES[move.ability];
-    if (!impl.start(this, b, move.params, move)) return;
-    if (b.action) { b.action.ability = move.ability; b.action.params = move.params; }
+    const prev = b.action;
+    if (prev && prev.type !== 'glide') { b.action = null; b.guarding = false; }
+    if (!impl.start(this, b, move.params, move, cmd)) { if (!b.action) b.action = prev && prev.type === 'glide' ? prev : null; return; }
+    if (b.action && b.action !== prev) {
+      b.action.uid = this.nextUid();
+      b.action.ability = b.action.ability || move.ability;
+      b.action.params = b.action.params || move.params;
+    }
     const cd = move.params.cooldown ?? (impl.defaultCooldown ? impl.defaultCooldown(this) : this.cfg.combat.defaultCooldown);
     b.cd[cmd.key] = cd;
-    this.emit({ kind: 'move', target: b.id, key: cmd.key, name: move.name });
+    runPassive(this, b, 'onAttack');
+    this.emit({ kind: 'move', target: b.id, key: move.label, name: move.name });
   }
 
   // ---------- cargar / lanzar ----------
@@ -229,7 +250,7 @@ export class Simulation {
     o.vy = heavy ? 4 : 3;
     o.y = Math.max(o.y, b.y + 0.6);
     o.thrownBy = b.id;
-    o.thrownDamage = (o.type.throwDamage || 6) + stat(this, b, 'damage') * 0.3;
+    o.thrownDamage = ((o.type.throwDamage || 6) + stat(this, b, 'damage') * 0.3) * (b.ch.interactParams.throwDamageMul ?? 1);
   }
 
   endGlide(b) {
@@ -245,12 +266,13 @@ export class Simulation {
     }
   }
 
-  damageObject(o, dmg, impulse) { damageObject(this, o, dmg, impulse); }
+  damageObject(o, dmg, impulse, heavy = false) { damageObject(this, o, dmg, impulse, heavy); }
 
   // ---------- proyectiles ----------
 
   spawnProjectile(p) {
     p.uid = this.nextUid();
+    p.hitIds = p.hitIds || new Set();
     this.projectiles.push(p);
   }
 
@@ -263,29 +285,85 @@ export class Simulation {
       p.traveled += Math.hypot(sx, sz);
       let done = false;
 
-      for (const t of this.bodies.values()) {
-        if (t.id === p.owner || !isTargetable(t)) continue;
-        if (Math.hypot(t.x - p.x, t.z - p.z) > t.ch.radius + 0.25 || p.y < t.y - 0.1 || p.y > t.y + t.ch.height + 0.1) continue;
-        this.impact(p, t);
+      // Escudo regresando al Capitán
+      if (p.returning) {
+        const o = this.bodies.get(p.owner);
+        if (!o || o.ko) { done = true; } else {
+          const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz);
+          if (d < 0.8) { o.hasShield = true; done = true; } else { p.vx = (dx / d) * p.speed; p.vz = (dz / d) * p.speed; p.y = o.y + 1.1; }
+        }
+        if (!done) keep.push(p);
+        continue;
+      }
+
+      // Guardia frontal: el Capitán frena proyectiles que llegan de frente (protege a quien esté detrás).
+      for (const g of this.bodies.values()) {
+        if (!g.guarding || g.id === p.owner || g.ko || g.hidden) continue;
+        const dx = p.x - g.x, dz = p.z - g.z, d = Math.hypot(dx, dz);
+        if (d > g.ch.radius + 0.8) continue;
+        if ((dx * g.face.x + dz * g.face.z) / (d || 1) < 0.2 || (p.vx * g.face.x + p.vz * g.face.z) >= 0) continue;
+        this.emit({ kind: 'block', target: g.id });
+        if (p.explodeRadius) this.impact(p, null); // la bomba explota en el escudo
         done = true;
         break;
       }
+
       if (!done) {
-        for (const o of this.objects.values()) {
-          if (!isSolid(o) || !o.type.cover) continue;
-          if (Math.abs(p.x - o.x) > o.type.w / 2 || Math.abs(p.z - o.z) > o.type.d / 2 || p.y > o.y + o.type.h || p.y < o.y) continue;
-          this.impact(p, null, o);
+        for (const t of this.bodies.values()) {
+          if (t.id === p.owner || !isTargetable(t) || p.hitIds.has(t.id)) continue;
+          if (Math.hypot(t.x - p.x, t.z - p.z) > t.ch.radius + (p.size ?? 0.25) || p.y < t.y - 0.1 || p.y > t.y + t.ch.height + 0.1) continue;
+          if (crouchDodges(this, t, p.tipo) && p.y > t.y + t.ch.height * 0.55) { // pasa por encima
+            p.hitIds.add(t.id);
+            this.emit({ kind: 'dodge', target: t.id, by: p.owner });
+            continue;
+          }
+          p.hitIds.add(t.id);
+          this.impact(p, t);
+          if (p.bounces > 0) { if (this.bounce(p)) continue; }
+          if (p.isShield) { p.returning = true; continue; }
+          if (p.pierce > 0) { p.pierce--; continue; }
           done = true;
           break;
         }
       }
+      if (!done) {
+        for (const o of this.objects.values()) {
+          if (!isSolid(o) || !(o.type.cover || o.type.reactsToAbilities)) continue;
+          if (Math.abs(p.x - o.x) > o.type.w / 2 || Math.abs(p.z - o.z) > o.type.d / 2 || p.y > o.y + o.type.h || p.y < o.y) continue;
+          this.impact(p, null, o);
+          if (p.isShield) { p.returning = true; } else done = true;
+          break;
+        }
+      }
       const g = groundAt(this, p.x, p.z, 0, p.y);
-      if (!done && p.y <= g) { this.impact(p, null); done = true; }
-      if (!done && p.traveled > p.maxDist) { if (p.explodeRadius) this.impact(p, null); done = true; }
-      if (!done && (Math.abs(p.x) > this.map.width / 2 || Math.abs(p.z) > this.map.depth / 2)) done = true;
+      if (!done && !p.returning && p.y <= g) { this.impact(p, null); done = !p.isShield; if (p.isShield) p.returning = true; }
+      if (!done && !p.returning && p.traveled > p.maxDist) {
+        if (p.explodeRadius) this.impact(p, null);
+        if (p.isShield) p.returning = true; else done = true;
+      }
+      if (!done && (Math.abs(p.x) > this.map.width / 2 + 2 || Math.abs(p.z) > this.map.depth / 2 + 2)) {
+        if (p.isShield) p.returning = true; else done = true;
+      }
       if (!done) keep.push(p);
     }
     this.projectiles = keep;
+  }
+
+  // Rebote del escudo hacia el siguiente enemigo cercano. Devuelve true si encontró a quién.
+  bounce(p) {
+    let best = null;
+    for (const t of this.bodies.values()) {
+      if (t.id === p.owner || !isTargetable(t) || p.hitIds.has(t.id)) continue;
+      const d = Math.hypot(t.x - p.x, t.z - p.z);
+      if (d <= p.bounceRange && (!best || d < best.d)) best = { t, d };
+    }
+    if (!best) return false;
+    p.bounces--;
+    const dx = best.t.x - p.x, dz = best.t.z - p.z, d = best.d || 1;
+    p.vx = (dx / d) * p.speed; p.vz = (dz / d) * p.speed;
+    p.traveled = 0;
+    p.maxDist = p.bounceRange + 2;
+    return true;
   }
 
   impact(p, target, obj = null) {
@@ -296,13 +374,13 @@ export class Simulation {
     }
     if (target) {
       const n = Math.hypot(p.vx, p.vz) || 1;
-      applyHit(this, owner, target, { damage: p.damage, dir: { x: p.vx / n, z: p.vz / n }, knockback: 1.5, effect: p.effect, stun: 0.1 });
+      applyHit(this, owner, target, { damage: p.damage, dir: { x: p.vx / n, z: p.vz / n }, knockback: p.knockback ?? 1.5, effect: p.effect, stun: 0.12, tipo: p.tipo, heavy: p.heavy, from: { x: p.x - p.vx * 0.05, z: p.z - p.vz * 0.05 } });
     } else if (obj) {
-      this.damageObject(obj, p.damage, { x: p.vx * 0.2, z: p.vz * 0.2, y: 0 });
+      this.damageObject(obj, p.damage, { x: p.vx * 0.2, z: p.vz * 0.2, y: 0 }, p.heavy);
     }
   }
 
-  // ---------- zonas (humo, red, minas, explosiones visuales) ----------
+  // ---------- zonas (humo, red, minas, marcas, zona eléctrica, explosiones visuales) ----------
 
   spawnArea(a) {
     this.areas.push({ uid: this.nextUid(), t: 0, linger: 0, ...a });
@@ -312,7 +390,7 @@ export class Simulation {
     const keep = [];
     for (const a of this.areas) {
       a.t += dt;
-      if (a.shape === 'mine') {
+      if (a.shape === 'mine' || a.shape === 'mark') {
         if (a.attachTo) {
           const o = this.objects.get(a.attachTo);
           if (o && !o.dead) { a.x = o.x; a.y = o.y + o.type.h; a.z = o.z; } else { a.attachTo = null; a.y = 0; }
@@ -321,9 +399,9 @@ export class Simulation {
           const owner = this.bodies.get(a.owner);
           if (a.attachTo) {
             const o = this.objects.get(a.attachTo);
-            if (o) this.damageObject(o, 999, null); // la bomba revienta el objeto (el barril explota también)
+            if (o) this.damageObject(o, 999, null, true); // revienta el objeto (el barril explota también)
           }
-          explode(this, a.x, a.y + 0.3, a.z, a.radius, a.damage, owner, { knockdownChance: 0.5 });
+          explode(this, a.x, a.y + 0.3, a.z, a.radius, a.damage, owner, { knockdownChance: a.knockdownChance ?? 0.5, color: a.shape === 'mark' ? a.color : undefined });
           continue;
         }
         keep.push(a);
@@ -333,6 +411,17 @@ export class Simulation {
         for (const b of this.bodies.values()) {
           if (b.id === a.owner || b.ko || b.hidden) continue;
           if (Math.hypot(b.x - a.x, b.z - a.z) <= a.radius) b.status.smoke = Math.max(b.status.smoke, a.effect.smokeSlow);
+        }
+      }
+      if (a.tickDamage) {
+        a.nextTick -= dt;
+        if (a.nextTick <= 0) {
+          a.nextTick += a.tick;
+          const owner = this.bodies.get(a.owner);
+          for (const b of this.bodies.values()) {
+            if (b.id === a.owner || !isTargetable(b) || !inPattern(a, b.x, b.z, b.ch.radius)) continue;
+            applyHit(this, owner, b, { damage: a.tickDamage, knockback: 0, stun: a.tickStun, tipo: a.tipo, heavy: true, from: { x: a.x, z: a.z } });
+          }
         }
       }
       if (a.t < a.linger) keep.push(a);
@@ -352,29 +441,39 @@ export class Simulation {
       if (s.down > 0) fx |= 4;
       if (s.invuln > 0) fx |= 8;
       if (b.crouch) fx |= 16;
-      if (b.prep) fx |= 32;
+      if (b.charging > 0) fx |= 32;
       if (b.gliding) fx |= 64;
       if (b.flash > 0) fx |= 128;
       if (b.hidden) fx |= 256;
       if (s.smoke > 0) fx |= 512;
       if (s.stun > 0) fx |= 1024;
+      if (b.guarding) fx |= 2048;
+      if (s.dr > 0) fx |= 4096;
+      if (s.evade > 0) fx |= 8192;
+      if (s.counter > 0) fx |= 16384;
+      if (s.cue > 0) fx |= 32768;
+      if (b.passive?.ready) fx |= 65536;
+      if (b.hasShield === false && b.ch.interact.includes('plate')) fx |= 131072;
       const e = {
         id: b.id, c: b.ch.id, x: r(b.x), y: r(b.y), z: r(b.z), a: r(Math.atan2(b.face.z, b.face.x)), gy: r(b.groundY),
         hp: Math.ceil(b.hp), mhp: b.maxHp, st: b.ko ? 'ko' : b.action?.type || (b.onGround ? 'idle' : 'air'),
         at: b.action ? r(b.action.t) : 0, fx, k: b.kos, d: b.deaths,
       };
+      if (b.charging > 0) e.ch = r(b.charging);
+      const kin = recentDamage(b);
+      if (kin > 0) e.kc = r(Math.min(1, kin / 60));
       if (b.webLine) e.ln = [r(b.webLine.x), r(b.webLine.y), r(b.webLine.z)];
       p.push(e);
     }
     const o = [];
     for (const x of this.objects.values()) {
       if (x.dead && x.type.spawnOnly) continue;
-      o.push({ u: x.uid, t: x.type.id, x: r(x.x), y: r(x.y), z: r(x.z), s: (x.dead ? 1 : 0) | (x.open ? 2 : 0) | (x.carriedBy ? 4 : 0), h: x.type.hp ? Math.max(0, Math.round((x.hp / x.type.hp) * 100)) : 100 });
+      o.push({ u: x.uid, t: x.type.id, x: r(x.x), y: r(x.y), z: r(x.z), s: (x.dead ? 1 : 0) | (x.open ? 2 : 0) | (x.carriedBy ? 4 : 0) | (x.active ? 8 : 0), h: x.type.hp ? Math.max(0, Math.round((x.hp / x.type.hp) * 100)) : 100 });
     }
-    const j = this.projectiles.map((q) => ({ u: q.uid, s: q.shape, c: q.color, x: r(q.x), y: r(q.y), z: r(q.z) }));
+    const j = this.projectiles.map((q) => ({ u: q.uid, s: q.shape, c: q.color, x: r(q.x), y: r(q.y), z: r(q.z), z0: q.size ? r(q.size) : undefined }));
     const ar = this.areas.map((a) => ({
       u: a.uid, s: a.shape, c: a.color, x: r(a.x), y: r(a.y || 0), z: r(a.z), r: a.radius,
-      f: a.shape === 'mine' ? r(a.t / a.fuse) : r(a.linger ? a.t / a.linger : 0),
+      f: a.fuse ? r(a.t / a.fuse) : r(a.linger ? a.t / a.linger : 0), an: a.pattern === 'cross' ? r(a.angle) : undefined, w: a.width,
     }));
     return { st: Math.round(this.time * 1000), p, o, j, ar };
   }

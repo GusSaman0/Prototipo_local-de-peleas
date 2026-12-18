@@ -34,6 +34,11 @@ export function loadObjectTypes() {
       acceptsExplosives: !!o.acceptsExplosives,
       reactsToAbilities: o.reactsToAbilities !== false,
       spawnOnly: !!o.spawnOnly,
+      vault: !!o.vault,                      // Black Panther se impulsa desde aquí
+      plate: !!o.plate,                      // placa de presión
+      shield: !!o.shield,                    // escudo del Capitán (activa placas)
+      heavyMultiplier: Number(o.heavyMultiplier) || 0,
+      stages: !!o.stages,                    // muestra daño progresivo
     });
   }
   return types;

@@ -5,7 +5,7 @@ export const EPS = 1e-4;
 
 // Objetos que bloquean el paso de jugadores y de otros objetos.
 export function isSolid(o) {
-  return !o.dead && !o.carriedBy && o.type.size !== 'small' && !(o.type.gate && o.open);
+  return !o.dead && !o.carriedBy && o.type.size !== 'small' && !o.type.plate && !(o.type.gate && o.open);
 }
 
 // Empuje mínimo para sacar un círculo (x,z,r) de una caja; null si no se tocan.

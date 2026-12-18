@@ -87,6 +87,7 @@ function handle(m) {
     case MSG.EVENT:
       if (m.kind === 'hit' && m.target === creds?.playerId) navigator.vibrate?.(m.blocked ? 15 : 40);
       if (m.kind === 'ko' && m.target === creds?.playerId) navigator.vibrate?.([80, 60, 120]);
+      if (m.kind === 'sense' && m.target === creds?.playerId) navigator.vibrate?.([25, 40, 25]); // sentido arácnido
       break;
   }
 }

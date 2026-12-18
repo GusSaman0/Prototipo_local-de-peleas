@@ -87,8 +87,10 @@ export class CharacterSelect {
       <span>${label}</span>
       <div class="bar"><i style="width:${Math.min(100, (c.stats[k] / max) * 100)}%;background:${c.color}"></i></div>
       <span>${c.stats[k]}${max === 10 ? '/10' : ''}</span>`).join('');
+    const tipo = { alto: 'alto', medio: 'medio', bajo: 'bajo', proyectil: 'proyectil', area: 'área' };
     $('cMoves').innerHTML = Object.values(c.moves).map((m) =>
-      `<li><kbd>${esc(m.key)}</kbd><b>${esc(m.name)}</b> <small>${esc(m.desc)}</small></li>`).join('');
+      `<li${m.final ? ' class="final"' : ''}><kbd>${esc(m.label.replaceAll('+', ' › '))}</kbd><b>${esc(m.name)}</b> <em class="tipo t-${m.tipo}">${tipo[m.tipo] || m.tipo}</em> <small>${esc(m.desc)}</small></li>`).join('');
+    $('cPassive').innerHTML = c.pasiva ? `<b>${esc(c.pasiva.name)}</b> <small>${esc(c.pasiva.desc || '')}</small>` : '<small>Sin pasiva</small>';
     $('cInteract').innerHTML = (c.interactDesc || []).map((t) => `<li><small>${esc(t)}</small></li>`).join('');
   }
 
@@ -96,7 +98,7 @@ export class CharacterSelect {
   hint(id) {
     const c = this.character(id);
     if (!c) return '';
-    return Object.values(c.moves).filter((m) => m.key !== 'B').map((m) => `${m.key} ${m.name}`).join(' · ');
+    return Object.values(c.moves).filter((m) => m.key !== 'B').map((m) => `${m.label.replaceAll('+', '›')} ${m.name}`).join(' · ');
   }
 
   loop() {

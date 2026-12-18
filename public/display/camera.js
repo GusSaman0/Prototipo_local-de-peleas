@@ -32,11 +32,23 @@ export class FollowCamera {
     const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
 
     const cam = this.camera;
-    const t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-    // Ancho necesario y profundidad proyectada (el suelo se ve inclinado).
-    const distW = halfW / (t * cam.aspect);
-    const distD = (halfD * Math.sin(this.pitch) + 1 + maxY * 0.5) / t;
-    const dist = THREE.MathUtils.clamp(Math.max(distW, distD), this.minDist, this.maxDist);
+    // Busca (bisección) la distancia mínima a la que las 8 esquinas de la caja de jugadores caben en pantalla.
+    // Con perspectiva el borde cercano se ve más grande que el lejano, por eso se prueba con proyección real.
+    const corners = [];
+    for (const x of [cx - halfW, cx + halfW]) for (const z of [cz - halfD, cz + halfD]) for (const y of [0, 2 + maxY]) corners.push(new THREE.Vector3(x, y, z));
+    const probe = this.probe || (this.probe = cam.clone());
+    probe.fov = cam.fov; probe.aspect = cam.aspect; probe.updateProjectionMatrix();
+    const look = new THREE.Vector3(cx, 0.8, cz), v = new THREE.Vector3();
+    const fits = (d) => {
+      probe.position.set(cx, 0.8 + Math.sin(this.pitch) * d, cz + Math.cos(this.pitch) * d);
+      probe.lookAt(look);
+      probe.updateMatrixWorld();
+      return corners.every((c) => { v.copy(c).project(probe); return Math.abs(v.x) <= 0.92 && Math.abs(v.y) <= 0.88; });
+    };
+    let lo = this.minDist, hi = this.maxDist;
+    if (fits(lo)) hi = lo;
+    else for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; if (fits(mid)) hi = mid; else lo = mid; }
+    const dist = hi;
 
     const target = new THREE.Vector3(cx, 0.8, cz);
     const a = this.ready ? 1 - Math.exp(-dt * 3) : 1;

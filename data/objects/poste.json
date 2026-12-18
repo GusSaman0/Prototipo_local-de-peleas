@@ -1,0 +1,2 @@
+{ "id": "poste", "name": "Poste", "size": "large", "shape": "cylinder", "color": "#e9c46a", "dims": [0.5, 4.5, 0.5],
+  "weight": 1000, "hp": 0, "movable": false, "grapple": true, "vault": true, "cover": true, "reactsToAbilities": false }

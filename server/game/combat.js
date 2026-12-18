@@ -1,4 +1,5 @@
-// Daño, empujes, estados (ralentizar, inmovilizar, derribar), explosiones y KO.
+// Daño, empujes, estados (ralentizar, inmovilizar, derribar), tipos de ataque, defensas, pasivas, explosiones y KO.
+import { runPassive } from './passives/index.js';
 
 export function stat(sim, b, name) {
   const k = { damage: 'fuerza', speed: 'velocidad', resist: 'resistencia', jump: 'movilidad', airControl: 'movilidad', mobility: 'movilidad', reach: 'alcance', range: 'alcance', pushPower: 'fuerza' }[name];
@@ -9,15 +10,65 @@ export function isTargetable(b) {
   return !b.ko && !b.hidden && !(b.status.invuln > 0);
 }
 
-// hit: { damage, dir:{x,z}, knockback, lift, effect:{slow,root,smokeSlow}, knockdownChance, stun }
-export function applyHit(sim, att, t, hit) {
+const PHYSICAL = new Set(['alto', 'medio', 'bajo']);
+
+// ¿Agacharse esquiva este tipo de ataque?
+export function crouchDodges(sim, t, tipo) {
+  return t.crouch && !!sim.cfg.attackTypes[tipo]?.crouchDodge;
+}
+
+// hit: { damage, dir:{x,z}, knockback, lift, effect:{slow,root}, knockdownChance, stun, interrupt,
+//        tipo: alto|medio|bajo|proyectil|area, heavy, from:{x,z}, basic }
+export function applyHit(sim, att, t, hitIn) {
   if (!isTargetable(t)) return false;
   const cb = sim.cfg.combat;
+  let hit = { tipo: 'medio', ...hitIn };
+  const tipo = hit.tipo;
+
+  // 1) Esquivas
+  if (crouchDodges(sim, t, tipo) || (t.status.evade > 0 && PHYSICAL.has(tipo))) {
+    sim.emit({ kind: 'dodge', target: t.id, by: att?.id ?? null });
+    return false;
+  }
+  if (t.status.counter > 0 && att && att !== t && (tipo === 'alto' || tipo === 'medio') && !hit.isCounter) {
+    t.status.counter = 0;
+    t.status.invuln = Math.max(t.status.invuln, 0.2);
+    const dx = att.x - t.x, dz = att.z - t.z, d = Math.hypot(dx, dz) || 1;
+    t.face = { x: dx / d, z: dz / d };
+    sim.emit({ kind: 'counter', target: t.id, by: att.id });
+    applyHit(sim, t, att, { damage: stat(sim, t, 'damage') * 2, dir: t.face, knockback: 8, lift: 3, tipo: 'medio', isCounter: true, interrupt: true });
+    return false;
+  }
+
+  // 2) Pasivas (quien ataca y quien recibe)
+  if (att) hit = runPassive(sim, att, 'modifyOutgoing', hit);
+  hit = runPassive(sim, t, 'modifyIncoming', hit);
+
+  // 3) Guardia frontal
+  if (t.guarding) {
+    const from = hit.from || (att ? { x: att.x, z: att.z } : null);
+    if (from) {
+      const dx = from.x - t.x, dz = from.z - t.z, d = Math.hypot(dx, dz) || 1;
+      if ((dx * t.face.x + dz * t.face.z) / d > 0.2) {
+        hit = { ...hit, damage: hit.damage * (t.guardFactor ?? 0.3), knockback: (hit.knockback ?? cb.knockback) * 0.3, knockdownChance: 0, effect: null, lift: 0 };
+        sim.emit({ kind: 'block', target: t.id, by: att?.id ?? null });
+      }
+    }
+  }
+
+  // 4) Daño
   const resist = stat(sim, t, 'resist');
-  const dmg = Math.max(1, Math.round((hit.damage || 0) * (1 - resist)));
+  let dmg = (hit.damage || 0) * (1 - resist);
+  if (t.status.dr > 0) dmg *= 1 - (t.drAmount || 0);
+  dmg = hit.damage > 0 ? Math.max(1, Math.round(dmg)) : 0;
   t.hp = Math.max(0, t.hp - dmg);
   t.flash = 0.15;
+  if (dmg > 0) {
+    t.damageLog.push({ t: sim.time, dmg });
+    runPassive(sim, t, 'onDamaged', dmg);
+  }
 
+  // 5) Empuje y estados
   const kb = (hit.knockback ?? cb.knockback) * (1 - resist * 0.5);
   if (hit.dir && kb > 0 && !(t.status.root > 0)) {
     t.vx = hit.dir.x * kb;
@@ -32,7 +83,9 @@ export function applyHit(sim, att, t, hit) {
   const kdChance = (hit.knockdownChance || 0) * (1 - resist);
   if (kdChance > 0 && Math.random() < kdChance) knockDown(sim, t);
 
-  if (t.action && (t.status.root > 0 || t.status.down > 0 || hit.interrupt)) cancelAction(sim, t);
+  const interrupts = hit.interrupt || sim.cfg.attackTypes[tipo]?.interrupts;
+  if (interrupts) { t.input.cancelHold(); if (t.guarding) t.guarding = false; }
+  if (t.action && (t.status.root > 0 || t.status.down > 0 || interrupts) && !t.action.noCancel) cancelAction(sim, t);
   sim.emit({ kind: 'hit', target: t.id, by: att?.id ?? null, dmg });
 
   if (t.hp <= 0) ko(sim, t, att);
@@ -46,7 +99,8 @@ export function knockDown(sim, t) {
 }
 
 export function cancelAction(sim, b) {
-  if (b.action?.type === 'glide') sim.endGlide(b);
+  if (b.action?.type === 'glide' || b.action?.type === 'bombRun') sim.endGlide(b);
+  b.guarding = false;
   b.action = null;
 }
 
@@ -58,33 +112,40 @@ export function ko(sim, t, att) {
   cancelAction(sim, t);
   sim.dropCarried(t);
   t.status = freshStatus();
+  t.damageLog = [];
   if (att && att !== t) att.kos++;
   sim.emit({ kind: 'ko', target: t.id, by: att?.id ?? null });
 }
 
 export function freshStatus() {
-  return { stun: 0, slow: 0, root: 0, down: 0, invuln: 0, smoke: 0 };
+  return { stun: 0, slow: 0, root: 0, down: 0, invuln: 0, smoke: 0, dr: 0, evade: 0, counter: 0, cue: 0 };
 }
 
-export function tickStatus(b, dt) {
+export function tickStatus(sim, b, dt) {
   const s = b.status;
-  for (const k of ['stun', 'slow', 'root', 'down', 'invuln']) s[k] = Math.max(0, s[k] - dt);
+  for (const k of ['stun', 'slow', 'root', 'down', 'invuln', 'dr', 'evade', 'counter', 'cue']) s[k] = Math.max(0, s[k] - dt);
   s.smoke = 0; // las nubes lo vuelven a aplicar cada tick
+  const w = sim.cfg.combat.damageLogWindow;
+  while (b.damageLog.length && sim.time - b.damageLog[0].t > w) b.damageLog.shift();
+}
+
+export function recentDamage(b) {
+  return b.damageLog.reduce((a, x) => a + x.dmg, 0);
 }
 
 // Daño y empuje en área. Afecta jugadores y objetos que reaccionan a habilidades.
 export function explode(sim, x, y, z, radius, damage, owner, opts = {}) {
-  sim.spawnArea({ shape: 'explosion', color: '#ff9f1c', x, y, z, radius, linger: 0.35, owner: owner?.id ?? null });
+  sim.spawnArea({ shape: 'explosion', color: opts.color || '#ff9f1c', x, y, z, radius, linger: 0.35, owner: owner?.id ?? null });
   for (const t of sim.bodies.values()) {
-    if (!isTargetable(t)) continue;
+    if (!isTargetable(t) || (opts.sparesOwner && t === owner)) continue;
     const dx = t.x - x, dz = t.z - z, dy = (t.y + t.ch.height / 2) - y;
     const d = Math.hypot(dx, dz, dy * 0.5);
     if (d > radius + t.ch.radius) continue;
     const fall = 1 - Math.min(1, d / (radius + t.ch.radius)) * 0.5;
     const n = Math.hypot(dx, dz) || 1;
     applyHit(sim, owner, t, {
-      damage: damage * fall, dir: { x: dx / n, z: dz / n }, knockback: 9, lift: 7,
-      knockdownChance: opts.knockdownChance ?? 0.35, interrupt: true,
+      damage: damage * fall, dir: { x: dx / n, z: dz / n }, knockback: opts.knockback ?? 9, lift: 7,
+      knockdownChance: opts.knockdownChance ?? 0.35, interrupt: true, tipo: 'area', heavy: true, from: { x, z },
     });
   }
   for (const o of sim.objects.values()) {
@@ -93,6 +154,6 @@ export function explode(sim, x, y, z, radius, damage, owner, opts = {}) {
     const d = Math.hypot(dx, dz);
     if (d > radius + Math.max(o.type.w, o.type.d) / 2) continue;
     const n = d || 1;
-    sim.damageObject(o, damage, { x: (dx / n) * 14, z: (dz / n) * 14, y: 5 });
+    sim.damageObject(o, damage, { x: (dx / n) * 14, z: (dz / n) * 14, y: 5 }, true);
   }
 }

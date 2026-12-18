@@ -153,7 +153,7 @@ export class Renderer {
         poseCharacter(m, { ...s, y, moving }, time, dt);
 
         const hidden = s.fx & FX.hidden;
-        this.effects.syncLine(s.id, { x, y: y + ch.height * 0.65, z }, hidden ? null : s.ln);
+        this.effects.syncLine(s.id, { x, y: y + ch.height * 0.65, z }, hidden ? null : s.ln, ch.lineColor);
         if (!hidden) points.push({ x, y, z });
         this.tmp.set(x, y + ch.height * (s.fx & FX.crouch ? 0.6 : 1) + 0.55, z);
         this.plates.update(s.id, this.tmp, this.camera, w, h, s.hp, s.mhp, s.st === 'ko', !hidden && (info?.connected ?? true));
@@ -177,6 +177,8 @@ export class Renderer {
         m.group.position.set(lerp(q?.x, o.x, alpha), lerp(q?.y, o.y, alpha) + sink, lerp(q?.z, o.z, alpha));
         m.mat.opacity = open ? 0.5 : 1;
         m.mat.color.copy(m.base).multiplyScalar(0.55 + 0.45 * (o.h / 100)); // se oscurece con el daño
+        if (m.cracks.length) { m.cracks[0].visible = o.h < 66; m.cracks[1].visible = o.h < 33; }
+        if (m.plateGlow) { const on = o.s & 8; m.plateGlow.material.color.set(on ? '#ffd60a' : type.accent || '#90e0ef'); m.mesh.position.y = on ? -type.h * 0.6 : 0; }
       }
       for (const [u, m] of this.objModels) if (!seenO.has(u)) { this.scene.remove(m.group); disposeModel(m); this.objModels.delete(u); }
 
@@ -184,8 +186,19 @@ export class Renderer {
       this.effects.syncAreas(cur.ar, time);
     }
 
+    this.effects.update(dt);
     this.follow.update(points, this.map, dt);
     this.renderer.render(this.scene, this.camera);
+  }
+
+  // Eventos de la simulación que solo son visuales (escombros, chispas).
+  onEvent(e) {
+    if (!this.active) return;
+    if (e.kind === 'break' && e.x !== undefined) this.effects.debris(e);
+    else if ((e.kind === 'counter' || e.kind === 'block' || e.kind === 'dodge' || e.kind === 'passive') && e.target) {
+      const m = this.models.get(e.target);
+      if (m) this.effects.spark(m.group.position, m.h, e.kind);
+    }
   }
 
   resize() {
