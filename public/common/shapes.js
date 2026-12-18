@@ -2,6 +2,7 @@
 // Lo usan la pantalla principal y la vista previa del teléfono.
 import * as THREE from 'three';
 import { fitModel, tiledBoxGeometry, tiledMaterial } from './models.js';
+import { loadRig, RigAnimator } from './rigged.js';
 
 const FX = {
   slow: 1, root: 2, down: 4, invuln: 8, dodge: 16, prep: 32, glide: 64, flash: 128, hidden: 256, smoke: 512, stun: 1024,
@@ -107,7 +108,19 @@ export function createCharacterModel(ch, playerColor = null) {
     group.add(ring);
   }
 
-  return { ch, r, h, group, pivot, tilt, body, bodyMat, fist, board, cage, slowMark, ring, shieldG, hasShield, aura, cue, readyMark, kinetic, stunMark, yaw: 0, squash: 1, roll: 0, lean: 0 };
+  const m = { ch, r, h, group, pivot, tilt, body, bodyMat, fist, board, cage, slowMark, ring, shieldG, hasShield, aura, cue, readyMark, kinetic, stunMark, yaw: 0, squash: 1, roll: 0, lean: 0, rig: null };
+  // Modelo riggeado (GLB): reemplaza a la cápsula cuando termina de cargar.
+  if (ch.modelo) {
+    loadRig(ch.modelo.archivo).then((gltf) => {
+      if (m.disposed) return;
+      m.rig = new RigAnimator(gltf, ch.modelo, h);
+      m.rig.root.rotation.y = Math.PI / 2;   // el modelo mira a +Z; el juego usa +X como "al frente"
+      m.rig.material.transparent = true;
+      pivot.add(m.rig.root);
+      body.visible = visor.visible = false;
+    }).catch((e) => console.warn('No cargó el modelo de', ch.id, e));
+  }
+  return m;
 }
 
 // s: { a (ángulo en XZ), st (estado), at (tiempo de la acción), fx (banderas), moving, gy (suelo) , y }
@@ -123,6 +136,7 @@ export function poseCharacter(m, s, time, dt = 1 / 60) {
   m.yaw += d * k(16);
   m.pivot.rotation.y = m.yaw;
 
+  if (m.rig) { poseRigged(m, s, time, dt, fx); return; }
   const down = s.st === 'ko' || fx & FX.down;
   m.roll += ((down ? 1 : 0) - m.roll) * k(12);
   const lean = s.st === 'dash' || s.st === 'bombRun' ? -0.45 : s.st === 'back' ? 0.35 : s.st === 'zip' || s.st === 'vault' ? -0.6
@@ -185,6 +199,34 @@ export function poseCharacter(m, s, time, dt = 1 / 60) {
     m.ring.visible = s.st !== 'ko';
     m.ring.position.y = (s.gy ?? 0) - (s.y ?? 0) + 0.04; // siempre en el suelo
   }
+}
+
+// Personaje con modelo: la animación hace el trabajo; aquí solo efectos de estado y marcadores.
+function poseRigged(m, s, time, dt, fx) {
+  m.tilt.rotation.set(0, 0, 0);
+  m.tilt.position.set(0, 0, 0);
+  m.tilt.scale.set(1, 1, 1);
+  m.rig.update(s, s.moving, dt, s.speed || 0);
+  const mat = m.rig.material;
+  mat.opacity = s.st === 'ko' ? 0.6 : fx & FX.invuln ? (Math.sin(time * 30) > 0 ? 0.45 : 0.9) : 1;
+  const charge = fx & FX.prep && s.ch ? s.ch : 0;
+  if (fx & FX.flash) { mat.emissive.set('#ffffff'); mat.emissiveIntensity = 0.6; }
+  else if (charge) { mat.emissive.set('#ffffff'); mat.emissiveIntensity = charge * (0.3 + 0.3 * Math.sin(time * (8 + charge * 20))); }
+  else if (fx & FX.counter) { mat.emissive.set('#ffffff'); mat.emissiveIntensity = 0.2 + 0.1 * Math.sin(time * 18); }
+  else { mat.emissive.set('#000000'); mat.emissiveIntensity = 0; }
+  m.fist.visible = false;
+  m.board.visible = !!(fx & FX.glide);
+  m.cage.visible = !!(fx & FX.root);
+  m.slowMark.visible = !!(fx & FX.slow);
+  if (m.slowMark.visible) m.slowMark.position.y = m.h * 0.5 + Math.sin(time * 6) * 0.3;
+  m.aura.visible = !!(fx & FX.dr);
+  m.cue.visible = !!(fx & FX.cue);
+  if (m.cue.visible) m.cue.position.y = m.h + 0.35 + Math.abs(Math.sin(time * 20)) * 0.08;
+  m.readyMark.visible = !!(fx & FX.ready) && s.st !== 'ko';
+  if (m.readyMark.visible) { m.readyMark.position.y = m.h + 0.95 + Math.sin(time * 3) * 0.06; m.readyMark.rotation.y = time * 2; m.readyMark.material.color.set(m.ch.color); }
+  m.stunMark.visible = !!(fx & FX.stun);
+  if (m.stunMark.visible) m.stunMark.rotation.y = time * 6;
+  if (m.ring) { m.ring.visible = s.st !== 'ko'; m.ring.position.y = (s.gy ?? 0) - (s.y ?? 0) + 0.04; }
 }
 
 // ---------- objetos ----------
@@ -293,6 +335,7 @@ export function createObjectModel(type) {
 }
 
 export function disposeModel(m) {
+  m.disposed = true;
   m.group.traverse((o) => {
     o.geometry?.dispose();
     o.material?.dispose();

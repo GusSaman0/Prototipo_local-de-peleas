@@ -164,10 +164,12 @@ export class Renderer {
         const p = prevP?.get(s.id);
         const x = lerp(p?.x, s.x, alpha), y = lerp(p?.y, s.y, alpha), z = lerp(p?.z, s.z, alpha);
         const last = this.lastPos.get(s.id);
-        const moving = last ? Math.hypot(x - last.x, z - last.z) > 0.003 : false;
+        const step = last ? Math.hypot(x - last.x, z - last.z) : 0;
+        const moving = step > 0.003;
+        const speed = dt > 0 ? step / dt : 0;
         this.lastPos.set(s.id, { x, z });
         m.group.position.set(x, y, z);
-        poseCharacter(m, { ...s, y, moving }, time, dt);
+        poseCharacter(m, { ...s, y, moving, speed }, time, dt);
 
         const hidden = s.fx & FX.hidden;
         this.effects.syncLine(s.id, { x, y: y + ch.height * 0.65, z }, hidden ? null : s.ln, ch.lineColor);

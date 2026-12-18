@@ -122,6 +122,12 @@ public/
 - **Suelo** (`data/maps/*.json`): `"suelo": { "base": "tierra", "metros": 4, "zonas": [ { "tipo": "carretera", "x": 0, "z": 0, "w": 40, "d": 5 } ] }`. Cada tipo es `public/assets/terrain/<tipo>.jpg`; las zonas se dibujan en orden, una encima de otra.
 - El servidor avisa al arrancar si falta algún archivo.
 
+### Personajes con modelo (Spiderman)
+- `data/characters/spiderman.json` → `"modelo"`: el GLB riggeado y qué animación va en cada estado (`idle`, `run`, `air`, `punch`, `dodge`, `sweep`, `dive`, `zip`, `cast`, `down`, `ko`…) más su velocidad. Sin `"modelo"` el personaje sigue siendo cápsula. La colisión no cambia.
+- El GLB se genera desde los archivos originales de `assets-src/spiderman/` (OBJ sin huesos + animaciones Mixamo sin malla): `tools/rig/bake.mjs` pone el esqueleto de las animaciones dentro de la malla, ajusta los brazos a la pose A del modelo, reparte pesos por cercanía a cada hueso, deja las animaciones en su lugar y agrega un ciclo de **correr** generado (no venía).
+- Para regenerarlo (necesita Playwright): `npm i -D playwright && npx playwright install chromium && node tools/rig/bake.mjs assets-src/spiderman`.
+- Si después consigues el FBX "With Skin" de Mixamo, se puede reemplazar el GLB sin tocar el juego.
+
 ### Agregar un personaje
 Copia un JSON de `data/characters/`, cambia `id`, `name`, `color`, `stats` y en `moves` asigna a cada entrada (`"B"`, `"A+B"`, `"B+B+Y+A+B"`, `"mantener B"`) una habilidad del registro (`punch`, `sweep`, `diveStrike`, `dash`, `backstep`, `glider`, `projectile`, `zone`, `mine`, `charge`, `guard`, `buff`, `evade`, `counter`, `grab`, `bombRun`, `dance`) con `tipo` (golpe/proyectil/area), `interrumpe`, `final`/`fuerte` opcionales y sus `params`. La `pasiva` elige una de `server/game/passives/`. Reinicia el servidor: si algo no existe o un combo final contiene a otro, avisa al arrancar.
 

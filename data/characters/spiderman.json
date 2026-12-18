@@ -128,5 +128,34 @@
       "chance": 0.6,
       "lead": 0.35
     }
+  },
+  "modelo": {
+    "archivo": "/assets/characters/spiderman/spiderman.glb",
+    "animaciones": {
+      "idle": "quieto",
+      "run": "correr",
+      "air": "salto",
+      "ko": "ko",
+      "down": "caida",
+      "dodge": "esquiva",
+      "punch": "golpe",
+      "sweep": "barrida",
+      "dive": "picada",
+      "zip": "columpio",
+      "cast": "disparo",
+      "dash": "correr",
+      "back": "esquiva"
+    },
+    "velocidades": {
+      "golpe": 2.4,
+      "esquiva": 2.6,
+      "barrida": 2.5,
+      "picada": 1.6,
+      "caida": 2,
+      "salto": 1.2,
+      "disparo": 2,
+      "columpio": 1.4,
+      "ko": 1.6
+    }
   }
 }

@@ -1,5 +1,5 @@
 // Carga y valida data/characters/*.json (un archivo por personaje).
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { ABILITIES } from './game/abilities/index.js';
@@ -8,6 +8,7 @@ import { PASSIVES } from './game/passives/index.js';
 import { config } from './config.js';
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'characters');
+const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const STAT_KEYS = ['fuerza', 'velocidad', 'resistencia', 'movilidad', 'alcance'];
 
 export function loadCharacters() {
@@ -65,6 +66,7 @@ function validate(c, file) {
     interactDesc: Array.isArray(c.interactDesc) ? c.interactDesc : [],
     interactParams: c.interactParams || {},
     lineColor: c.lineColor || '#f1faee',
+    modelo: modelo(c, file),
     pasiva,
     moves,
   };
@@ -73,4 +75,12 @@ function validate(c, file) {
 function num(v, def, min, max) {
   const n = Number(v);
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def;
+}
+
+// Modelo 3D opcional (solo visual): GLB riggeado en public/ y qué animación usar en cada estado.
+function modelo(c, file) {
+  if (!c.modelo) return null;
+  const rel = String(c.modelo.archivo || '').replace(/^\/+/, '');
+  if (!existsSync(path.join(PUBLIC, rel))) throw new Error(`${file}: no existe public/${rel}`);
+  return { archivo: '/' + rel, animaciones: c.modelo.animaciones || {}, velocidades: c.modelo.velocidades || {} };
 }
