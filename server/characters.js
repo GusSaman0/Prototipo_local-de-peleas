@@ -33,10 +33,10 @@ function validate(c, file) {
     const key = canonicalKey(rawKey);
     if (!key) fail(`entrada inválida "${rawKey}" (usa A, B, X, Y en secuencia con +, p. ej. "A+B", o "mantener B")`);
     if (!ABILITIES[m.ability]) fail(`habilidad desconocida "${m.ability}" en ${rawKey}`);
-    const tipo = m.tipo || 'medio';
+    const tipo = m.tipo || 'golpe';
     if (!config.attackTypes[tipo]) fail(`tipo "${tipo}" inválido en ${rawKey} (usa ${Object.keys(config.attackTypes).join(', ')})`);
     const label = key.startsWith('hold:') ? `Mantener ${key.slice(5)}` : key;
-    const params = { ...(m.params || {}), tipo, heavy: !!m.fuerte };
+    const params = { ...(m.params || {}), tipo, heavy: !!m.fuerte, interrupt: !!m.interrumpe };
     moves[key] = { key, label, ability: m.ability, name: m.name || m.ability, desc: m.desc || '', tipo, final: !!m.final, params };
   }
   if (!moves.B) fail('falta el movimiento "B"');

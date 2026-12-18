@@ -155,7 +155,7 @@ export class Renderer {
         const hidden = s.fx & FX.hidden;
         this.effects.syncLine(s.id, { x, y: y + ch.height * 0.65, z }, hidden ? null : s.ln, ch.lineColor);
         if (!hidden) points.push({ x, y, z });
-        this.tmp.set(x, y + ch.height * (s.fx & FX.crouch ? 0.6 : 1) + 0.55, z);
+        this.tmp.set(x, y + ch.height + 0.55, z);
         this.plates.update(s.id, this.tmp, this.camera, w, h, s.hp, s.mhp, s.st === 'ko', !hidden && (info?.connected ?? true));
       }
       for (const [id, m] of this.models) {

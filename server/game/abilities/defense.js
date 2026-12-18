@@ -1,18 +1,23 @@
 // Defensas: guardia frontal (mantener), mejora temporal de reducción de daño, aplanarse (esquiva física) y contraataque.
 
-// Capitán América A+Y (mantenido): dura mientras siga apretado el último botón de la secuencia.
+// Guardia frontal.
+// - Capitán América A+Y (mantenido): dura mientras siga apretado el último botón de la secuencia.
+// - Mr. Fantástico A+Y (escudo elástico): params.duration fija, reflect = devuelve proyectiles, repel = rechaza golpes.
 export const guard = {
   start(sim, b, params, move) {
     const btn = move.key.split('+').pop();
     b.guarding = true;
     b.guardFactor = 1 - (params.reduction ?? 0.7);
-    b.action = { type: 'guard', t: 0, moveFactor: params.moveFactor ?? 0.25, btn, keepFace: true };
+    b.guardReflect = !!params.reflect;
+    b.guardRepel = params.repel ?? 0;
+    b.action = { type: params.reflect ? 'elastic' : 'guard', t: 0, moveFactor: params.moveFactor ?? 0.25, btn, keepFace: true };
     return true;
   },
   update(sim, b, act, dt, params) {
     act.t += dt;
-    const held = b.player.held[act.btn];
-    if ((!held && act.t > (params.minTime ?? 0.25)) || act.t > (params.maxTime ?? 6)) { b.guarding = false; return true; }
+    const end = params.duration ? act.t >= params.duration
+      : (!b.player.held[act.btn] && act.t > (params.minTime ?? 0.25)) || act.t > (params.maxTime ?? 6);
+    if (end) { b.guarding = false; b.guardReflect = false; b.guardRepel = 0; return true; }
     b.guarding = true;
     return false;
   },

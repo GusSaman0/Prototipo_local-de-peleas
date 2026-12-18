@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 const FX = {
-  slow: 1, root: 2, down: 4, invuln: 8, crouch: 16, prep: 32, glide: 64, flash: 128, hidden: 256, smoke: 512, stun: 1024,
+  slow: 1, root: 2, down: 4, invuln: 8, dodge: 16, prep: 32, glide: 64, flash: 128, hidden: 256, smoke: 512, stun: 1024,
   guard: 2048, dr: 4096, evade: 8192, counter: 16384, cue: 32768, ready: 65536, noShield: 131072,
 };
 export { FX };
@@ -128,12 +128,22 @@ export function poseCharacter(m, s, time, dt = 1 / 60) {
     : fx & FX.counter ? 0.25 : fx & FX.guard ? -0.12 : 0;
   m.lean += (lean - m.lean) * k(14);
   m.tilt.rotation.z = m.lean + m.roll * (Math.PI / 2) * 0.95;
-  m.tilt.position.y = m.roll * m.r;
+  m.tilt.position.set(0, m.roll * m.r, 0);
 
-  const squashT = fx & FX.evade ? 0.35 : fx & FX.crouch ? 0.6 : fx & FX.prep ? 0.82 : 1;
+  const rolling = s.st === 'dodge';
+  const squashT = fx & FX.evade ? 0.35 : rolling ? 0.6 : fx & FX.prep ? 0.82 : 1;
   m.squash += (squashT - m.squash) * k(22);
   const bob = !s.moving && s.st === 'idle' ? Math.sin(time * 4) * 0.025 : 0;
   m.tilt.scale.set(1 + (1 - m.squash) * 0.4, m.squash + bob, 1 + (1 - m.squash) * 0.4);
+  // Escudo elástico (guardia sin escudo físico): se ensancha como una pared.
+  if (fx & FX.guard && !m.hasShield) m.tilt.scale.set(0.6, 1.05, 2.2 + Math.sin(time * 14) * 0.1);
+  // Voltereta: gira una vuelta completa alrededor de su centro (al frente, o hacia atrás si rb).
+  if (rolling) {
+    const th = Math.min(1, (s.at || 0) / 0.3) * Math.PI * 2 * (s.rb ? 1 : -1);
+    const c = m.h * 0.5 * m.squash;
+    m.tilt.rotation.z = th;
+    m.tilt.position.set(c * Math.sin(th), c - c * Math.cos(th), 0);
+  }
 
   m.bodyMat.opacity = s.st === 'ko' ? 0.3 : fx & FX.evade ? 0.55 : fx & FX.invuln ? (Math.sin(time * 30) > 0 ? 0.45 : 0.85) : 1;
   // Destello: blanco al recibir golpe; pulso al cargar (más rápido cuanto más cargado); blanco suave en contra.

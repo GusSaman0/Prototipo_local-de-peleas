@@ -1,10 +1,10 @@
-// Golpes cuerpo a cuerpo genéricos: golpe (B y remates), barrida (golpe bajo) y golpe en picada / al piso.
+// Golpes cuerpo a cuerpo genéricos: golpe (B y remates), barrida (derriba e interrumpe) y golpe en picada / al piso.
 import { applyHit, isTargetable, stat } from '../combat.js';
 
 // Golpea a todo lo que esté frente a b dentro del alcance. Devuelve cuántos jugadores golpeó.
 export function meleeHit(sim, b, act, o) {
   const { reach, arc = 0.35, damage, knockback, lift = 2, yMin = -0.6, yMax = 1.4, knockdownChance = 0, onlyGrounded = false,
-    tipo = 'medio', heavy = false, basic = false, effect = null, stun } = o;
+    tipo = 'golpe', heavy = false, basic = false, effect = null, stun, interrupt = false } = o;
   let n = 0;
   for (const t of sim.bodies.values()) {
     if (t === b || act.hit.has(t.id) || !isTargetable(t)) continue;
@@ -16,7 +16,7 @@ export function meleeHit(sim, b, act, o) {
     if (d - t.ch.radius > b.ch.radius + reach) continue;
     if (d > 0.01 && (dx * b.face.x + dz * b.face.z) / d < arc) continue;
     act.hit.add(t.id);
-    if (applyHit(sim, b, t, { damage, dir: b.face, knockback, lift, knockdownChance, tipo, heavy, basic, effect, stun })) n++;
+    if (applyHit(sim, b, t, { damage, dir: b.face, knockback, lift, knockdownChance, tipo, heavy, basic, effect, stun, interrupt })) n++;
   }
   // Objetos y edificios frente al golpe.
   for (const ob of sim.objects.values()) {
@@ -48,7 +48,7 @@ export const punch = {
       const n = meleeHit(sim, b, act, {
         reach, damage: params.damage ?? stat(sim, b, 'damage') * (params.damageMul ?? 1),
         knockback: params.knockback ?? 5, lift: params.lift ?? 2, knockdownChance: params.knockdownChance ?? 0,
-        tipo: params.tipo, heavy: params.heavy, basic: !params.heavy && !params.damageMul, effect: params.effect,
+        tipo: params.tipo, heavy: params.heavy, basic: !params.heavy && !params.damageMul, effect: params.effect, interrupt: params.interrupt,
       });
       if (n && params.recoil && !act.recoiled) { act.recoiled = true; b.vx -= b.face.x * params.recoil; b.vz -= b.face.z * params.recoil; }
     }
@@ -68,7 +68,7 @@ export const sweep = {
       meleeHit(sim, b, act, {
         reach: stat(sim, b, 'reach') + 0.3, arc: 0.1, damage: params.damage ?? 6, knockback: 2, lift: 0,
         yMin: -0.3, yMax: 0.5, knockdownChance: params.knockdownChance ?? 0.5, onlyGrounded: true,
-        tipo: params.tipo ?? 'bajo', heavy: params.heavy, stun: params.stun,
+        tipo: params.tipo ?? 'golpe', heavy: params.heavy, stun: params.stun, interrupt: params.interrupt ?? true,
       });
     }
     return act.t >= 0.45;

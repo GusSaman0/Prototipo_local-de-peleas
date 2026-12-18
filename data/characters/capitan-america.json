@@ -4,9 +4,27 @@
   "color": "#3a86ff",
   "radius": 0.48,
   "height": 1.85,
-  "stats": { "vida": 150, "fuerza": 7, "velocidad": 7, "resistencia": 9, "movilidad": 7, "alcance": 6 },
-  "pasiva": { "id": "inquebrantable", "name": "Inquebrantable", "desc": "Ignora un derribo cada 12 s. Un rombo sobre su cabeza indica que está lista.", "params": { "cooldown": 12 } },
-  "interact": ["grab", "plate", "lift"],
+  "stats": {
+    "vida": 150,
+    "fuerza": 7,
+    "velocidad": 7,
+    "resistencia": 9,
+    "movilidad": 7,
+    "alcance": 6
+  },
+  "pasiva": {
+    "id": "inquebrantable",
+    "name": "Inquebrantable",
+    "desc": "Ignora un derribo cada 12 s. Un rombo sobre su cabeza indica que está lista.",
+    "params": {
+      "cooldown": 12
+    }
+  },
+  "interact": [
+    "grab",
+    "plate",
+    "lift"
+  ],
   "interactDesc": [
     "Cargar objetos medianos y lanzarlos (B)",
     "Dejar el escudo en una placa de presión (abre la compuerta 8 s)",
@@ -15,16 +33,102 @@
     "El escudo lanzado (A+B) daña objetos destructibles"
   ],
   "moves": {
-    "B": { "ability": "punch", "name": "Golpe de escudo", "desc": "Golpe rápido con el escudo.", "tipo": "medio" },
-    "B+B+B": { "ability": "punch", "name": "Combo de soldado", "desc": "Remate con impacto del escudo.", "tipo": "alto", "fuerte": true,
-      "params": { "damageMul": 1.8, "knockback": 11, "lift": 4, "reachMul": 1.15, "extraRecovery": 0.1, "cooldown": 0.6 } },
-    "mantener B": { "ability": "charge", "name": "Golpe contundente", "desc": "Carga y golpea fuerte.", "tipo": "alto", "fuerte": true,
-      "params": { "mode": "melee", "minDamage": 11, "maxDamage": 24, "knockback": 13, "knockdownChance": 0.4, "cooldown": 0.8 } },
-    "A+B": { "ability": "projectile", "name": "Rebote del escudo", "desc": "Rebota entre hasta 3 enemigos y vuelve.", "tipo": "proyectil",
-      "params": { "speed": 20, "range": 9, "damage": 9, "knockback": 4, "shape": "shield", "color": "#e63946", "bounces": 2, "bounceRange": 8, "requiresShield": true, "heavy": true, "cooldown": 2 } },
-    "B+Y": { "ability": "sweep", "name": "Golpe bajo", "desc": "Golpe bajo con el escudo.", "tipo": "bajo", "params": { "damage": 8, "knockdownChance": 0.4, "cooldown": 1.2 } },
-    "A+Y": { "ability": "guard", "name": "Guardia", "desc": "Mantén Y: bloquea de frente (−70 % daño).", "tipo": "medio", "params": { "reduction": 0.7, "moveFactor": 0.25, "cooldown": 0.5 } },
-    "X+X+X+B+B": { "ability": "zone", "name": "Onda de impacto", "desc": "Onda que aleja a todos.", "tipo": "area", "final": true, "fuerte": true,
-      "params": { "radius": 5, "damage": 8, "knockback": 15, "lift": 6, "knockdownChance": 0.5, "shape": "shock", "color": "#3a86ff", "linger": 0.5, "cooldown": 12 } }
+    "B": {
+      "ability": "punch",
+      "name": "Golpe de escudo",
+      "desc": "Golpe rápido con el escudo.",
+      "tipo": "golpe"
+    },
+    "B+B+B": {
+      "ability": "punch",
+      "name": "Combo de soldado",
+      "desc": "Remate con impacto del escudo.",
+      "tipo": "golpe",
+      "fuerte": true,
+      "params": {
+        "damageMul": 1.8,
+        "knockback": 11,
+        "lift": 4,
+        "reachMul": 1.15,
+        "extraRecovery": 0.1,
+        "cooldown": 0.6
+      }
+    },
+    "mantener B": {
+      "ability": "charge",
+      "name": "Golpe contundente",
+      "desc": "Carga y golpea fuerte.",
+      "tipo": "golpe",
+      "fuerte": true,
+      "params": {
+        "mode": "melee",
+        "minDamage": 11,
+        "maxDamage": 24,
+        "knockback": 13,
+        "knockdownChance": 0.4,
+        "cooldown": 0.8
+      }
+    },
+    "A+B": {
+      "ability": "projectile",
+      "name": "Rebote del escudo",
+      "desc": "Rebota entre hasta 3 enemigos y vuelve.",
+      "tipo": "proyectil",
+      "params": {
+        "speed": 20,
+        "range": 9,
+        "damage": 9,
+        "knockback": 4,
+        "shape": "shield",
+        "color": "#e63946",
+        "bounces": 2,
+        "bounceRange": 8,
+        "requiresShield": true,
+        "heavy": true,
+        "cooldown": 2
+      }
+    },
+    "B+Y": {
+      "ability": "sweep",
+      "name": "Golpe bajo",
+      "desc": "Golpe bajo con el escudo.",
+      "tipo": "golpe",
+      "params": {
+        "damage": 8,
+        "knockdownChance": 0.4,
+        "cooldown": 1.2
+      },
+      "interrumpe": true
+    },
+    "A+Y": {
+      "ability": "guard",
+      "name": "Guardia",
+      "desc": "Mantén Y: bloquea de frente (−70 % daño).",
+      "tipo": "golpe",
+      "params": {
+        "reduction": 0.7,
+        "moveFactor": 0.25,
+        "cooldown": 0.5
+      }
+    },
+    "X+X+X+B+B": {
+      "ability": "zone",
+      "name": "Onda de impacto",
+      "desc": "Onda que aleja a todos.",
+      "tipo": "area",
+      "final": true,
+      "fuerte": true,
+      "params": {
+        "radius": 5,
+        "damage": 8,
+        "knockback": 15,
+        "lift": 6,
+        "knockdownChance": 0.5,
+        "shape": "shock",
+        "color": "#3a86ff",
+        "linger": 0.5,
+        "cooldown": 12
+      }
+    }
   }
 }

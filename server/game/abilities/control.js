@@ -30,7 +30,7 @@ export const grab = {
       const due = Math.floor((act.t / act.dur) * ticks);
       while (act.ticks < Math.min(ticks, due + 1) && act.t > 0.1) {
         act.ticks++;
-        applyHit(sim, b, t, { damage: (params.damage ?? 16) / ticks, knockback: 0, stun: 0.3, tipo: params.tipo ?? 'medio' });
+        applyHit(sim, b, t, { damage: (params.damage ?? 16) / ticks, knockback: 0, stun: 0.3, tipo: params.tipo ?? 'golpe' });
       }
     }
     return act.t >= act.dur;

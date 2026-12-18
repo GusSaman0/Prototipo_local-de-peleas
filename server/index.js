@@ -39,7 +39,7 @@ const server = http.createServer(app);
 attachNetwork(server, room);
 
 server.listen(config.port, '0.0.0.0', () => {
-  console.log('\n  Juego de peleas – prototipo Fase 3');
+  console.log('\n  Juego de peleas – prototipo Fase 4');
   console.log(`  Pantalla principal:  http://localhost:${config.port}/`);
   console.log(`  Unirse (teléfono):   ${room.joinUrl}`);
   console.log(`  Sala: ${room.code}   Mín. jugadores: ${config.minPlayers}\n`);

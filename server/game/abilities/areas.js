@@ -33,7 +33,7 @@ export const zone = {
     const a = {
       shape: params.shape || 'ring', color: params.color || '#ffffff', x: cx, y: b.groundY, z: cz, radius: r,
       pattern: params.pattern || 'circle', width: params.width, angle: Math.atan2(b.face.z, b.face.x),
-      linger: params.linger ?? 0.6, owner: b.id,
+      linger: params.linger ?? 0.6, owner: b.id, effect: params.areaEffect,
     };
     const hitOnce = (t) => {
       const dx = t.x - cx, dz = t.z - cz, d = Math.hypot(dx, dz) || 1;
@@ -43,8 +43,9 @@ export const zone = {
         tipo: params.tipo ?? 'area', heavy: params.heavy ?? true, from: { x: cx, z: cz },
       });
     };
+    const hits = damage > 0 || (params.knockback ?? 0) > 0 || params.effect || params.stun;
     for (const t of sim.bodies.values()) {
-      if (t === b || !isTargetable(t)) continue;
+      if (!hits || t === b || !isTargetable(t)) continue;
       if (inPattern(a, t.x, t.z, t.ch.radius)) hitOnce(t);
     }
     if (damage > 0) {
@@ -76,6 +77,15 @@ export const zone = {
 
 export const mine = {
   start(sim, b, params) {
+    // Trampa en el suelo (telaraña de Spiderman): dura params.duration, se activa al pisarla.
+    if (params.trap) {
+      sim.spawnArea({
+        shape: 'webtrap', color: params.color || '#f1faee', x: b.x - b.face.x * 0.2, y: b.groundY, z: b.z - b.face.z * 0.2,
+        radius: params.radius ?? 1.3, linger: params.duration ?? 4, trap: { root: params.root ?? 1 }, damage: params.damage ?? 0, owner: b.id,
+      });
+      b.action = { type: 'cast', t: 0, moveFactor: 0.3, dur: 0.2 };
+      return true;
+    }
     // Marca a distancia (disparo desde arriba de Red Skull)
     if (params.place === 'target') {
       const range = params.range ?? 7;

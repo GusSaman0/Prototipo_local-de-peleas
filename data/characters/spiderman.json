@@ -28,7 +28,7 @@
       "ability": "punch",
       "name": "Golpe",
       "desc": "Golpe rápido.",
-      "tipo": "medio"
+      "tipo": "golpe"
     },
     "A+B": {
       "ability": "projectile",
@@ -57,19 +57,21 @@
         "useStick": true,
         "cooldown": 0.9
       },
-      "tipo": "medio"
+      "tipo": "golpe"
     },
     "A+Y": {
-      "ability": "backstep",
-      "name": "Evasión",
-      "desc": "Salta hacia atrás y esquiva.",
+      "ability": "mine",
+      "name": "Trampa de telaraña",
+      "desc": "Red en el suelo (4 s): inmoviliza 1 s al primero que la pisa.",
+      "tipo": "area",
       "params": {
-        "distance": 4.5,
-        "duration": 0.24,
-        "invuln": 0.3,
-        "cooldown": 1
-      },
-      "tipo": "medio"
+        "trap": true,
+        "radius": 1.3,
+        "duration": 4,
+        "root": 1,
+        "color": "#f1faee",
+        "cooldown": 3
+      }
     },
     "B+X": {
       "ability": "diveStrike",
@@ -95,7 +97,8 @@
         "knockdownChance": 0.65,
         "cooldown": 1.2
       },
-      "tipo": "bajo"
+      "tipo": "golpe",
+      "interrumpe": true
     },
     "B+B+Y+A+B": {
       "ability": "zone",

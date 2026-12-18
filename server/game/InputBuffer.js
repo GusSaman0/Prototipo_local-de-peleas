@@ -1,5 +1,6 @@
 // Buffer de entradas por jugador. Modelo "inmediato + remate":
-// - Cada botón hace su acción simple al instante (A salta, B golpe, X interactuar, Y agacharse mientras se mantiene).
+// - Cada botón hace su acción simple al instante (A salta, B golpe, X interactuar, Y esquiva).
+// - Y no esquiva si continúa un combo ya empezado que todavía no termina (p. ej. la Y de B›B›Y›A›B).
 // - Las pulsaciones se guardan en orden. Si las últimas forman una secuencia del personaje ("A+B" = A y luego B,
 //   con <= seqGap s entre cada una), sale esa habilidad EN LUGAR de la acción simple del último botón.
 // - Se busca primero la secuencia más larga. Si la que salió puede seguir creciendo hacia un combo más largo,
@@ -48,7 +49,6 @@ export class InputBuffer {
     if (this.seq.length && now - this.seq[this.seq.length - 1].t > this.cfg.seqGap) this.seq = [];
     return {
       cmds,
-      crouch: !!held.Y && !this.consumed.has('Y'),
       charging: this.holding && now - this.holding.t >= this.cfg.holdThreshold
         ? Math.min(1, (now - this.holding.t - this.cfg.holdThreshold) / (this.cfg.holdMax - this.cfg.holdThreshold)) : 0,
     };
@@ -83,7 +83,11 @@ export class InputBuffer {
           cmds.push({ type: 'move', key: 'B' });
         }
         break;
-      default: break; // Y: agacharse se resuelve por "mantener"
+      case 'Y':
+        // Si Y sigue un combo empezado (2+ botones que son inicio de una secuencia), no esquiva.
+        if (!this.continuesCombo()) cmds.push({ type: 'dodge' });
+        break;
+      default: break;
     }
   }
 
@@ -113,6 +117,16 @@ export class InputBuffer {
   canGrow() {
     for (const { btns } of this.sequences) {
       for (let n = 1; n < btns.length && n <= this.seq.length; n++) {
+        if (this.seq.slice(-n).every((e, i) => e.btn === btns[i])) return true;
+      }
+    }
+    return false;
+  }
+
+  // ¿Los últimos n >= 2 botones del buffer son el inicio de alguna secuencia más larga?
+  continuesCombo() {
+    for (const { btns } of this.sequences) {
+      for (let n = 2; n < btns.length && n <= this.seq.length; n++) {
         if (this.seq.slice(-n).every((e, i) => e.btn === btns[i])) return true;
       }
     }

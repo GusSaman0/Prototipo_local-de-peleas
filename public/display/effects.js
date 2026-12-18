@@ -105,6 +105,23 @@ export class Effects {
         g.add(parts.floor, parts.edge);
         break;
       }
+      case 'webtrap': {  // red en el suelo: radios + anillos
+        const mat = basic(a.c, { opacity: 0.85 });
+        parts.web = new THREE.Group();
+        for (let i = 0; i < 8; i++) {
+          const s = new THREE.Mesh(new THREE.BoxGeometry(a.r * 2, 0.02, 0.05), mat);
+          s.rotation.y = (i / 8) * Math.PI;
+          parts.web.add(s);
+        }
+        for (const k of [0.35, 0.7, 1]) {
+          const ring = new THREE.Mesh(new THREE.RingGeometry(a.r * k - 0.04, a.r * k, 8), basic(a.c, { opacity: 0.85, side: THREE.DoubleSide }));
+          ring.rotation.x = -Math.PI / 2;
+          parts.web.add(ring);
+        }
+        parts.web.position.y = 0.04;
+        g.add(parts.web);
+        break;
+      }
       case 'mark': {     // marca a distancia (bomba sobre un objetivo): aro que se cierra
         parts.ring = new THREE.Mesh(new THREE.RingGeometry(a.r - 0.12, a.r, 32), basic(a.c, { opacity: 0.7, side: THREE.DoubleSide }));
         parts.ring.rotation.x = -Math.PI / 2; parts.ring.position.y = 0.05;
@@ -166,6 +183,9 @@ export class Effects {
           }
           b.visible = Math.random() < 0.6;
         }
+        break;
+      case 'webtrap':
+        for (const c of P.web.children) c.material.opacity = f > 0.8 ? 0.85 * (1 - (f - 0.8) / 0.2) : 0.85;
         break;
       case 'mark':
         P.ring.scale.setScalar(1.6 - f * 0.6);

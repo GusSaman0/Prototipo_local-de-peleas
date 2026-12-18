@@ -5,9 +5,27 @@
   "radius": 0.42,
   "height": 1.9,
   "lineColor": "#4361ee",
-  "stats": { "vida": 140, "fuerza": 6, "velocidad": 6, "resistencia": 8, "movilidad": 8, "alcance": 9 },
-  "pasiva": { "id": "cuerpoElastico", "name": "Cuerpo elástico", "desc": "Recibe 40 % menos empuje y no se aturde con golpes simples.", "params": { "knockbackReduction": 0.4 } },
-  "interact": ["pickup", "grab", "stretch"],
+  "stats": {
+    "vida": 140,
+    "fuerza": 6,
+    "velocidad": 6,
+    "resistencia": 8,
+    "movilidad": 8,
+    "alcance": 9
+  },
+  "pasiva": {
+    "id": "cuerpoElastico",
+    "name": "Cuerpo elástico",
+    "desc": "Recibe 40 % menos empuje y no se aturde con golpes simples.",
+    "params": {
+      "knockbackReduction": 0.4
+    }
+  },
+  "interact": [
+    "pickup",
+    "grab",
+    "stretch"
+  ],
   "interactDesc": [
     "Brazo largo: atrae objetos hasta a 6 m (X a distancia)",
     "Se estira hacia un poste o pilar y se jala",
@@ -15,14 +33,102 @@
     "Recoger objetos pequeños y medianos"
   ],
   "moves": {
-    "B": { "ability": "punch", "name": "Golpe elástico", "desc": "Alcance medio.", "tipo": "medio", "params": { "reachMul": 1.5 } },
-    "mantener B": { "ability": "charge", "name": "Brazo concentrado", "desc": "Retroceso fuerte.", "tipo": "alto", "fuerte": true,
-      "params": { "mode": "melee", "minDamage": 9, "maxDamage": 20, "knockback": 16, "reachMul": 1.8, "recoil": 4, "cooldown": 0.8 } },
-    "A+B": { "ability": "grab", "name": "Atrapar", "desc": "Atrapa y comprime 1.5 s.", "tipo": "medio", "params": { "reach": 3.5, "duration": 1.5, "damage": 16, "ticks": 4, "cooldown": 3 } },
-    "A+X": { "ability": "dash", "name": "Impulso elástico", "desc": "Se lanza hacia donde apuntas.", "tipo": "medio", "params": { "distance": 8, "duration": 0.28, "useStick": true, "cooldown": 1 } },
-    "A+Y": { "ability": "evade", "name": "Aplanarse", "desc": "Esquiva ataques físicos 0.6 s.", "tipo": "medio", "params": { "duration": 0.6, "moveFactor": 0.6, "cooldown": 1.5 } },
-    "X+Y": { "ability": "punch", "name": "Empujón", "desc": "Empuja lejos sin daño.", "tipo": "medio", "params": { "damage": 0, "knockback": 15, "lift": 3, "reachMul": 1.7, "cooldown": 1.2 } },
-    "A+X+Y+B+X": { "ability": "zone", "name": "Cruz elástica", "desc": "Golpe fuerte en cruz alrededor.", "tipo": "area", "final": true, "fuerte": true,
-      "params": { "pattern": "cross", "radius": 5, "width": 1.4, "damage": 20, "knockback": 10, "lift": 4, "shape": "cross", "color": "#4361ee", "linger": 0.5, "cooldown": 12 } }
+    "B": {
+      "ability": "punch",
+      "name": "Golpe elástico",
+      "desc": "Alcance medio.",
+      "tipo": "golpe",
+      "params": {
+        "reachMul": 1.5
+      }
+    },
+    "mantener B": {
+      "ability": "charge",
+      "name": "Brazo concentrado",
+      "desc": "Retroceso fuerte.",
+      "tipo": "golpe",
+      "fuerte": true,
+      "params": {
+        "mode": "melee",
+        "minDamage": 9,
+        "maxDamage": 20,
+        "knockback": 16,
+        "reachMul": 1.8,
+        "recoil": 4,
+        "cooldown": 0.8
+      }
+    },
+    "A+B": {
+      "ability": "grab",
+      "name": "Atrapar",
+      "desc": "Atrapa y comprime 1.5 s.",
+      "tipo": "golpe",
+      "params": {
+        "reach": 3.5,
+        "duration": 1.5,
+        "damage": 16,
+        "ticks": 4,
+        "cooldown": 3
+      }
+    },
+    "A+X": {
+      "ability": "dash",
+      "name": "Impulso elástico",
+      "desc": "Se lanza hacia donde apuntas.",
+      "tipo": "golpe",
+      "params": {
+        "distance": 8,
+        "duration": 0.28,
+        "useStick": true,
+        "cooldown": 1
+      }
+    },
+    "A+Y": {
+      "ability": "guard",
+      "name": "Escudo elástico",
+      "desc": "1.5 s al frente: devuelve proyectiles y rechaza golpes.",
+      "tipo": "golpe",
+      "params": {
+        "duration": 1.5,
+        "reflect": true,
+        "reduction": 1,
+        "repel": 9,
+        "moveFactor": 0.2,
+        "cooldown": 3
+      }
+    },
+    "X+Y": {
+      "ability": "punch",
+      "name": "Empujón",
+      "desc": "Empuja lejos sin daño.",
+      "tipo": "golpe",
+      "params": {
+        "damage": 0,
+        "knockback": 15,
+        "lift": 3,
+        "reachMul": 1.7,
+        "cooldown": 1.2
+      }
+    },
+    "A+X+Y+B+X": {
+      "ability": "zone",
+      "name": "Cruz elástica",
+      "desc": "Golpe fuerte en cruz alrededor.",
+      "tipo": "area",
+      "final": true,
+      "fuerte": true,
+      "params": {
+        "pattern": "cross",
+        "radius": 5,
+        "width": 1.4,
+        "damage": 20,
+        "knockback": 10,
+        "lift": 4,
+        "shape": "cross",
+        "color": "#4361ee",
+        "linger": 0.5,
+        "cooldown": 12
+      }
+    }
   }
 }

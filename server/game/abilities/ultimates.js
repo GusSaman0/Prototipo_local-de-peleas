@@ -53,7 +53,7 @@ export const dance = {
       const k = Math.min(1, act.stepT / step);
       b.vx = (dx / step) * (1 - k) * 1.2; b.vz = (dz / step) * (1 - k) * 1.2; b.vy = 2;
       if (act.stepT >= step) {
-        if (isTargetable(t)) applyHit(sim, b, t, { damage: params.damage ?? 10, dir: b.face, knockback: 3, lift: 2, tipo: 'medio', stun: 0.4 });
+        if (isTargetable(t)) applyHit(sim, b, t, { damage: params.damage ?? 10, dir: b.face, knockback: 3, lift: 2, tipo: 'golpe', stun: 0.4 });
         act.idx++;
         act.stepT = 0;
       }

@@ -16,13 +16,22 @@ export const config = {
     maxBuffer: 8,        // pulsaciones recordadas
   },
 
-  // Tipos de ataque: si agacharse (mantener Y) lo esquiva.
+  // Tipos de ataque. Todos se esquivan con la voltereta (Y) o moviéndose. "golpe" es físico (contraataque y
+  // escudo elástico lo devuelven); la guardia frena "proyectil" en el aire. Un movimiento con "interrumpe": true
+  // cancela cargas y guardias.
   attackTypes: {
-    alto: { crouchDodge: true },
-    medio: { crouchDodge: false },
-    bajo: { crouchDodge: false, interrupts: true },   // interrumpe a quien esté agachado o cargando
-    proyectil: { crouchDodge: true },
-    area: { crouchDodge: false },
+    golpe: { physical: true },
+    proyectil: {},
+    area: {},
+  },
+
+  // Esquiva universal (botón Y): voltereta corta hacia donde apunta la rueda (hacia atrás si no se toca).
+  dodge: {
+    iframes: 0.3,                                     // s de invulnerabilidad desde que empieza
+    duration: 0.3,                                    // s que dura la voltereta
+    distance: (movilidad) => 3 * (0.7 + 0.06 * movilidad),   // m (Movilidad 5 = 3 m, 10 = 3.9 m)
+    cooldown: (movilidad) => 1.5 * (1.3 - 0.06 * movilidad), // s (Movilidad 5 = 1.5 s, 10 = 1.05 s)
+    groundOnly: true,
   },
 
   physics: {

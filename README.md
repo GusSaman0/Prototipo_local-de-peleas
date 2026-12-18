@@ -1,4 +1,4 @@
-# Prototipo local de peleas (Fase 3)
+# Prototipo local de peleas (Fase 4, en curso)
 
 Juego de peleas 3D (cámara a 45°) para 2 a 12 jugadores en la misma pantalla. La PC o laptop es el servidor y muestra el juego. Cada teléfono escanea un QR y se vuelve un control, sin instalar nada.
 
@@ -33,38 +33,38 @@ Variables opcionales:
 4. En la PC: clic en *Arena libre* (o Enter).
 5. La cámara (45°) sigue a todos y se aleja/acerca para que todos quepan en pantalla.
 
-### Controles (Fase 3)
+### Controles
 | Entrada | Qué hace |
 |---|---|
 | Joystick | Mover en 2 ejes (arriba = alejarse de la cámara). |
 | **A** | Saltar (instantáneo). |
 | **B** | Golpe. Si cargas algo, lo lanza. |
 | **X** | Interactuar según lo que tengas cerca o enfrente (ver cada personaje). |
-| **Y** (mantener) | Agacharse: esquiva ataques **altos** y **proyectiles**. |
+| **Y** | **Esquivar**: voltereta corta hacia donde apunta la rueda (hacia atrás si no la tocas). Invulnerable 0.3 s; distancia y enfriamiento según Movilidad (3 m / 1.5 s con Movilidad 5). |
 | **Secuencia** `A›B`, `B›B›Y›A›B`… | Botones uno tras otro, máximo **0.4 s** entre cada uno. |
 | **Mantener B** (solo Capitán, Red Skull y Mr. Fantástico) | Carga 0.25–1 s y suelta. Toque corto = golpe normal. |
 
-**Cómo se resuelve una secuencia ("inmediato + remate"):** cada botón hace su acción en cuanto lo tocas (A salta, B golpea, X interactúa). Si el siguiente botón completa una secuencia, ese último botón dispara la habilidad en lugar de su acción simple. Gana siempre la secuencia más larga. Ejemplo: `B›Y` hace golpe y luego barrida; `A›B` salta y en el aire lanza la habilidad. Las ventanas están en `server/config.js` (`input.seqGap`, `input.holdThreshold`).
+**Cómo se resuelve una secuencia ("inmediato + remate"):** cada botón hace su acción en cuanto lo tocas (A salta, B golpea, X interactúa). Si el siguiente botón completa una secuencia, ese último botón dispara la habilidad en lugar de su acción simple. Gana siempre la secuencia más larga. Ejemplo: `B›Y` hace golpe y luego barrida; `A›B` salta y en el aire lanza la habilidad. **Y** esquiva al instante salvo que complete un combo (`B›Y`) o continúe uno ya empezado de 2+ botones (la Y de `B›B›Y›A›B`). Lo que aprietes durante la voltereta sale al terminarla (`Y›B` de Black Panther = voltereta y contraataque). Las ventanas están en `server/config.js` (`input.seqGap`, `input.holdThreshold`).
 
-**Tipos de ataque** (`config.attackTypes`): **alto** y **proyectil** se esquivan agachado · **medio** y **área** no · **bajo** no se esquiva y además interrumpe cargas.
+**Tipos de ataque** (`config.attackTypes`): **golpe**, **proyectil** y **área**. Todos se esquivan con la voltereta o moviéndote. El contraataque y el escudo elástico solo responden a golpes; la guardia frena proyectiles. Un movimiento con `"interrumpe": true` cancela cargas y guardias (barridas y golpes bajos).
 
 ### Checklist por personaje
 `›` = en secuencia. En el teléfono, abajo del control, aparece el resumen del personaje.
 
 **Spiderman** · pasiva *Sentido arácnido*: rayitas amarillas sobre su cabeza y vibración del teléfono antes de que lo ataquen (60 %).
-B golpe · A›B telaraña (ralentiza) · A›X impulso · A›Y evasión · B›X golpe en picada · B›Y barrida (bajo) · **B›B›Y›A›B** red total (jaula) · X a un **poste**: se columpia y sale disparado hacia donde apuntes · X a un pilar: sube · X a una caja lejana: la atrae.
+B golpe · A›B telaraña (ralentiza) · A›X impulso · A›Y trampa de telaraña (inmoviliza 1 s al primero que la pisa) · B›X golpe en picada · B›Y barrida (interrumpe) · **B›B›Y›A›B** red total (jaula) · X a un **poste**: se columpia y sale disparado hacia donde apuntes · X a un pilar: sube · X a una caja lejana: la atrae.
 
 **Duende Verde** · pasiva *Suero inestable*: con menos de 35 % de vida, +20 % velocidad y daño (rombo sobre la cabeza).
-A›B bomba en arco · A›X planeador · A›Y humo · B›X embestida · B›Y bomba de suelo · **A›A›X›B›B** lluvia de bombas · X en la terminal abre/cierra la compuerta.
+A›B bomba en arco · A›X planeador · A›Y bomba de humo (en su lugar) · B›X embestida · B›Y bomba de suelo · **A›A›X›B›B** lluvia de bombas · X en la terminal abre/cierra la compuerta.
 
 **Capitán América** · pasiva *Inquebrantable*: ignora un derribo cada 12 s.
-B›B›B combo · **mantener B** golpe contundente (alto) · A›B el escudo rebota entre hasta 3 enemigos y vuelve (sin escudo no puede usarlo) · B›Y golpe bajo · **A›Y y mantén Y** guardia: frena golpes de frente y proyectiles, protege a quien esté detrás · **X›X›X›B›B** onda de impacto · X sobre la **placa verde**: deja el escudo y se abre la compuerta este 8 s · X junto a un jugador derribado: lo levanta.
+B›B›B combo · **mantener B** golpe contundente · A›B el escudo rebota entre hasta 3 enemigos y vuelve (sin escudo no puede usarlo) · B›Y golpe bajo · **A›Y y mantén Y** guardia: frena golpes de frente y proyectiles, protege a quien esté detrás · **X›X›X›B›B** onda de impacto · X sobre la **placa verde**: deja el escudo y se abre la compuerta este 8 s · X junto a un jugador derribado: lo levanta.
 
 **Red Skull** · pasiva *Recuperación HYDRA*: tras 4 s sin daño regenera 2/s hasta 60 %.
 A›B pistola · B›X disparo descendente (marca a distancia) · A›Y dispositivo (aura de reducción de daño) · B›Y patada baja · **mantener B** disparo potente que atraviesa · **X›B›X›B›X** tormenta eléctrica (daña y aturde) · X en un barril/caja: lo sobrecarga y explota en 2 s.
 
 **Mr. Fantástico** · pasiva *Cuerpo elástico*: 40 % menos empuje, no se aturde con golpes simples.
-**mantener B** brazo concentrado · A›B atrapar (brazo azul) · A›X impulso · A›Y aplanarse (esquiva golpes físicos) · X›Y empujón · **A›X›Y›B›X** cruz elástica · X a distancia (6 m): atrae objetos, se jala a postes/pilares, levanta a un derribado.
+**mantener B** brazo concentrado · A›B atrapar (brazo azul) · A›X impulso · A›Y escudo elástico 1.5 s (devuelve proyectiles, rechaza golpes) · X›Y empujón · **A›X›Y›B›X** cruz elástica · X a distancia (6 m): atrae objetos, se jala a postes/pilares, levanta a un derribado.
 
 **Black Panther** · pasiva *Acecho*: tras 3 s sin atacar ni recibir daño, su siguiente golpe hace +50 % (rombo morado).
 B›B›B garras · A›B descarga · A›X golpe al piso · X›Y explosión cinética (más grande cuanto más daño recibió, anillo morado) · Y›B contraataque (si le pegan en la ventana, devuelve el golpe) · **X›X›B›B›Y** danza del rey · X a un poste o edificio (5 m): salta y se impulsa · X junto a caja/pilar: trepa.
@@ -92,7 +92,8 @@ server/
   Player.js                Entradas crudas del teléfono.
   characters.js, objects.js, maps.js   Cargan y validan los JSON.
   game/Simulation.js       Orquesta el tick: entradas -> habilidades -> física -> objetos -> proyectiles -> zonas.
-  game/InputBuffer.js      Secuencias con ventana de tiempo, mantener B, agacharse.
+  game/InputBuffer.js      Secuencias con ventana de tiempo, mantener B, esquiva en Y.
+  game/dodge.js            Voltereta universal (Y).
   game/physics.js          Movimiento XZ + salto, colisiones con cajas y entre jugadores.
   game/combat.js           Tubería de daño: esquiva por tipo, contra, pasivas, guardia, resistencia, derribo, KO.
   game/abilities/          Habilidades genéricas: melee, movement, projectiles, areas, charge, defense,
@@ -110,7 +111,7 @@ public/
 ```
 
 ### Agregar un personaje
-Copia un JSON de `data/characters/`, cambia `id`, `name`, `color`, `stats` y en `moves` asigna a cada entrada (`"B"`, `"A+B"`, `"B+B+Y+A+B"`, `"mantener B"`) una habilidad del registro (`punch`, `sweep`, `diveStrike`, `dash`, `backstep`, `glider`, `projectile`, `zone`, `mine`, `charge`, `guard`, `buff`, `evade`, `counter`, `grab`, `bombRun`, `dance`) con `tipo` (alto/medio/bajo/proyectil/area), `final`/`fuerte` opcionales y sus `params`. La `pasiva` elige una de `server/game/passives/`. Reinicia el servidor: si algo no existe o un combo final contiene a otro, avisa al arrancar.
+Copia un JSON de `data/characters/`, cambia `id`, `name`, `color`, `stats` y en `moves` asigna a cada entrada (`"B"`, `"A+B"`, `"B+B+Y+A+B"`, `"mantener B"`) una habilidad del registro (`punch`, `sweep`, `diveStrike`, `dash`, `backstep`, `glider`, `projectile`, `zone`, `mine`, `charge`, `guard`, `buff`, `evade`, `counter`, `grab`, `bombRun`, `dance`) con `tipo` (golpe/proyectil/area), `interrumpe`, `final`/`fuerte` opcionales y sus `params`. La `pasiva` elige una de `server/game/passives/`. Reinicia el servidor: si algo no existe o un combo final contiene a otro, avisa al arrancar.
 
 ## Cómo funciona la red
 - **El servidor manda.** El teléfono solo envía `{mx, my, a, b, x, y}` cuando cambia y un latido cada 50 ms. El servidor simula a **60 Hz** (movimiento, colisiones, daño, estados, objetos) y envía el estado a la pantalla a **30 Hz**.

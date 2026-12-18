@@ -7,36 +7,31 @@ export function stat(sim, b, name) {
 }
 
 export function isTargetable(b) {
-  return !b.ko && !b.hidden && !(b.status.invuln > 0);
+  return !b.ko && !b.hidden && !(b.status.invuln > 0) && !(b.status.dodge > 0);
 }
 
-const PHYSICAL = new Set(['alto', 'medio', 'bajo']);
-
-// ¿Agacharse esquiva este tipo de ataque?
-export function crouchDodges(sim, t, tipo) {
-  return t.crouch && !!sim.cfg.attackTypes[tipo]?.crouchDodge;
-}
+const isPhysical = (sim, tipo) => !!sim.cfg.attackTypes[tipo]?.physical;
 
 // hit: { damage, dir:{x,z}, knockback, lift, effect:{slow,root}, knockdownChance, stun, interrupt,
-//        tipo: alto|medio|bajo|proyectil|area, heavy, from:{x,z}, basic }
+//        tipo: golpe|proyectil|area, heavy, from:{x,z}, basic }
 export function applyHit(sim, att, t, hitIn) {
   if (!isTargetable(t)) return false;
   const cb = sim.cfg.combat;
-  let hit = { tipo: 'medio', ...hitIn };
+  let hit = { tipo: 'golpe', ...hitIn };
   const tipo = hit.tipo;
 
-  // 1) Esquivas
-  if (crouchDodges(sim, t, tipo) || (t.status.evade > 0 && PHYSICAL.has(tipo))) {
+  // 1) Esquivas (la voltereta ya hace al jugador no-objetivo en isTargetable)
+  if (t.status.evade > 0 && isPhysical(sim, tipo)) {
     sim.emit({ kind: 'dodge', target: t.id, by: att?.id ?? null });
     return false;
   }
-  if (t.status.counter > 0 && att && att !== t && (tipo === 'alto' || tipo === 'medio') && !hit.isCounter) {
+  if (t.status.counter > 0 && att && att !== t && isPhysical(sim, tipo) && !hit.isCounter) {
     t.status.counter = 0;
     t.status.invuln = Math.max(t.status.invuln, 0.2);
     const dx = att.x - t.x, dz = att.z - t.z, d = Math.hypot(dx, dz) || 1;
     t.face = { x: dx / d, z: dz / d };
     sim.emit({ kind: 'counter', target: t.id, by: att.id });
-    applyHit(sim, t, att, { damage: stat(sim, t, 'damage') * 2, dir: t.face, knockback: 8, lift: 3, tipo: 'medio', isCounter: true, interrupt: true });
+    applyHit(sim, t, att, { damage: stat(sim, t, 'damage') * 2, dir: t.face, knockback: 8, lift: 3, tipo: 'golpe', isCounter: true, interrupt: true });
     return false;
   }
 
@@ -52,6 +47,13 @@ export function applyHit(sim, att, t, hitIn) {
       if ((dx * t.face.x + dz * t.face.z) / d > 0.2) {
         hit = { ...hit, damage: hit.damage * (t.guardFactor ?? 0.3), knockback: (hit.knockback ?? cb.knockback) * 0.3, knockdownChance: 0, effect: null, lift: 0 };
         sim.emit({ kind: 'block', target: t.id, by: att?.id ?? null });
+        // Escudo elástico: rechaza al que golpea cuerpo a cuerpo.
+        if (t.guardRepel && att && att !== t && isPhysical(sim, tipo) && !hit.isCounter) {
+          const rx = att.x - t.x, rz = att.z - t.z, rd = Math.hypot(rx, rz) || 1;
+          att.vx = (rx / rd) * t.guardRepel; att.vz = (rz / rd) * t.guardRepel; att.vy = Math.max(att.vy, 3);
+          att.status.stun = Math.max(att.status.stun, 0.3);
+          if (att.action && !att.action.noCancel) cancelAction(sim, att);
+        }
       }
     }
   }
@@ -83,7 +85,7 @@ export function applyHit(sim, att, t, hitIn) {
   const kdChance = (hit.knockdownChance || 0) * (1 - resist);
   if (kdChance > 0 && Math.random() < kdChance) knockDown(sim, t);
 
-  const interrupts = hit.interrupt || sim.cfg.attackTypes[tipo]?.interrupts;
+  const interrupts = hit.interrupt;
   if (interrupts) { t.input.cancelHold(); if (t.guarding) t.guarding = false; }
   if (t.action && (t.status.root > 0 || t.status.down > 0 || interrupts) && !t.action.noCancel) cancelAction(sim, t);
   sim.emit({ kind: 'hit', target: t.id, by: att?.id ?? null, dmg });
@@ -101,6 +103,8 @@ export function knockDown(sim, t) {
 export function cancelAction(sim, b) {
   if (b.action?.type === 'glide' || b.action?.type === 'bombRun') sim.endGlide(b);
   b.guarding = false;
+  b.guardRepel = 0;
+  b.guardReflect = false;
   b.action = null;
 }
 
@@ -118,12 +122,12 @@ export function ko(sim, t, att) {
 }
 
 export function freshStatus() {
-  return { stun: 0, slow: 0, root: 0, down: 0, invuln: 0, smoke: 0, dr: 0, evade: 0, counter: 0, cue: 0 };
+  return { stun: 0, slow: 0, root: 0, down: 0, invuln: 0, smoke: 0, dr: 0, evade: 0, counter: 0, cue: 0, dodge: 0 };
 }
 
 export function tickStatus(sim, b, dt) {
   const s = b.status;
-  for (const k of ['stun', 'slow', 'root', 'down', 'invuln', 'dr', 'evade', 'counter', 'cue']) s[k] = Math.max(0, s[k] - dt);
+  for (const k of ['stun', 'slow', 'root', 'down', 'invuln', 'dr', 'evade', 'counter', 'cue', 'dodge']) s[k] = Math.max(0, s[k] - dt);
   s.smoke = 0; // las nubes lo vuelven a aplicar cada tick
   const w = sim.cfg.combat.damageLogWindow;
   while (b.damageLog.length && sim.time - b.damageLog[0].t > w) b.damageLog.shift();

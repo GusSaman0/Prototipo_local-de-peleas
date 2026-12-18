@@ -65,6 +65,8 @@ function handle(m) {
         ui.feed('¡Un edificio se vino abajo!');
       } else if (m.kind === 'plate') {
         ui.feed(`${who(m.by)} activó la placa: compuerta abierta`);
+      } else if (m.kind === 'trap') {
+        ui.feed(`${who(m.target)} cayó en la telaraña de ${who(m.by)}`);
       } else if (m.kind === 'overload') {
         ui.feed(`${who(m.by)} sobrecargó un objeto`);
       }

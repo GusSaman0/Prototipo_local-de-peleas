@@ -30,7 +30,7 @@
       "ability": "punch",
       "name": "Golpe",
       "desc": "Golpe rápido.",
-      "tipo": "medio"
+      "tipo": "golpe"
     },
     "A+B": {
       "ability": "projectile",
@@ -58,28 +58,25 @@
         "height": 2.6,
         "cooldown": 1
       },
-      "tipo": "medio"
+      "tipo": "golpe"
     },
     "A+Y": {
-      "ability": "backstep",
-      "name": "Humo",
-      "desc": "Nube de humo y se mueve atrás.",
+      "ability": "zone",
+      "name": "Bomba de humo",
+      "desc": "Nube de humo en su lugar: ralentiza y oculta.",
+      "tipo": "area",
       "params": {
-        "distance": 4,
-        "duration": 0.26,
-        "invuln": 0.2,
-        "area": {
-          "shape": "smoke",
-          "radius": 2.6,
-          "linger": 3,
-          "color": "#adb5bd",
-          "effect": {
-            "smokeSlow": 0.3
-          }
+        "radius": 2.6,
+        "damage": 0,
+        "linger": 3,
+        "shape": "smoke",
+        "color": "#adb5bd",
+        "areaEffect": {
+          "smokeSlow": 0.3
         },
+        "castTime": 0.15,
         "cooldown": 3
-      },
-      "tipo": "area"
+      }
     },
     "B+X": {
       "ability": "dash",
@@ -92,7 +89,7 @@
         "knockback": 9,
         "cooldown": 2
       },
-      "tipo": "alto",
+      "tipo": "golpe",
       "fuerte": true
     },
     "B+Y": {

@@ -5,12 +5,13 @@ import { ABILITIES } from './abilities/index.js';
 import { projectile as projectileAbility } from './abilities/projectiles.js';
 import { inPattern } from './abilities/areas.js';
 import { moveBody, separateBodies, groundAt, isSolid } from './physics.js';
-import { applyHit, explode, freshStatus, isTargetable, stat, tickStatus, cancelAction, crouchDodges, recentDamage } from './combat.js';
+import { applyHit, explode, freshStatus, isTargetable, stat, tickStatus, cancelAction, recentDamage } from './combat.js';
+import { tryDodge, dodgeAction } from './dodge.js';
 import { createObject, updateObjects, damageObject, updatePlates } from './objects.js';
 import { interact, zipAction, vaultAction } from './interact.js';
 import { runPassive, initPassive } from './passives/index.js';
 
-const SPECIAL_ACTIONS = { zip: zipAction, vault: vaultAction };
+const SPECIAL_ACTIONS = { zip: zipAction, vault: vaultAction, dodge: dodgeAction };
 
 export class Simulation {
   constructor({ characters, objectTypes, map, config, players, onEvent }) {
@@ -49,7 +50,7 @@ export class Simulation {
       id: player.id, player, ch,
       x: s.x, y: 0, z: s.z, vx: 0, vy: 0, vz: 0,
       face: { x: s.x > 0 ? -1 : 1, z: 0 },
-      onGround: true, groundY: 0, crouch: false, charging: 0,
+      onGround: true, groundY: 0, charging: 0, dodgeCd: 0,
       hp: ch.stats.vida, maxHp: ch.stats.vida,
       action: null, cd: {}, status: freshStatus(), damageLog: [],
       carry: null, gliding: false, guarding: false,
@@ -143,17 +144,21 @@ export class Simulation {
     const canAct = !disabled && s.stun <= 0;
 
     // Entradas -> comandos
-    const { cmds, crouch, charging } = b.input.update(now, p.drainEvents(), p.held);
+    b.dodgeCd = Math.max(0, b.dodgeCd - dt);
+    const { cmds, charging } = b.input.update(now, p.drainEvents(), p.held);
     b.charging = canAct ? charging : 0;
     if (canAct) for (const c of cmds) this.execute(b, c);
-    b.crouch = crouch && b.onGround && canAct && (!b.action || b.action.type === 'punch');
 
     // Acción en curso (habilidad)
     if (b.action) {
       const a = b.action;
       const impl = SPECIAL_ACTIONS[a.type] || ABILITIES[a.ability];
       if (disabled || !impl || impl.update(this, b, a, dt, a.params || {})) {
-        if (b.action === a) { b.action = null; if (a.type === 'guard') b.guarding = false; }
+        if (b.action === a && a.type === 'dodge' && b.queued) {
+          const q = b.queued; b.queued = null; b.action = null;
+          if (this.time - q.t < 0.4 && !disabled) this.execute(b, q.cmd);
+        }
+        if (b.action === a) { b.action = null; if (a.type === 'guard' || a.type === 'elastic') { b.guarding = false; b.guardReflect = false; b.guardRepel = 0; } }
       }
     }
 
@@ -165,7 +170,6 @@ export class Simulation {
       let speed = stat(this, b, 'speed') * runPassive(this, b, 'speedMul', 1);
       if (s.slow > 0) speed *= this.cfg.combat.slowFactor;
       if (s.smoke > 0) speed *= 1 - s.smoke;
-      if (b.crouch) speed = 0;
       if (b.charging > 0) speed *= 0.4;
       if (b.action?.moveFactor !== undefined) speed *= b.action.moveFactor;
       const carried = b.carry && this.objects.get(b.carry);
@@ -194,6 +198,7 @@ export class Simulation {
       b.onGround = false;
       return;
     }
+    if (cmd.type === 'dodge') { tryDodge(this, b); return; }
     if (cmd.type === 'interact') {
       if (!act || act.type === 'glide') interact(this, b);
       return;
@@ -202,6 +207,8 @@ export class Simulation {
     if (!move) return;
     if (cmd.key === 'B' && b.carry) { this.throwCarried(b); return; }
 
+    // Durante la voltereta, el siguiente movimiento se guarda y sale al terminar (Y›B de Black Panther).
+    if (act?.type === 'dodge') { b.queued = { cmd, t: this.time }; return; }
     // Una secuencia (o un golpe ya pasado su momento activo) puede cancelar la acción en curso.
     if (act) {
       const punchDone = act.type === 'punch' && act.t >= this.cfg.combat.punch.windup + this.cfg.combat.punch.active;
@@ -213,7 +220,7 @@ export class Simulation {
 
     const impl = ABILITIES[move.ability];
     const prev = b.action;
-    if (prev && prev.type !== 'glide') { b.action = null; b.guarding = false; }
+    if (prev && prev.type !== 'glide') { b.action = null; b.guarding = false; b.guardReflect = false; b.guardRepel = 0; }
     if (!impl.start(this, b, move.params, move, cmd)) { if (!b.action) b.action = prev && prev.type === 'glide' ? prev : null; return; }
     if (b.action && b.action !== prev) {
       b.action.uid = this.nextUid();
@@ -303,6 +310,12 @@ export class Simulation {
         if (d > g.ch.radius + 0.8) continue;
         if ((dx * g.face.x + dz * g.face.z) / (d || 1) < 0.2 || (p.vx * g.face.x + p.vz * g.face.z) >= 0) continue;
         this.emit({ kind: 'block', target: g.id });
+        if (g.guardReflect && !p.isShield) {   // escudo elástico: lo devuelve y ahora es de quien lo rebotó
+          p.vx = -p.vx; p.vz = -p.vz; p.vy = Math.max(0, p.vy);
+          p.owner = g.id; p.hitIds = new Set(); p.traveled = 0;
+          p.x += p.vx * 0.05; p.z += p.vz * 0.05;
+          break;
+        }
         if (p.explodeRadius) this.impact(p, null); // la bomba explota en el escudo
         done = true;
         break;
@@ -312,11 +325,6 @@ export class Simulation {
         for (const t of this.bodies.values()) {
           if (t.id === p.owner || !isTargetable(t) || p.hitIds.has(t.id)) continue;
           if (Math.hypot(t.x - p.x, t.z - p.z) > t.ch.radius + (p.size ?? 0.25) || p.y < t.y - 0.1 || p.y > t.y + t.ch.height + 0.1) continue;
-          if (crouchDodges(this, t, p.tipo) && p.y > t.y + t.ch.height * 0.55) { // pasa por encima
-            p.hitIds.add(t.id);
-            this.emit({ kind: 'dodge', target: t.id, by: p.owner });
-            continue;
-          }
           p.hitIds.add(t.id);
           this.impact(p, t);
           if (p.bounces > 0) { if (this.bounce(p)) continue; }
@@ -407,6 +415,15 @@ export class Simulation {
         keep.push(a);
         continue;
       }
+      if (a.trap) {   // trampa: el primer enemigo que la pisa queda inmovilizado
+        const owner = this.bodies.get(a.owner);
+        const t = [...this.bodies.values()].find((b) => b.id !== a.owner && isTargetable(b) && b.onGround && Math.hypot(b.x - a.x, b.z - a.z) <= a.radius + b.ch.radius * 0.5);
+        if (t) {
+          applyHit(this, owner, t, { damage: a.damage || 0, knockback: 0, stun: 0, effect: { root: a.trap.root }, tipo: 'area', from: { x: a.x, z: a.z } });
+          this.emit({ kind: 'trap', target: t.id, by: a.owner });
+          continue;
+        }
+      }
       if (a.effect?.smokeSlow) {
         for (const b of this.bodies.values()) {
           if (b.id === a.owner || b.ko || b.hidden) continue;
@@ -440,7 +457,7 @@ export class Simulation {
       if (s.root > 0) fx |= 2;
       if (s.down > 0) fx |= 4;
       if (s.invuln > 0) fx |= 8;
-      if (b.crouch) fx |= 16;
+      if (s.dodge > 0) fx |= 16;   // invulnerable por voltereta (antes: agachado)
       if (b.charging > 0) fx |= 32;
       if (b.gliding) fx |= 64;
       if (b.flash > 0) fx |= 128;
@@ -460,6 +477,7 @@ export class Simulation {
         at: b.action ? r(b.action.t) : 0, fx, k: b.kos, d: b.deaths,
       };
       if (b.charging > 0) e.ch = r(b.charging);
+      if (b.action?.type === 'dodge' && b.action.back) e.rb = 1;
       const kin = recentDamage(b);
       if (kin > 0) e.kc = r(Math.min(1, kin / 60));
       if (b.webLine) e.ln = [r(b.webLine.x), r(b.webLine.y), r(b.webLine.z)];

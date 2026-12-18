@@ -5,26 +5,138 @@
   "radius": 0.44,
   "height": 1.8,
   "lineColor": "#ff006e",
-  "stats": { "vida": 125, "fuerza": 5, "velocidad": 6, "resistencia": 5, "movilidad": 6, "alcance": 9 },
-  "pasiva": { "id": "recuperacionHydra", "name": "Recuperación HYDRA", "desc": "Tras 4 s sin recibir daño regenera 2 de vida/s (hasta 60 %).", "params": { "delay": 4, "perSecond": 2, "cap": 0.6 } },
-  "interact": ["pickup", "terminal", "overload"],
-  "interactParams": { "overload": { "fuse": 2, "radius": 2.6, "damage": 16, "color": "#ff006e" } },
+  "stats": {
+    "vida": 125,
+    "fuerza": 5,
+    "velocidad": 6,
+    "resistencia": 5,
+    "movilidad": 6,
+    "alcance": 9
+  },
+  "pasiva": {
+    "id": "recuperacionHydra",
+    "name": "Recuperación HYDRA",
+    "desc": "Tras 4 s sin recibir daño regenera 2 de vida/s (hasta 60 %).",
+    "params": {
+      "delay": 4,
+      "perSecond": 2,
+      "cap": 0.6
+    }
+  },
+  "interact": [
+    "pickup",
+    "terminal",
+    "overload"
+  ],
+  "interactParams": {
+    "overload": {
+      "fuse": 2,
+      "radius": 2.6,
+      "damage": 16,
+      "color": "#ff006e"
+    }
+  },
   "interactDesc": [
     "Hackear terminales (abre/cierra compuertas)",
     "Sobrecargar un objeto mediano: explota en 2 s",
     "Recoger objetos pequeños"
   ],
   "moves": {
-    "B": { "ability": "punch", "name": "Golpe", "desc": "Golpe rápido.", "tipo": "medio" },
-    "A+B": { "ability": "projectile", "name": "Pistola de energía", "desc": "Disparo recto.", "tipo": "proyectil",
-      "params": { "speed": 24, "range": 12, "damage": 7, "shape": "orb", "color": "#ff006e", "cooldown": 0.7 } },
-    "B+X": { "ability": "mine", "name": "Disparo descendente", "desc": "Marca el suelo y cae un disparo desde arriba.", "tipo": "area",
-      "params": { "place": "target", "range": 7, "radius": 1.6, "fuse": 0.45, "damage": 14, "color": "#ff006e", "cooldown": 2 } },
-    "A+Y": { "ability": "buff", "name": "Dispositivo", "desc": "−40 % de daño recibido por 4 s.", "tipo": "medio", "params": { "duration": 4, "reduction": 0.4, "cooldown": 12 } },
-    "B+Y": { "ability": "sweep", "name": "Patada baja", "desc": "Interrumpe acciones y cargas.", "tipo": "bajo", "params": { "damage": 6, "knockdownChance": 0.2, "stun": 0.45, "cooldown": 1 } },
-    "mantener B": { "ability": "charge", "name": "Disparo potente", "desc": "Carga un disparo grande que atraviesa.", "tipo": "proyectil", "fuerte": true,
-      "params": { "mode": "shot", "minDamage": 10, "maxDamage": 22, "speed": 22, "range": 13, "pierce": 1, "knockback": 7, "color": "#ff006e", "cooldown": 0.8 } },
-    "X+B+X+B+X": { "ability": "zone", "name": "Tormenta eléctrica", "desc": "Zona eléctrica que daña y aturde.", "tipo": "area", "final": true, "fuerte": true,
-      "params": { "radius": 4, "damage": 6, "duration": 2, "tickEvery": 0.4, "tickDamage": 4, "tickStun": 0.25, "shape": "electric", "color": "#4cc9f0", "cooldown": 12 } }
+    "B": {
+      "ability": "punch",
+      "name": "Golpe",
+      "desc": "Golpe rápido.",
+      "tipo": "golpe"
+    },
+    "A+B": {
+      "ability": "projectile",
+      "name": "Pistola de energía",
+      "desc": "Disparo recto.",
+      "tipo": "proyectil",
+      "params": {
+        "speed": 24,
+        "range": 12,
+        "damage": 7,
+        "shape": "orb",
+        "color": "#ff006e",
+        "cooldown": 0.7
+      }
+    },
+    "B+X": {
+      "ability": "mine",
+      "name": "Disparo descendente",
+      "desc": "Marca el suelo y cae un disparo desde arriba.",
+      "tipo": "area",
+      "params": {
+        "place": "target",
+        "range": 7,
+        "radius": 1.6,
+        "fuse": 0.45,
+        "damage": 14,
+        "color": "#ff006e",
+        "cooldown": 2
+      }
+    },
+    "A+Y": {
+      "ability": "buff",
+      "name": "Dispositivo",
+      "desc": "−40 % de daño recibido por 4 s.",
+      "tipo": "golpe",
+      "params": {
+        "duration": 4,
+        "reduction": 0.4,
+        "cooldown": 12
+      }
+    },
+    "B+Y": {
+      "ability": "sweep",
+      "name": "Patada baja",
+      "desc": "Interrumpe acciones y cargas.",
+      "tipo": "golpe",
+      "params": {
+        "damage": 6,
+        "knockdownChance": 0.2,
+        "stun": 0.45,
+        "cooldown": 1
+      },
+      "interrumpe": true
+    },
+    "mantener B": {
+      "ability": "charge",
+      "name": "Disparo potente",
+      "desc": "Carga un disparo grande que atraviesa.",
+      "tipo": "proyectil",
+      "fuerte": true,
+      "params": {
+        "mode": "shot",
+        "minDamage": 10,
+        "maxDamage": 22,
+        "speed": 22,
+        "range": 13,
+        "pierce": 1,
+        "knockback": 7,
+        "color": "#ff006e",
+        "cooldown": 0.8
+      }
+    },
+    "X+B+X+B+X": {
+      "ability": "zone",
+      "name": "Tormenta eléctrica",
+      "desc": "Zona eléctrica que daña y aturde.",
+      "tipo": "area",
+      "final": true,
+      "fuerte": true,
+      "params": {
+        "radius": 4,
+        "damage": 6,
+        "duration": 2,
+        "tickEvery": 0.4,
+        "tickDamage": 4,
+        "tickStun": 0.25,
+        "shape": "electric",
+        "color": "#4cc9f0",
+        "cooldown": 12
+      }
+    }
   }
 }

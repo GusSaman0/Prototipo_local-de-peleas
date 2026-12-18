@@ -87,7 +87,7 @@ export class CharacterSelect {
       <span>${label}</span>
       <div class="bar"><i style="width:${Math.min(100, (c.stats[k] / max) * 100)}%;background:${c.color}"></i></div>
       <span>${c.stats[k]}${max === 10 ? '/10' : ''}</span>`).join('');
-    const tipo = { alto: 'alto', medio: 'medio', bajo: 'bajo', proyectil: 'proyectil', area: 'área' };
+    const tipo = { golpe: 'golpe', proyectil: 'proyectil', area: 'área' };
     $('cMoves').innerHTML = Object.values(c.moves).map((m) =>
       `<li${m.final ? ' class="final"' : ''}><kbd>${esc(m.label.replaceAll('+', ' › '))}</kbd><b>${esc(m.name)}</b> <em class="tipo t-${m.tipo}">${tipo[m.tipo] || m.tipo}</em> <small>${esc(m.desc)}</small></li>`).join('');
     $('cPassive').innerHTML = c.pasiva ? `<b>${esc(c.pasiva.name)}</b> <small>${esc(c.pasiva.desc || '')}</small>` : '<small>Sin pasiva</small>';
@@ -113,13 +113,14 @@ export class CharacterSelect {
       this.camera.updateProjectionMatrix();
     }
 
-    // Demo en bucle: gira, golpea, se agacha, salta.
+    // Demo en bucle: gira, golpea, esquiva, salta.
     const t = this.clock.elapsedTime;
     const cycle = t % 4;
-    const st = cycle > 1.5 && cycle < 1.8 ? 'punch' : 'idle';
-    const fx = cycle > 2.4 && cycle < 2.9 ? 16 : 0;
+    const st = cycle > 1.5 && cycle < 1.8 ? 'punch' : cycle > 2.4 && cycle < 2.7 ? 'dodge' : 'idle';
+    const rollT = cycle > 2.4 && cycle < 2.7 ? cycle - 2.4 : -1;
+    const fx = 0;
     const jump = cycle > 3.2 ? Math.sin(((cycle - 3.2) / 0.8) * Math.PI) * 0.6 : 0;
-    poseCharacter(this.model, { a: t * 0.8, st, at: cycle - 1.5, fx, y: jump, gy: 0, moving: false }, t, dt);
+    poseCharacter(this.model, { a: t * 0.8, st, at: st === 'dodge' ? rollT : cycle - 1.5, fx, y: jump, gy: 0, moving: false }, t, dt);
     this.model.group.position.y = jump;
     this.renderer.render(this.scene, this.camera);
   }
