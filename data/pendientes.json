@@ -1,0 +1,150 @@
+{
+  "_info": "Personajes pendientes: aparecen en la selección como 'Próximamente' (deshabilitados). Cuando llegue su ficha completa (vida, 5 stats y 6 movimientos) se crea su JSON en data/characters/ y se borra de aquí. mostrar=false los oculta del menú.",
+  "mostrar": true,
+  "pendientes": [
+    {
+      "id": "coloso",
+      "name": "Coloso",
+      "notas": "",
+      "icono": "/assets/icons/coloso.png"
+    },
+    {
+      "id": "electra",
+      "name": "Electra",
+      "notas": "",
+      "icono": "/assets/icons/electra.png"
+    },
+    {
+      "id": "gambito",
+      "name": "Gambito",
+      "notas": "",
+      "icono": "/assets/icons/gambito.png"
+    },
+    {
+      "id": "ciclope",
+      "name": "Cíclope",
+      "notas": "",
+      "icono": "/assets/icons/ciclope.png"
+    },
+    {
+      "id": "la-mole",
+      "name": "La Mole",
+      "notas": "Frase: \"es hora de pelear\".",
+      "icono": "/assets/icons/la-mole.png"
+    },
+    {
+      "id": "antorcha-humana",
+      "name": "La Antorcha Humana",
+      "notas": "Traje muy parecido al de Mr. Fantástico pero rubio. En el piso se ve normal; al elevarse dice \"flamas a mí\" y se cubre de fuego por completo.",
+      "icono": "/assets/icons/antorcha-humana.png"
+    },
+    {
+      "id": "magneto",
+      "name": "Magneto",
+      "notas": "",
+      "icono": "/assets/icons/magneto.png"
+    },
+    {
+      "id": "mujer-invisible",
+      "name": "La Mujer Invisible",
+      "notas": "",
+      "icono": "/assets/icons/mujer-invisible.png"
+    },
+    {
+      "id": "wolverine",
+      "name": "Wolverine",
+      "notas": "Voz grave y ronca. Frase: \"no pudiste ganar esta batalla, papi\".",
+      "icono": "/assets/icons/wolverine.png"
+    },
+    {
+      "id": "jean-grey",
+      "name": "Jean Grey",
+      "notas": "",
+      "icono": "/assets/icons/jean-grey.png"
+    },
+    {
+      "id": "juggernaut",
+      "name": "Juggernaut",
+      "notas": "",
+      "icono": "/assets/icons/juggernaut.png"
+    },
+    {
+      "id": "deadpool",
+      "name": "Deadpool",
+      "notas": "Voz aguda. Frase: \"mátame, a fin de cuentas el juego me revivirá\".",
+      "icono": "/assets/icons/deadpool.png"
+    },
+    {
+      "id": "rhino",
+      "name": "Rhino",
+      "notas": "",
+      "icono": "/assets/icons/rhino.png"
+    },
+    {
+      "id": "abominacion",
+      "name": "Abominación",
+      "notas": "",
+      "icono": "/assets/icons/abominacion.png"
+    },
+    {
+      "id": "ultron",
+      "name": "Ultron",
+      "notas": "",
+      "icono": "/assets/icons/ultron.png"
+    },
+    {
+      "id": "lizard",
+      "name": "Lizard",
+      "notas": "",
+      "icono": "/assets/icons/lizard.png"
+    },
+    {
+      "id": "hulk",
+      "name": "Hulk",
+      "notas": "",
+      "icono": "/assets/icons/hulk.png"
+    },
+    {
+      "id": "daredevil",
+      "name": "Daredevil",
+      "notas": "Frase: \"ahh, mi ojo\".",
+      "icono": "/assets/icons/daredevil.png"
+    },
+    {
+      "id": "thor",
+      "name": "Thor",
+      "notas": "",
+      "icono": "/assets/icons/thor.png"
+    },
+    {
+      "id": "bruja-escarlata",
+      "name": "La Bruja Escarlata",
+      "notas": "",
+      "icono": "/assets/icons/bruja-escarlata.png"
+    },
+    {
+      "id": "quicksilver",
+      "name": "Quicksilver",
+      "notas": "",
+      "icono": "/assets/icons/quicksilver.png"
+    },
+    {
+      "id": "vision",
+      "name": "Visión",
+      "notas": "",
+      "icono": "/assets/icons/vision.png"
+    },
+    {
+      "id": "ant-man",
+      "name": "Ant-Man",
+      "notas": "Tres modos activados con X: X+Y encoge y X+A agranda, sin movimiento especial.",
+      "icono": "/assets/icons/ant-man.png"
+    },
+    {
+      "id": "venom",
+      "name": "Venom",
+      "notas": "Su poder permite robar el control de otro jugador.",
+      "icono": "/assets/icons/venom.png"
+    }
+  ]
+}

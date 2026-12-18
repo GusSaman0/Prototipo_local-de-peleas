@@ -4,6 +4,7 @@ import { MSG, PHASE, MODES } from '../shared/protocol.js';
 import { Player } from './Player.js';
 import { Simulation } from './game/Simulation.js';
 import { createDummy, driveDummy, DUMMY_ID } from './game/dummy.js';
+import { assignTeams } from './game/modes.js';
 
 const PLAYER_COLORS = [
   '#ff595e', '#1982c4', '#ffca3a', '#8ac926', '#6a4c93', '#ff924c',
@@ -40,7 +41,7 @@ export class Room {
     this.displays.add(ws);
     send(ws, {
       t: MSG.WELCOME, role: 'display', room: this.code, joinUrl: this.joinUrl, qr: this.qrDataUrl,
-      characters: this.characters.characters, modes: MODES,
+      characters: this.characters.characters, pending: this.characters.pending, modes: MODES, audio: this.cfg.audio,
     });
     if (this.sim) send(ws, { t: MSG.MATCH, mode: this.mode, ...this.sim.describe() });
     send(ws, this.roomMsg());
@@ -77,7 +78,7 @@ export class Room {
   }
 
   welcome(p) {
-    p.send({ t: MSG.WELCOME, role: 'controller', playerId: p.id, token: p.token, characters: this.characters.characters });
+    p.send({ t: MSG.WELCOME, role: 'controller', playerId: p.id, token: p.token, characters: this.characters.characters, pending: this.characters.pending, audio: this.cfg.audio });
   }
 
   // Desconexión accidental: el jugador conserva su lugar mientras la sala siga abierta.
@@ -169,12 +170,14 @@ export class Room {
       this.players.set(DUMMY_ID, createDummy(dummy.characterId, dummy.behavior));
     }
     const players = [...this.players.values()].filter((p) => p.ready && p.characterId);
+    for (const p of this.players.values()) p.team = null;
+    const teams = MODES.find((m) => m.id === mode)?.teams ? assignTeams(players, this.cfg, mode) : null;
     this.mode = mode;
     this.phase = PHASE.MATCH;
     this.paused = false;
     this.sim = new Simulation({
       characters: this.characters.byId, objectTypes: this.objectTypes, map: this.map,
-      config: this.cfg, players, onEvent: (e) => this.onSimEvent(e),
+      config: this.cfg, players, onEvent: (e) => this.onSimEvent(e), mode, teams,
     });
     this.toDisplays({ t: MSG.MATCH, mode, ...this.sim.describe() });
     this.broadcastRoom();
@@ -186,17 +189,20 @@ export class Room {
     this.mode = null;
     this.sim = null;
     this.players.delete(DUMMY_ID);
-    for (const p of this.players.values()) p.ready = false;
+    for (const p of this.players.values()) { p.ready = false; p.team = null; }
     this.broadcastRoom();
   }
 
   onSimEvent(e) {
     const msg = { t: MSG.EVENT, ...e };
-    if (e.kind === 'hit' || e.kind === 'ko' || e.kind === 'heal' || e.kind === 'sense') {
-      this.players.get(e.target)?.send(msg);
-      if (e.kind === 'ko') this.players.get(e.by)?.send(msg);
+    // Teléfonos: cada uno recibe lo que le pasa a su personaje o lo que él provoca (vibración, avisos y AUDIO:
+    // el sonido de los personajes sale del teléfono, no de la pantalla). Victoria y bandera van a todos.
+    const data = JSON.stringify(msg);
+    for (const p of this.players.values()) {
+      if (e.kind === 'win' || e.kind === 'flag' || p.id === e.target || p.id === e.by) if (p.ws?.readyState === 1) p.ws.send(data);
     }
-    if (e.kind !== 'hit' && e.kind !== 'sense') this.toDisplays(msg);
+    if (!['sense', 'blocked', 'hit', 'jump', 'heal', 'status', 'boom'].includes(e.kind)) this.toDisplays(msg);
+    if (e.kind === 'win') this.broadcastRoom();
   }
 
   // ---------- loop de tick fijo ----------
@@ -213,7 +219,7 @@ export class Room {
       last = now;
       while (acc >= dt) {
         acc -= dt;
-        if (!this.sim || this.paused) continue;
+        if (!this.sim || this.paused || this.sim.over) continue;
         const bot = this.players.get(DUMMY_ID);
         if (bot) driveDummy(this.sim, bot, dt);
         this.sim.step(dt, this.players);
@@ -226,7 +232,7 @@ export class Room {
 
   roomMsg() {
     return {
-      t: MSG.ROOM, phase: this.phase, paused: this.paused, mode: this.mode,
+      t: MSG.ROOM, phase: this.phase, paused: this.paused, mode: this.mode, teams: this.sim?.teams || null, winner: this.sim?.mode?.winner || null,
       minPlayers: this.cfg.minPlayers, maxPlayers: this.cfg.maxPlayers,
       players: [...this.players.values()].map((p) => p.publicInfo()),
     };

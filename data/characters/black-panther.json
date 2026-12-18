@@ -39,7 +39,8 @@
       "ability": "punch",
       "name": "Golpe",
       "desc": "Golpe rápido.",
-      "tipo": "golpe"
+      "tipo": "golpe",
+      "anim": "spi/golpe"
     },
     "B+B+B": {
       "ability": "punch",
@@ -47,6 +48,7 @@
       "desc": "El último golpe empuja.",
       "tipo": "golpe",
       "fuerte": true,
+      "anim": "bp/giro",
       "params": {
         "damageMul": 1.5,
         "knockback": 12,
@@ -59,6 +61,7 @@
       "name": "Descarga",
       "desc": "Descarga cinética al frente.",
       "tipo": "area",
+      "anim": "bp/impulso",
       "params": {
         "radius": 2.5,
         "offset": 1.4,
@@ -76,6 +79,7 @@
       "desc": "Salta y golpea el piso empujando.",
       "tipo": "area",
       "fuerte": true,
+      "anim": "bp/saltoAtaque",
       "params": {
         "jump": 9,
         "forward": 3,
@@ -93,6 +97,7 @@
       "desc": "Más fuerte cuanto más daño recibió (últimos 4 s).",
       "tipo": "area",
       "fuerte": true,
+      "anim": "bp/golpePiso",
       "params": {
         "radius": 3,
         "damage": 8,
@@ -110,6 +115,7 @@
       "name": "Contraataque",
       "desc": "Esquiva un golpe y lo devuelve x2.",
       "tipo": "golpe",
+      "anim": "bp/giro",
       "params": {
         "window": 0.35,
         "cooldown": 1.5
@@ -122,6 +128,7 @@
       "tipo": "golpe",
       "final": true,
       "fuerte": true,
+      "anim": "bp/giro",
       "params": {
         "range": 8,
         "maxTargets": 3,
@@ -134,5 +141,31 @@
       }
     }
   },
-  "icono": "/assets/icons/black-panther.png"
+  "modelo": {
+    "textura": "black-panther",
+    "estilo": "bp"
+  },
+  "icono": "/assets/icons/black-panther.png",
+  "sonidos": {
+    "esfuerzo": [
+      "effort_01.mp3",
+      "effort_02.mp3",
+      "effort_03.mp3"
+    ],
+    "dano": [
+      "hurt_01.mp3",
+      "hurt_02.mp3"
+    ],
+    "muerte": [
+      "death_01.mp3"
+    ],
+    "habilidad": [
+      "special_01.mp3",
+      "special_02.mp3"
+    ],
+    "final": [
+      "final_01.mp3"
+    ]
+  },
+  "voz": "Esfuerzo más grave."
 }

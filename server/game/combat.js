@@ -1,5 +1,6 @@
 // Daño, empujes, estados (ralentizar, inmovilizar, derribar), tipos de ataque, defensas, pasivas, explosiones y KO.
 import { runPassive } from './passives/index.js';
+import { sameTeam } from './teams.js';
 
 export function stat(sim, b, name) {
   const k = { damage: 'fuerza', speed: 'velocidad', resist: 'resistencia', jump: 'movilidad', airControl: 'movilidad', mobility: 'movilidad', reach: 'alcance', range: 'alcance', pushPower: 'fuerza' }[name];
@@ -19,7 +20,15 @@ export function applyHit(sim, att, t, hitIn) {
   const cb = sim.cfg.combat;
   let hit = { tipo: 'golpe', ...hitIn };
   const tipo = hit.tipo;
+  // Fuego amigo desactivado en modos por equipos.
+  if (att && att !== t && sameTeam(sim, att, t) && !sim.cfg.teams.friendlyFire) return false;
 
+  // Nightcrawler A+Y: al detectar un ataque cercano desaparece y reaparece a un lado (consume la esquiva).
+  if (t.status.autoEvade > 0 && att && att !== t && !hit.unavoidable) {
+    t.status.autoEvade = 0;
+    autoEvadeTeleport(sim, t, att);
+    return false;
+  }
   // 1) Esquivas (la voltereta ya hace al jugador no-objetivo en isTargetable)
   if (t.status.evade > 0 && isPhysical(sim, tipo)) {
     sim.emit({ kind: 'dodge', target: t.id, by: att?.id ?? null });
@@ -58,12 +67,28 @@ export function applyHit(sim, att, t, hitIn) {
     }
   }
 
-  // 4) Daño
-  const resist = stat(sim, t, 'resist');
+  // 4) Daño (la carga de quien ataca lo potencia; la barrera de quien recibe lo absorbe primero)
+  const resist = hit.trueDamage ? 0 : stat(sim, t, 'resist');
   let dmg = (hit.damage || 0) * (1 - resist);
-  if (t.status.dr > 0) dmg *= 1 - (t.drAmount || 0);
+  if (t.status.dr > 0 && !hit.trueDamage) dmg *= 1 - (t.drAmount || 0);
   dmg = hit.damage > 0 ? Math.max(1, Math.round(dmg)) : 0;
+  if (dmg > 0 && t.status.barrier > 0 && t.barrierHp > 0) {
+    const absorbed = Math.min(t.barrierHp, dmg);
+    t.barrierHp -= absorbed;
+    dmg -= absorbed;
+    if (t.barrierHp <= 0) t.status.barrier = 0;
+    sim.emit({ kind: 'barrier', target: t.id, by: att?.id ?? null });
+    // Barrera eléctrica: quien la golpea cuerpo a cuerpo recibe una descarga.
+    if (t.barrierShock && att && att !== t && isPhysical(sim, tipo) && !hit.isCounter) {
+      applyHit(sim, t, att, { damage: t.barrierShock, knockback: 4, dir: dirTo(t, att), stun: 0.35, tipo: 'area', isCounter: true, noEnergy: true });
+    }
+    if (dmg <= 0) { t.flash = 0.1; return true; }
+  }
   t.hp = Math.max(0, t.hp - dmg);
+  if (att && att !== t && dmg > 0) {
+    if (hit.lifesteal) { att.hp = Math.min(att.maxHp, att.hp + (hit.lifesteal === 'all' ? dmg : dmg * hit.lifesteal)); sim.emit({ kind: 'heal', target: att.id }); }
+    if (att.energy && !hit.noEnergy) gainEnergy(sim, att, sim.cfg.energy.perHit);
+  }
   t.flash = 0.15;
   if (dmg > 0) {
     t.damageLog.push({ t: sim.time, dmg });
@@ -80,14 +105,17 @@ export function applyHit(sim, att, t, hitIn) {
   t.status.stun = Math.max(t.status.stun, hit.stun ?? cb.hitStun);
 
   const e = hit.effect || {};
-  if (e.slow) t.status.slow = Math.max(t.status.slow, e.slow);
-  if (e.root) { t.status.root = Math.max(t.status.root, e.root); t.vx = t.vz = 0; }
+  if (e.slow) setStatus(sim, t, 'slow', e.slow);
+  if (e.root) { setStatus(sim, t, 'root', e.root); t.vx = t.vz = 0; }
+  if (e.freeze) { setStatus(sim, t, 'freeze', e.freeze); t.vx = t.vz = 0; }
+  if (e.burn) { setStatus(sim, t, 'burn', e.burn); t.burnBy = att?.id ?? null; }
   const kdChance = (hit.knockdownChance || 0) * (1 - resist);
   if (kdChance > 0 && Math.random() < kdChance) knockDown(sim, t);
 
   const interrupts = hit.interrupt;
   if (interrupts) { t.input.cancelHold(); if (t.guarding) t.guarding = false; }
-  if (t.action && (t.status.root > 0 || t.status.down > 0 || interrupts) && !t.action.noCancel) cancelAction(sim, t);
+  if (t.action && (t.status.freeze > 0 || t.status.down > 0 || interrupts) && !t.action.noCancel) cancelAction(sim, t);
+  if (t.action && t.status.root > 0 && t.action.lockMove && !t.action.noCancel) cancelAction(sim, t);
   sim.emit({ kind: 'hit', target: t.id, by: att?.id ?? null, dmg });
 
   if (t.hp <= 0) ko(sim, t, att);
@@ -96,12 +124,15 @@ export function applyHit(sim, att, t, hitIn) {
 
 export function knockDown(sim, t) {
   t.status.down = sim.cfg.combat.knockdownTime;
+  if (t.flight) endFlight(sim, t);
+  sim.mode?.onKnockdown?.(sim, t);
   cancelAction(sim, t);
   sim.dropCarried(t);
 }
 
 export function cancelAction(sim, b) {
   if (b.action?.type === 'glide' || b.action?.type === 'bombRun') sim.endGlide(b);
+  if (b.action?.onCancel) b.action.onCancel(sim, b);
   b.guarding = false;
   b.guardRepel = 0;
   b.guardReflect = false;
@@ -117,17 +148,84 @@ export function ko(sim, t, att) {
   sim.dropCarried(t);
   t.status = freshStatus();
   t.damageLog = [];
+  t.flight = null;
+  if (t.energy) t.energy.v = 0;
   if (att && att !== t) att.kos++;
   sim.emit({ kind: 'ko', target: t.id, by: att?.id ?? null });
+  sim.mode?.onKo?.(sim, t, att);
 }
 
+const TIMED = ['stun', 'slow', 'root', 'down', 'invuln', 'dr', 'evade', 'counter', 'cue', 'dodge', 'freeze', 'burn', 'haste', 'barrier', 'autoEvade', 'invisible'];
+
 export function freshStatus() {
-  return { stun: 0, slow: 0, root: 0, down: 0, invuln: 0, smoke: 0, dr: 0, evade: 0, counter: 0, cue: 0, dodge: 0 };
+  const s = { smoke: 0 };
+  for (const k of TIMED) s[k] = 0;
+  return s;
+}
+
+// Aplica un estado alterado y avisa al teléfono del afectado (hielo, fuego, raíces, lento).
+export function setStatus(sim, t, key, dur) {
+  const before = t.status[key];
+  t.status[key] = Math.max(t.status[key], dur);
+  if (['freeze', 'burn', 'root', 'slow'].includes(key) && t.status[key] > before + 0.05) sim.emit({ kind: 'status', target: t.id, s: key, d: Math.round(t.status[key] * 10) / 10 });
+  if ((key === 'freeze' || key === 'root') && t.flight && sim.cfg.status[key].endsFlight) endFlight(sim, t);
+}
+
+export function endFlight(sim, b) {
+  if (!b.flight) return;
+  b.flight = null;
+  sim.emit({ kind: 'land', target: b.id });
+}
+
+export function gainEnergy(sim, b, n) {
+  if (!b.energy) return;
+  b.energy.v = Math.min(b.energy.max, b.energy.v + n);
+  b.energy.idle = 0;
+}
+
+// Consume toda la carga y devuelve el multiplicador de daño (1 si no había).
+export function useEnergy(sim, b) {
+  if (!b.energy || b.energy.v < 1) return 1;
+  const n = Math.floor(b.energy.v);
+  b.energy.v = 0;
+  sim.emit({ kind: 'energy', target: b.id, n });
+  return 1 + n * sim.cfg.energy.damagePerStack;
+}
+
+function dirTo(a, b) {
+  const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1;
+  return { x: dx / d, z: dz / d };
+}
+
+function autoEvadeTeleport(sim, t, att) {
+  // Reaparece de lado respecto al atacante, a ~3.5 m, sin atravesar paredes.
+  const d = dirTo(att, t);
+  const side = Math.random() < 0.5 ? 1 : -1;
+  const dir = { x: d.x * 0.5 - d.z * side, z: d.z * 0.5 + d.x * side };
+  const n = Math.hypot(dir.x, dir.z) || 1;
+  sim.teleport(t, { x: dir.x / n, z: dir.z / n }, 3.5);
+  t.status.invuln = Math.max(t.status.invuln, 0.3);
+  sim.emit({ kind: 'autoEvade', target: t.id, by: att.id });
 }
 
 export function tickStatus(sim, b, dt) {
   const s = b.status;
-  for (const k of ['stun', 'slow', 'root', 'down', 'invuln', 'dr', 'evade', 'counter', 'cue', 'dodge']) s[k] = Math.max(0, s[k] - dt);
+  for (const k of TIMED) s[k] = Math.max(0, s[k] - dt);
+  if (s.barrier <= 0) b.barrierHp = 0;
+  // En llamas: daño por ticks (cuenta como de quien lo quemó).
+  if (s.burn > 0) {
+    b.burnTick = (b.burnTick ?? 0) + dt;
+    const cfgB = sim.cfg.status.burn;
+    if (b.burnTick >= cfgB.tick) {
+      b.burnTick -= cfgB.tick;
+      const att = b.burnBy != null ? sim.bodies.get(b.burnBy) : null;
+      applyHit(sim, att, b, { damage: cfgB.damagePerTick, knockback: 0, stun: 0, tipo: 'area', noEnergy: true, trueDamage: true, unavoidable: true, dot: true });
+    }
+  } else b.burnTick = 0;
+  if (b.energy) {
+    b.energy.idle += dt;
+    if (b.energy.idle > sim.cfg.energy.decayAfter) b.energy.v = Math.max(0, b.energy.v - sim.cfg.energy.decayPerSec * dt);
+  }
   s.smoke = 0; // las nubes lo vuelven a aplicar cada tick
   const w = sim.cfg.combat.damageLogWindow;
   while (b.damageLog.length && sim.time - b.damageLog[0].t > w) b.damageLog.shift();
@@ -139,6 +237,7 @@ export function recentDamage(b) {
 
 // Daño y empuje en área. Afecta jugadores y objetos que reaccionan a habilidades.
 export function explode(sim, x, y, z, radius, damage, owner, opts = {}) {
+  sim.emit({ kind: 'boom', by: owner?.id ?? null, x, z });
   sim.spawnArea({ shape: 'explosion', color: opts.color || '#ff9f1c', x, y, z, radius, linger: 0.35, owner: owner?.id ?? null });
   for (const t of sim.bodies.values()) {
     if (!isTargetable(t) || (opts.sparesOwner && t === owner)) continue;

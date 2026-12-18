@@ -14,6 +14,11 @@ export const config = {
     holdThreshold: 0.25, // s: soltar antes = golpe normal; mantener más = ataque cargado ("mantener B")
     holdMax: 1.0,        // s: carga máxima (se suelta sola)
     maxBuffer: 8,        // pulsaciones recordadas
+    // Si las últimas pulsaciones (más largas que un combo corto) son el inicio de un combo más largo, el corto NO
+    // sale: así A›A›A›A›X›X (Tormenta) no dispara A›X a mitad y X›B›Y›B›Y (Ghost Rider) no dispara B›Y.
+    longerComboWins: true,
+    // A (saltar) y X (interactuar) tampoco hacen su acción simple si continúan un combo de 2+ botones (igual que Y).
+    suppressSimpleInCombo: ['A', 'X', 'Y'],
   },
 
   // Tipos de ataque. Todos se esquivan con la voltereta (Y) o moviéndose. "golpe" es físico (contraataque y
@@ -32,6 +37,44 @@ export const config = {
     distance: (movilidad) => 3 * (0.7 + 0.06 * movilidad),   // m (Movilidad 5 = 3 m, 10 = 3.9 m)
     cooldown: (movilidad) => 1.5 * (1.3 - 0.06 * movilidad), // s (Movilidad 5 = 1.5 s, 10 = 1.05 s)
     groundOnly: true,
+  },
+
+  // Estados alterados. El teléfono del afectado muestra un aviso (hielo, fuego, raíces, lento).
+  status: {
+    freeze: { blocksAct: true, blocksMove: true, endsFlight: true, blocksTeleport: true },   // congelado
+    root: { blocksAct: true, blocksMove: true, endsFlight: true, blocksTeleport: true },    // inmovilizado
+    burn: { tick: 0.5, damagePerTick: 2 },                                                  // en llamas
+    barrierKeepsWhenFrozen: true,   // la barrera/escudo sigue absorbiendo daño aunque estés congelado
+  },
+
+  // Vuelo temporal (Electro A+A, Rogue A+X, Tormenta A+X). Cada movimiento puede cambiar duración/altura/velocidad.
+  flight: { height: 2.6, speedMul: 1.15, duration: 3, riseSpeed: 6, attackWhileFlying: true },
+
+  // Teletransporte (Nightcrawler): se detiene antes de paredes/objetos sólidos y del borde del mapa.
+  teleport: { step: 0.25, margin: 0.2 },
+
+  // Carga acumulativa (Electro): se gana al golpear, potencia los movimientos con "usaCarga".
+  energy: { max: 5, perHit: 1, decayAfter: 6, decayPerSec: 0.5, damagePerStack: 0.12 },
+
+  // Equipos (modos "equipos" y "bandera").
+  teams: {
+    size: 3,                       // jugadores por equipo
+    friendlyFire: false,
+    list: [
+      { id: 'rojo', name: 'Rojo', color: '#e63946' }, { id: 'azul', name: 'Azul', color: '#3a86ff' },
+      { id: 'verde', name: 'Verde', color: '#2a9d8f' }, { id: 'amarillo', name: 'Amarillo', color: '#ffb703' },
+    ],
+    koToWin: 15,                   // combate en equipos: KOs del equipo para ganar
+  },
+  ctf: {
+    capturesToWin: 3,
+    returnTime: 10,                // s que una bandera tirada tarda en volver sola
+    pickRadius: 1.2,
+    carrierSpeed: 0.85,            // multiplica la velocidad de quien la porta
+    blockMovementAbilities: true,  // vuelo, teletransporte, sprint e impulsos bloqueados al portarla
+    allowDodge: true,              // la voltereta (Y) sí se permite
+    dropOnKnockdown: true,
+    teleportDropsFlag: true,       // si un teletransporte automático (Nightcrawler A+Y) se activa, suelta la bandera
   },
 
   physics: {
@@ -71,6 +114,9 @@ export const config = {
   passive: {
     senseLead: 0.3,         // s que dura la señal del sentido arácnido
   },
+
+  // Audio: suena en el TELÉFONO de cada jugador (su personaje), nunca en la pantalla. Frases con enfriamiento largo.
+  audio: { phraseCooldown: 25, phraseChance: 0.35, effortChance: 0.6, hurtGap: 0.4 },
 
   interact: {
     range: 1.1,          // m desde el borde del cuerpo

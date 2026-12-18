@@ -22,9 +22,10 @@ export class DisplayUI {
     $('pauseBtn').onclick = () => onPause(true);
     $('resumeBtn').onclick = () => onPause(false);
     $('lobbyBtn').onclick = () => onLobby();
+    $('winLobbyBtn').onclick = () => onLobby();
   }
 
-  setup({ qr, joinUrl, room, characters, modes }) {
+  setup({ qr, joinUrl, room, characters, modes, pending = [] }) {
     this.characters = characters;
     this.charById = new Map(characters.map((c) => [c.id, c]));
     this.modes = modes;
@@ -39,6 +40,8 @@ export class DisplayUI {
         <b>${esc(c.name)}</b>
         <div class="pickers"></div>
       </div>`).join('');
+    // Próximamente: personajes registrados sin ficha (deshabilitados).
+    $('soon').innerHTML = pending.length ? `<h2>Próximamente</h2><div class="soon">${pending.map((c) => `<div class="sc" title="${esc(c.name)}${c.notas ? ' – ' + esc(c.notas) : ''}">${c.icono ? `<img src="${c.icono}" alt="">` : `<span>${esc(c.name[0])}</span>`}</div>`).join('')}</div>` : '';
 
     $('modeList').innerHTML = modes.map((m) => `
       <button class="mode" data-mode="${m.id}"><b>${esc(m.name)}</b><span>${esc(m.desc)}</span></button>`).join('');
@@ -61,6 +64,9 @@ export class DisplayUI {
   }
 
   renderRoom(room) {
+    this.teams = room.teams;
+    $('winner').classList.toggle('on', room.phase === PHASE.MATCH && !!room.winner);
+    if (room.winner) { const t = room.teams?.find((x) => x.id === room.winner); $('winTitle').textContent = `¡Gana el equipo ${t?.name ?? room.winner}!`; $('winTitle').style.color = t?.color || '#fff'; }
     const screen = room.phase === PHASE.MATCH ? 'game' : room.phase === PHASE.MODE ? 'modes' : 'lobby';
     this.show(screen);
     $('pause').classList.toggle('on', room.phase === PHASE.MATCH && room.paused);
@@ -115,11 +121,14 @@ export class DisplayUI {
     if (html !== this.picksHtml) { this.picksHtml = html; $('picks').innerHTML = html; }
   }
 
-  renderScore(snapshotPlayers, infoById) {
+  renderScore(snapshotPlayers, infoById, mode = null) {
+    // Modos por equipos: marcador del equipo arriba a la izquierda.
+    const teamHtml = mode && this.teams ? `<div class="teams">${this.teams.map((t) => `<span style="background:${t.color}">${esc(t.name)} ${mode.sc?.[t.id] ?? 0}</span>`).join('')}<small>${mode.fl ? 'capturas' : 'KOs'}</small></div>` : '';
     const rows = [...snapshotPlayers].sort((a, b) => b.k - a.k || a.d - b.d);
-    $('score').innerHTML = rows.map((s) => {
+    const teamColor = (id) => this.teams?.find((t) => t.id === id)?.color;
+    $('score').innerHTML = teamHtml + rows.map((s) => {
       const p = infoById.get(s.id);
-      return p ? `<div style="border-left-color:${p.color}">${esc(p.name)} · ${s.k} KO</div>` : '';
+      return p ? `<div style="border-left-color:${teamColor(s.tm) || p.color}">${esc(p.name)} · ${s.k} KO${s.fl ? ' ⚑' : ''}</div>` : '';
     }).join('');
   }
 

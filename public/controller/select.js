@@ -44,13 +44,18 @@ export class CharacterSelect {
     requestAnimationFrame(this.loop);
   }
 
-  setCharacters(list) {
+  setCharacters(list, pending = []) {
     this.characters = list;
     $('charList').innerHTML = list.map((c) => `
       <button class="cbtn" data-id="${c.id}">
         <span class="circle" style="background:${c.color}">${c.icono ? `<img src="${c.icono}" alt="">` : esc(c.name[0])}</span>${esc(c.name)}
+      </button>`).join('')
+      // Pendientes: se ven pero no se pueden elegir.
+      + pending.map((c) => `
+      <button class="cbtn pending" disabled title="${esc(c.notas || '')}">
+        <span class="circle" style="background:#2a2d40">${c.icono ? `<img src="${c.icono}" alt="">` : esc(c.name[0])}</span>${esc(c.name)}<small>Próximamente</small>
       </button>`).join('');
-    for (const b of $('charList').querySelectorAll('.cbtn')) {
+    for (const b of $('charList').querySelectorAll('.cbtn:not(.pending)')) {
       b.addEventListener('click', () => { if (!this.ready) this.onSelect(b.dataset.id); });
     }
   }
@@ -63,7 +68,7 @@ export class CharacterSelect {
     $('youTag').textContent = me.name;
     $('youTag').style.background = me.color;
     if (me.characterId !== this.selectedId) this.show(me.characterId);
-    for (const b of $('charList').querySelectorAll('.cbtn')) {
+    for (const b of $('charList').querySelectorAll('.cbtn:not(.pending)')) {
       b.classList.toggle('sel', b.dataset.id === me.characterId);
       b.disabled = me.ready;
     }
@@ -88,8 +93,14 @@ export class CharacterSelect {
       <div class="bar"><i style="width:${Math.min(100, (c.stats[k] / max) * 100)}%;background:${c.color}"></i></div>
       <span>${c.stats[k]}${max === 10 ? '/10' : ''}</span>`).join('');
     const tipo = { golpe: 'golpe', proyectil: 'proyectil', area: 'área' };
-    $('cMoves').innerHTML = Object.values(c.moves).map((m) =>
-      `<li${m.final ? ' class="final"' : ''}><kbd>${esc(m.label.replaceAll('+', ' › '))}</kbd><b>${esc(m.name)}</b> <em class="tipo t-${m.tipo}">${tipo[m.tipo] || m.tipo}</em> <small>${esc(m.desc)}</small></li>`).join('');
+    const row = (m) => `<li${m.final ? ' class="final"' : ''}><kbd>${esc(m.label.replaceAll('+', ' › '))}</kbd><b>${esc(m.name)}</b> <em class="tipo t-${m.tipo}">${tipo[m.tipo] || m.tipo}</em>${m.cooldown ? ` <em class="cd">${m.cooldown} s</em>` : ''} <small>${esc(m.desc)}</small></li>`;
+    let html = Object.values(c.moves).map(row).join('');
+    // Identidades (Moon Knight -> Mr. Knight): lo que cambia.
+    for (const idt of Object.values(c.identities || {})) {
+      const changed = Object.values(idt.moves).filter((m) => !c.moves[m.key] || c.moves[m.key].name !== m.name);
+      html += `<li class="ident"><b>Como ${esc(idt.name)}</b>${idt.quitar?.length ? ` <small>(sin ${esc(idt.quitar.join(', ').replaceAll('+', '›'))})</small>` : ''}</li>` + changed.map(row).join('');
+    }
+    $('cMoves').innerHTML = html;
     $('cPassive').innerHTML = c.pasiva ? `<b>${esc(c.pasiva.name)}</b> <small>${esc(c.pasiva.desc || '')}</small>` : '<small>Sin pasiva</small>';
     $('cInteract').innerHTML = (c.interactDesc || []).map((t) => `<li><small>${esc(t)}</small></li>`).join('');
   }

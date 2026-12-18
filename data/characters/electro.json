@@ -1,0 +1,188 @@
+{
+  "id": "electro",
+  "name": "Electro",
+  "color": "#ffd60a",
+  "radius": 0.45,
+  "height": 1.85,
+  "stats": {
+    "vida": 135,
+    "fuerza": 5,
+    "velocidad": 8,
+    "resistencia": 6,
+    "movilidad": 9,
+    "alcance": 10
+  },
+  "carga": {
+    "max": 5,
+    "name": "Carga eléctrica"
+  },
+  "pasiva": {
+    "id": "cargaElectrica",
+    "name": "Carga eléctrica",
+    "desc": "Cada golpe que acierta suma 1 de carga (máx. 5; se pierde tras 6 s sin pegar). La esfera y el rayo la gastan: +12 % de daño por carga. Con la carga llena sus golpes simples aturden.",
+    "params": {
+      "stun": 0.5
+    }
+  },
+  "interact": [
+    "pickup",
+    "overload",
+    "terminal"
+  ],
+  "interactDesc": [
+    "Recoger objetos pequeños y lanzarlos (B)",
+    "Sobrecargar terminales y máquinas cercanas (X)"
+  ],
+  "lineColor": "#ffd60a",
+  "voz": "Aguda / chillona. Esfuerzos, risas y chasquidos eléctricos.",
+  "moves": {
+    "B": {
+      "ability": "punch",
+      "name": "Descarga eléctrica",
+      "desc": "Golpe con chispa. Suma carga.",
+      "tipo": "golpe",
+      "anim": "spi/golpe"
+    },
+    "mantener B": {
+      "ability": "beam",
+      "name": "Rayo concentrado",
+      "desc": "Carga y suelta un rayo recto (9 a 22 de daño, 10 m+). Gasta la carga.",
+      "tipo": "proyectil",
+      "fuerte": true,
+      "usaCarga": true,
+      "anim": "spi/disparo",
+      "sonido": "electricidad",
+      "params": {
+        "minDamage": 9,
+        "maxDamage": 22,
+        "range": 10,
+        "width": 0.7,
+        "knockback": 5,
+        "stun": 0.3,
+        "color": "#ffd60a",
+        "cooldown": 1.2
+      }
+    },
+    "A+B": {
+      "ability": "projectile",
+      "name": "Esfera eléctrica",
+      "desc": "Concentra electricidad y lanza una esfera que explota al impactar (radio 2.2 m). Gasta la carga.",
+      "tipo": "proyectil",
+      "usaCarga": true,
+      "anim": "cap/lanzar",
+      "sonido": "electricidad",
+      "params": {
+        "speed": 16,
+        "range": 11,
+        "damage": 13,
+        "explodeRadius": 2.2,
+        "shape": "orb",
+        "color": "#ffd60a",
+        "cooldown": 2.5
+      }
+    },
+    "A+X": {
+      "ability": "dash",
+      "name": "Forma de energía",
+      "desc": "Se vuelve energía y se desplaza rápido hacia la rueda (invulnerable mientras dura).",
+      "tipo": "golpe",
+      "anim": "bp/impulso",
+      "animPendiente": "Transformarse en energía (usa impulso de Black Panther)",
+      "sonido": "electricidad",
+      "params": {
+        "distance": 7,
+        "duration": 0.22,
+        "invuln": 0.22,
+        "useStick": true,
+        "actionType": "energy",
+        "cooldown": 3
+      }
+    },
+    "A+Y": {
+      "ability": "barrier",
+      "name": "Barrera eléctrica",
+      "desc": "Escudo de 30 HP por 3 s. Quien lo golpee cuerpo a cuerpo recibe una descarga.",
+      "tipo": "area",
+      "anim": "cap/guardia",
+      "sonido": "electricidad",
+      "params": {
+        "duration": 3,
+        "hp": 30,
+        "shock": 8,
+        "color": "#ffd60a",
+        "cooldown": 8
+      }
+    },
+    "A+A": {
+      "ability": "flight",
+      "name": "Vuelo",
+      "desc": "Vuela 2.5 s (puede atacar en el aire). Repetir A›A para bajar.",
+      "tipo": "golpe",
+      "anim": "cap/salto",
+      "animPendiente": "Vuelo (usa salto de Cap en pausa)",
+      "params": {
+        "duration": 2.5,
+        "cooldown": 8
+      }
+    },
+    "A+B+X+X+Y": {
+      "ability": "zone",
+      "name": "Sobrecarga helada",
+      "desc": "Explosión a su alrededor (5 m) que congela 2 s a los cercanos.",
+      "tipo": "area",
+      "final": true,
+      "fuerte": true,
+      "anim": "bp/golpePiso",
+      "sonido": "final",
+      "params": {
+        "radius": 5,
+        "damage": 12,
+        "knockback": 2,
+        "effect": {
+          "freeze": 2
+        },
+        "shape": "shock",
+        "color": "#caf0f8",
+        "linger": 0.6,
+        "cooldown": 14
+      }
+    }
+  },
+  "sonidos": {
+    "esfuerzo": [
+      "effort_01.mp3",
+      "effort_02.mp3",
+      "effort_03.mp3"
+    ],
+    "dano": [
+      "hurt_01.mp3",
+      "hurt_02.mp3"
+    ],
+    "muerte": [
+      "death_01.mp3"
+    ],
+    "habilidad": [
+      "special_01.mp3",
+      "special_02.mp3"
+    ],
+    "final": [
+      "final_01.mp3"
+    ],
+    "frase": [
+      "phrase_01.mp3"
+    ],
+    "risa": [
+      "laugh_01.mp3",
+      "laugh_02.mp3"
+    ],
+    "electricidad": [
+      "electric_01.mp3",
+      "electric_02.mp3"
+    ]
+  },
+  "modelo": {
+    "textura": "electro",
+    "estilo": "spi"
+  },
+  "icono": "/assets/icons/electro.png"
+}

@@ -1,5 +1,6 @@
 // Movimientos: impulso / embestida (dash), evasión hacia atrás (backstep) y planeador.
 import { applyHit, isTargetable, stat } from '../combat.js';
+import { isEnemy } from '../teams.js';
 
 function dirFromStick(b) {
   const { mx, my } = b.player.input;
@@ -13,7 +14,8 @@ export const dash = {
     b.face = { ...dir };
     const dist = (params.distance ?? 6) * stat(sim, b, 'mobility');
     const dur = params.duration ?? 0.25;
-    b.action = { type: 'dash', t: 0, dir, speed: dist / dur, dur, hit: new Set(), lockMove: true };
+    b.action = { type: params.actionType || 'dash', t: 0, dir, speed: dist / dur, dur, hit: new Set(), lockMove: true };
+    if (params.invuln) b.status.invuln = Math.max(b.status.invuln, params.invuln);
     return true;
   },
   update(sim, b, act, dt, params) {
@@ -22,10 +24,10 @@ export const dash = {
     b.vz = act.dir.z * act.speed;
     if (params.damage) {
       for (const t of sim.bodies.values()) {
-        if (t === b || act.hit.has(t.id) || !isTargetable(t)) continue;
+        if (t === b || act.hit.has(t.id) || !isTargetable(t) || !isEnemy(sim, b, t)) continue;
         if (Math.hypot(t.x - b.x, t.z - b.z) > b.ch.radius + t.ch.radius + 0.35 || Math.abs(t.y - b.y) > 1.2) continue;
         act.hit.add(t.id);
-        applyHit(sim, b, t, { damage: params.damage, dir: act.dir, knockback: params.knockback ?? 8, lift: 3, interrupt: true, tipo: params.tipo, heavy: params.heavy });
+        applyHit(sim, b, t, { damage: params.damage, dir: act.dir, knockback: params.knockback ?? 8, lift: 3, interrupt: true, tipo: params.tipo, heavy: params.heavy, effect: params.effect });
       }
     }
     if (act.t >= act.dur) { b.vx *= 0.25; b.vz *= 0.25; return true; }

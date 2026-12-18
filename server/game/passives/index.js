@@ -4,7 +4,7 @@
 //   speedMul(sim, b, params) -> número
 // El JSON del personaje elige cuál usa ("pasiva": { "id", "params" }).
 import { spiderSense } from './spiderSense.js';
-import { unstableSerum, unbreakable, hydraRecovery, elasticBody, stalker } from './simple.js';
+import { unstableSerum, unbreakable, hydraRecovery, elasticBody, stalker, electricCharge } from './simple.js';
 
 export const PASSIVES = {
   sentidoAracnido: spiderSense,
@@ -13,6 +13,7 @@ export const PASSIVES = {
   recuperacionHydra: hydraRecovery,
   cuerpoElastico: elasticBody,
   acecho: stalker,
+  cargaElectrica: electricCharge,
 };
 
 export function runPassive(sim, b, hook, value) {

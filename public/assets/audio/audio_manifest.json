@@ -1,0 +1,980 @@
+{
+  "info": "Sonidos esperados. Coloca tus archivos con estos nombres en public/assets/audio/<carpeta>/. Si falta uno, el juego sigue sin ese sonido.",
+  "generado": "2026-12-18T23:23:07.739Z",
+  "voces": [
+    "esfuerzo",
+    "dano",
+    "muerte",
+    "frase",
+    "risa",
+    "final"
+  ],
+  "personajes": {
+    "black-panther": {
+      "nombre": "Black Panther",
+      "voz": "Esfuerzo más grave.",
+      "eventos": {
+        "esfuerzo": [
+          {
+            "archivo": "effort_01.mp3",
+            "ruta": "/assets/audio/black-panther/effort_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_02.mp3",
+            "ruta": "/assets/audio/black-panther/effort_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_03.mp3",
+            "ruta": "/assets/audio/black-panther/effort_03.mp3",
+            "existe": false
+          }
+        ],
+        "dano": [
+          {
+            "archivo": "hurt_01.mp3",
+            "ruta": "/assets/audio/black-panther/hurt_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "hurt_02.mp3",
+            "ruta": "/assets/audio/black-panther/hurt_02.mp3",
+            "existe": false
+          }
+        ],
+        "muerte": [
+          {
+            "archivo": "death_01.mp3",
+            "ruta": "/assets/audio/black-panther/death_01.mp3",
+            "existe": false
+          }
+        ],
+        "habilidad": [
+          {
+            "archivo": "special_01.mp3",
+            "ruta": "/assets/audio/black-panther/special_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "special_02.mp3",
+            "ruta": "/assets/audio/black-panther/special_02.mp3",
+            "existe": false
+          }
+        ],
+        "final": [
+          {
+            "archivo": "final_01.mp3",
+            "ruta": "/assets/audio/black-panther/final_01.mp3",
+            "existe": false
+          }
+        ]
+      }
+    },
+    "capitan-america": {
+      "nombre": "Capitán América",
+      "voz": "Frases y esfuerzo.",
+      "eventos": {
+        "esfuerzo": [
+          {
+            "archivo": "effort_01.mp3",
+            "ruta": "/assets/audio/capitan-america/effort_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_02.mp3",
+            "ruta": "/assets/audio/capitan-america/effort_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_03.mp3",
+            "ruta": "/assets/audio/capitan-america/effort_03.mp3",
+            "existe": false
+          }
+        ],
+        "dano": [
+          {
+            "archivo": "hurt_01.mp3",
+            "ruta": "/assets/audio/capitan-america/hurt_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "hurt_02.mp3",
+            "ruta": "/assets/audio/capitan-america/hurt_02.mp3",
+            "existe": false
+          }
+        ],
+        "muerte": [
+          {
+            "archivo": "death_01.mp3",
+            "ruta": "/assets/audio/capitan-america/death_01.mp3",
+            "existe": false
+          }
+        ],
+        "habilidad": [
+          {
+            "archivo": "special_01.mp3",
+            "ruta": "/assets/audio/capitan-america/special_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "special_02.mp3",
+            "ruta": "/assets/audio/capitan-america/special_02.mp3",
+            "existe": false
+          }
+        ],
+        "final": [
+          {
+            "archivo": "final_01.mp3",
+            "ruta": "/assets/audio/capitan-america/final_01.mp3",
+            "existe": false
+          }
+        ],
+        "frase": [
+          {
+            "archivo": "phrase_01.mp3",
+            "ruta": "/assets/audio/capitan-america/phrase_01.mp3",
+            "existe": false,
+            "texto": "Podría hacer esto todo el día"
+          }
+        ]
+      }
+    },
+    "duende-verde": {
+      "nombre": "Duende Verde",
+      "voz": "Risas al lanzar bombas; explosión en cada bomba.",
+      "eventos": {
+        "esfuerzo": [
+          {
+            "archivo": "effort_01.mp3",
+            "ruta": "/assets/audio/duende-verde/effort_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_02.mp3",
+            "ruta": "/assets/audio/duende-verde/effort_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_03.mp3",
+            "ruta": "/assets/audio/duende-verde/effort_03.mp3",
+            "existe": false
+          }
+        ],
+        "dano": [
+          {
+            "archivo": "hurt_01.mp3",
+            "ruta": "/assets/audio/duende-verde/hurt_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "hurt_02.mp3",
+            "ruta": "/assets/audio/duende-verde/hurt_02.mp3",
+            "existe": false
+          }
+        ],
+        "muerte": [
+          {
+            "archivo": "death_01.mp3",
+            "ruta": "/assets/audio/duende-verde/death_01.mp3",
+            "existe": false
+          }
+        ],
+        "habilidad": [
+          {
+            "archivo": "special_01.mp3",
+            "ruta": "/assets/audio/duende-verde/special_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "special_02.mp3",
+            "ruta": "/assets/audio/duende-verde/special_02.mp3",
+            "existe": false
+          }
+        ],
+        "final": [
+          {
+            "archivo": "final_01.mp3",
+            "ruta": "/assets/audio/duende-verde/final_01.mp3",
+            "existe": false
+          }
+        ],
+        "risa": [
+          {
+            "archivo": "laugh_01.mp3",
+            "ruta": "/assets/audio/duende-verde/laugh_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "laugh_02.mp3",
+            "ruta": "/assets/audio/duende-verde/laugh_02.mp3",
+            "existe": false
+          }
+        ],
+        "explosion": [
+          {
+            "archivo": "explosion_01.mp3",
+            "ruta": "/assets/audio/duende-verde/explosion_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "explosion_02.mp3",
+            "ruta": "/assets/audio/duende-verde/explosion_02.mp3",
+            "existe": false
+          }
+        ]
+      }
+    },
+    "electro": {
+      "nombre": "Electro",
+      "voz": "Aguda / chillona. Esfuerzos, risas y chasquidos eléctricos.",
+      "eventos": {
+        "esfuerzo": [
+          {
+            "archivo": "effort_01.mp3",
+            "ruta": "/assets/audio/electro/effort_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_02.mp3",
+            "ruta": "/assets/audio/electro/effort_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_03.mp3",
+            "ruta": "/assets/audio/electro/effort_03.mp3",
+            "existe": false
+          }
+        ],
+        "dano": [
+          {
+            "archivo": "hurt_01.mp3",
+            "ruta": "/assets/audio/electro/hurt_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "hurt_02.mp3",
+            "ruta": "/assets/audio/electro/hurt_02.mp3",
+            "existe": false
+          }
+        ],
+        "muerte": [
+          {
+            "archivo": "death_01.mp3",
+            "ruta": "/assets/audio/electro/death_01.mp3",
+            "existe": false
+          }
+        ],
+        "habilidad": [
+          {
+            "archivo": "special_01.mp3",
+            "ruta": "/assets/audio/electro/special_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "special_02.mp3",
+            "ruta": "/assets/audio/electro/special_02.mp3",
+            "existe": false
+          }
+        ],
+        "final": [
+          {
+            "archivo": "final_01.mp3",
+            "ruta": "/assets/audio/electro/final_01.mp3",
+            "existe": false
+          }
+        ],
+        "frase": [
+          {
+            "archivo": "phrase_01.mp3",
+            "ruta": "/assets/audio/electro/phrase_01.mp3",
+            "existe": false
+          }
+        ],
+        "risa": [
+          {
+            "archivo": "laugh_01.mp3",
+            "ruta": "/assets/audio/electro/laugh_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "laugh_02.mp3",
+            "ruta": "/assets/audio/electro/laugh_02.mp3",
+            "existe": false
+          }
+        ],
+        "electricidad": [
+          {
+            "archivo": "electric_01.mp3",
+            "ruta": "/assets/audio/electro/electric_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "electric_02.mp3",
+            "ruta": "/assets/audio/electro/electric_02.mp3",
+            "existe": false
+          }
+        ]
+      }
+    },
+    "ghost-rider": {
+      "nombre": "Ghost Rider",
+      "voz": "Grave.",
+      "eventos": {
+        "esfuerzo": [
+          {
+            "archivo": "effort_01.mp3",
+            "ruta": "/assets/audio/ghost-rider/effort_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_02.mp3",
+            "ruta": "/assets/audio/ghost-rider/effort_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_03.mp3",
+            "ruta": "/assets/audio/ghost-rider/effort_03.mp3",
+            "existe": false
+          }
+        ],
+        "dano": [
+          {
+            "archivo": "hurt_01.mp3",
+            "ruta": "/assets/audio/ghost-rider/hurt_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "hurt_02.mp3",
+            "ruta": "/assets/audio/ghost-rider/hurt_02.mp3",
+            "existe": false
+          }
+        ],
+        "muerte": [
+          {
+            "archivo": "death_01.mp3",
+            "ruta": "/assets/audio/ghost-rider/death_01.mp3",
+            "existe": false
+          }
+        ],
+        "habilidad": [
+          {
+            "archivo": "special_01.mp3",
+            "ruta": "/assets/audio/ghost-rider/special_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "special_02.mp3",
+            "ruta": "/assets/audio/ghost-rider/special_02.mp3",
+            "existe": false
+          }
+        ],
+        "final": [
+          {
+            "archivo": "final_01.mp3",
+            "ruta": "/assets/audio/ghost-rider/final_01.mp3",
+            "existe": false
+          }
+        ],
+        "frase": [
+          {
+            "archivo": "phrase_01.mp3",
+            "ruta": "/assets/audio/ghost-rider/phrase_01.mp3",
+            "existe": false
+          }
+        ],
+        "motor": [
+          {
+            "archivo": "engine_01.mp3",
+            "ruta": "/assets/audio/ghost-rider/engine_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "engine_02.mp3",
+            "ruta": "/assets/audio/ghost-rider/engine_02.mp3",
+            "existe": false
+          }
+        ],
+        "fuego": [
+          {
+            "archivo": "fire_01.mp3",
+            "ruta": "/assets/audio/ghost-rider/fire_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "fire_02.mp3",
+            "ruta": "/assets/audio/ghost-rider/fire_02.mp3",
+            "existe": false
+          }
+        ]
+      }
+    },
+    "moon-knight": {
+      "nombre": "Moon Knight",
+      "voz": "Sin voz (solo impactos genéricos).",
+      "eventos": {}
+    },
+    "mr-fantastico": {
+      "nombre": "Mr. Fantástico",
+      "voz": "Esfuerzo y sonido de goma.",
+      "eventos": {
+        "esfuerzo": [
+          {
+            "archivo": "effort_01.mp3",
+            "ruta": "/assets/audio/mr-fantastico/effort_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_02.mp3",
+            "ruta": "/assets/audio/mr-fantastico/effort_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_03.mp3",
+            "ruta": "/assets/audio/mr-fantastico/effort_03.mp3",
+            "existe": false
+          }
+        ],
+        "dano": [
+          {
+            "archivo": "hurt_01.mp3",
+            "ruta": "/assets/audio/mr-fantastico/hurt_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "hurt_02.mp3",
+            "ruta": "/assets/audio/mr-fantastico/hurt_02.mp3",
+            "existe": false
+          }
+        ],
+        "muerte": [
+          {
+            "archivo": "death_01.mp3",
+            "ruta": "/assets/audio/mr-fantastico/death_01.mp3",
+            "existe": false
+          }
+        ],
+        "habilidad": [
+          {
+            "archivo": "special_01.mp3",
+            "ruta": "/assets/audio/mr-fantastico/special_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "special_02.mp3",
+            "ruta": "/assets/audio/mr-fantastico/special_02.mp3",
+            "existe": false
+          }
+        ],
+        "final": [
+          {
+            "archivo": "final_01.mp3",
+            "ruta": "/assets/audio/mr-fantastico/final_01.mp3",
+            "existe": false
+          }
+        ],
+        "goma": [
+          {
+            "archivo": "rubber_01.mp3",
+            "ruta": "/assets/audio/mr-fantastico/rubber_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "rubber_02.mp3",
+            "ruta": "/assets/audio/mr-fantastico/rubber_02.mp3",
+            "existe": false
+          }
+        ]
+      }
+    },
+    "nightcrawler": {
+      "nombre": "Nightcrawler",
+      "voz": "Suave, con acento alemán.",
+      "eventos": {
+        "esfuerzo": [
+          {
+            "archivo": "effort_01.mp3",
+            "ruta": "/assets/audio/nightcrawler/effort_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_02.mp3",
+            "ruta": "/assets/audio/nightcrawler/effort_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_03.mp3",
+            "ruta": "/assets/audio/nightcrawler/effort_03.mp3",
+            "existe": false
+          }
+        ],
+        "dano": [
+          {
+            "archivo": "hurt_01.mp3",
+            "ruta": "/assets/audio/nightcrawler/hurt_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "hurt_02.mp3",
+            "ruta": "/assets/audio/nightcrawler/hurt_02.mp3",
+            "existe": false
+          }
+        ],
+        "muerte": [
+          {
+            "archivo": "death_01.mp3",
+            "ruta": "/assets/audio/nightcrawler/death_01.mp3",
+            "existe": false
+          }
+        ],
+        "habilidad": [
+          {
+            "archivo": "special_01.mp3",
+            "ruta": "/assets/audio/nightcrawler/special_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "special_02.mp3",
+            "ruta": "/assets/audio/nightcrawler/special_02.mp3",
+            "existe": false
+          }
+        ],
+        "final": [
+          {
+            "archivo": "final_01.mp3",
+            "ruta": "/assets/audio/nightcrawler/final_01.mp3",
+            "existe": false
+          }
+        ],
+        "frase": [
+          {
+            "archivo": "phrase_01.mp3",
+            "ruta": "/assets/audio/nightcrawler/phrase_01.mp3",
+            "existe": false,
+            "texto": "¿No podemos todos llevarnos bien?"
+          },
+          {
+            "archivo": "phrase_02.mp3",
+            "ruta": "/assets/audio/nightcrawler/phrase_02.mp3",
+            "existe": false,
+            "texto": "¡Consideren esto un acto de compasión!"
+          }
+        ]
+      }
+    },
+    "red-skull": {
+      "nombre": "Red Skull",
+      "voz": "Esfuerzo.",
+      "eventos": {
+        "esfuerzo": [
+          {
+            "archivo": "effort_01.mp3",
+            "ruta": "/assets/audio/red-skull/effort_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_02.mp3",
+            "ruta": "/assets/audio/red-skull/effort_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_03.mp3",
+            "ruta": "/assets/audio/red-skull/effort_03.mp3",
+            "existe": false
+          }
+        ],
+        "dano": [
+          {
+            "archivo": "hurt_01.mp3",
+            "ruta": "/assets/audio/red-skull/hurt_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "hurt_02.mp3",
+            "ruta": "/assets/audio/red-skull/hurt_02.mp3",
+            "existe": false
+          }
+        ],
+        "muerte": [
+          {
+            "archivo": "death_01.mp3",
+            "ruta": "/assets/audio/red-skull/death_01.mp3",
+            "existe": false
+          }
+        ],
+        "habilidad": [
+          {
+            "archivo": "special_01.mp3",
+            "ruta": "/assets/audio/red-skull/special_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "special_02.mp3",
+            "ruta": "/assets/audio/red-skull/special_02.mp3",
+            "existe": false
+          }
+        ],
+        "final": [
+          {
+            "archivo": "final_01.mp3",
+            "ruta": "/assets/audio/red-skull/final_01.mp3",
+            "existe": false
+          }
+        ]
+      }
+    },
+    "rogue": {
+      "nombre": "Rogue",
+      "voz": "Femenina, frases de tono seco, sin dulzura.",
+      "eventos": {
+        "esfuerzo": [
+          {
+            "archivo": "effort_01.mp3",
+            "ruta": "/assets/audio/rogue/effort_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_02.mp3",
+            "ruta": "/assets/audio/rogue/effort_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_03.mp3",
+            "ruta": "/assets/audio/rogue/effort_03.mp3",
+            "existe": false
+          }
+        ],
+        "dano": [
+          {
+            "archivo": "hurt_01.mp3",
+            "ruta": "/assets/audio/rogue/hurt_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "hurt_02.mp3",
+            "ruta": "/assets/audio/rogue/hurt_02.mp3",
+            "existe": false
+          }
+        ],
+        "muerte": [
+          {
+            "archivo": "death_01.mp3",
+            "ruta": "/assets/audio/rogue/death_01.mp3",
+            "existe": false
+          }
+        ],
+        "habilidad": [
+          {
+            "archivo": "special_01.mp3",
+            "ruta": "/assets/audio/rogue/special_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "special_02.mp3",
+            "ruta": "/assets/audio/rogue/special_02.mp3",
+            "existe": false
+          }
+        ],
+        "final": [
+          {
+            "archivo": "final_01.mp3",
+            "ruta": "/assets/audio/rogue/final_01.mp3",
+            "existe": false
+          }
+        ],
+        "frase": [
+          {
+            "archivo": "phrase_01.mp3",
+            "ruta": "/assets/audio/rogue/phrase_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "phrase_02.mp3",
+            "ruta": "/assets/audio/rogue/phrase_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "phrase_03.mp3",
+            "ruta": "/assets/audio/rogue/phrase_03.mp3",
+            "existe": false
+          }
+        ]
+      }
+    },
+    "spiderman": {
+      "nombre": "Spiderman",
+      "voz": "Esfuerzos y telaraña.",
+      "eventos": {
+        "esfuerzo": [
+          {
+            "archivo": "effort_01.mp3",
+            "ruta": "/assets/audio/spiderman/effort_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_02.mp3",
+            "ruta": "/assets/audio/spiderman/effort_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_03.mp3",
+            "ruta": "/assets/audio/spiderman/effort_03.mp3",
+            "existe": false
+          }
+        ],
+        "dano": [
+          {
+            "archivo": "hurt_01.mp3",
+            "ruta": "/assets/audio/spiderman/hurt_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "hurt_02.mp3",
+            "ruta": "/assets/audio/spiderman/hurt_02.mp3",
+            "existe": false
+          }
+        ],
+        "muerte": [
+          {
+            "archivo": "death_01.mp3",
+            "ruta": "/assets/audio/spiderman/death_01.mp3",
+            "existe": false
+          }
+        ],
+        "habilidad": [
+          {
+            "archivo": "special_01.mp3",
+            "ruta": "/assets/audio/spiderman/special_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "special_02.mp3",
+            "ruta": "/assets/audio/spiderman/special_02.mp3",
+            "existe": false
+          }
+        ],
+        "final": [
+          {
+            "archivo": "final_01.mp3",
+            "ruta": "/assets/audio/spiderman/final_01.mp3",
+            "existe": false
+          }
+        ],
+        "telarana": [
+          {
+            "archivo": "web_01.mp3",
+            "ruta": "/assets/audio/spiderman/web_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "web_02.mp3",
+            "ruta": "/assets/audio/spiderman/web_02.mp3",
+            "existe": false
+          }
+        ]
+      }
+    },
+    "tormenta": {
+      "nombre": "Tormenta",
+      "voz": "Femenina y rígida.",
+      "eventos": {
+        "esfuerzo": [
+          {
+            "archivo": "effort_01.mp3",
+            "ruta": "/assets/audio/tormenta/effort_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_02.mp3",
+            "ruta": "/assets/audio/tormenta/effort_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_03.mp3",
+            "ruta": "/assets/audio/tormenta/effort_03.mp3",
+            "existe": false
+          }
+        ],
+        "dano": [
+          {
+            "archivo": "hurt_01.mp3",
+            "ruta": "/assets/audio/tormenta/hurt_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "hurt_02.mp3",
+            "ruta": "/assets/audio/tormenta/hurt_02.mp3",
+            "existe": false
+          }
+        ],
+        "muerte": [
+          {
+            "archivo": "death_01.mp3",
+            "ruta": "/assets/audio/tormenta/death_01.mp3",
+            "existe": false
+          }
+        ],
+        "habilidad": [
+          {
+            "archivo": "special_01.mp3",
+            "ruta": "/assets/audio/tormenta/special_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "special_02.mp3",
+            "ruta": "/assets/audio/tormenta/special_02.mp3",
+            "existe": false
+          }
+        ],
+        "final": [
+          {
+            "archivo": "final_01.mp3",
+            "ruta": "/assets/audio/tormenta/final_01.mp3",
+            "existe": false
+          }
+        ],
+        "frase": [
+          {
+            "archivo": "phrase_01.mp3",
+            "ruta": "/assets/audio/tormenta/phrase_01.mp3",
+            "existe": false,
+            "texto": "Soy Tormenta, la señora de los elementos. Enfréntate a mi furia."
+          },
+          {
+            "archivo": "phrase_02.mp3",
+            "ruta": "/assets/audio/tormenta/phrase_02.mp3",
+            "existe": false,
+            "texto": "¡Invoco los vientos árticos!"
+          }
+        ],
+        "viento": [
+          {
+            "archivo": "wind_01.mp3",
+            "ruta": "/assets/audio/tormenta/wind_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "wind_02.mp3",
+            "ruta": "/assets/audio/tormenta/wind_02.mp3",
+            "existe": false
+          }
+        ],
+        "trueno": [
+          {
+            "archivo": "thunder_01.mp3",
+            "ruta": "/assets/audio/tormenta/thunder_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "thunder_02.mp3",
+            "ruta": "/assets/audio/tormenta/thunder_02.mp3",
+            "existe": false
+          }
+        ]
+      }
+    }
+  },
+  "genericos": {
+    "impacto": [
+      {
+        "archivo": "hit_01.mp3",
+        "ruta": "/assets/audio/generic/hit_01.mp3",
+        "existe": false
+      },
+      {
+        "archivo": "hit_02.mp3",
+        "ruta": "/assets/audio/generic/hit_02.mp3",
+        "existe": false
+      },
+      {
+        "archivo": "hit_03.mp3",
+        "ruta": "/assets/audio/generic/hit_03.mp3",
+        "existe": false
+      }
+    ],
+    "impacto_fuerte": [
+      {
+        "archivo": "hit_heavy_01.mp3",
+        "ruta": "/assets/audio/generic/hit_heavy_01.mp3",
+        "existe": false
+      }
+    ],
+    "explosion": [
+      {
+        "archivo": "explosion_01.mp3",
+        "ruta": "/assets/audio/generic/explosion_01.mp3",
+        "existe": false
+      },
+      {
+        "archivo": "explosion_02.mp3",
+        "ruta": "/assets/audio/generic/explosion_02.mp3",
+        "existe": false
+      }
+    ],
+    "trueno": [
+      {
+        "archivo": "thunder_01.mp3",
+        "ruta": "/assets/audio/generic/thunder_01.mp3",
+        "existe": false
+      }
+    ],
+    "congelar": [
+      {
+        "archivo": "freeze_01.mp3",
+        "ruta": "/assets/audio/generic/freeze_01.mp3",
+        "existe": false
+      }
+    ],
+    "fuego": [
+      {
+        "archivo": "fire_01.mp3",
+        "ruta": "/assets/audio/generic/fire_01.mp3",
+        "existe": false
+      }
+    ],
+    "teletransporte": [
+      {
+        "archivo": "teleport_01.mp3",
+        "ruta": "/assets/audio/generic/teleport_01.mp3",
+        "existe": false
+      }
+    ],
+    "voltereta": [
+      {
+        "archivo": "roll_01.mp3",
+        "ruta": "/assets/audio/generic/roll_01.mp3",
+        "existe": false
+      }
+    ],
+    "ko": [
+      {
+        "archivo": "ko_01.mp3",
+        "ruta": "/assets/audio/generic/ko_01.mp3",
+        "existe": false
+      }
+    ],
+    "bandera_tomada": [
+      {
+        "archivo": "flag_take_01.mp3",
+        "ruta": "/assets/audio/generic/flag_take_01.mp3",
+        "existe": false
+      }
+    ],
+    "bandera_captura": [
+      {
+        "archivo": "flag_capture_01.mp3",
+        "ruta": "/assets/audio/generic/flag_capture_01.mp3",
+        "existe": false
+      }
+    ],
+    "victoria": [
+      {
+        "archivo": "victory_01.mp3",
+        "ruta": "/assets/audio/generic/victory_01.mp3",
+        "existe": false
+      }
+    ]
+  },
+  "faltan": 144,
+  "total": 144
+}

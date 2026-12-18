@@ -1,12 +1,13 @@
 // Control: agarre que inmoviliza y comprime (Mr. Fantástico A+B).
 import { applyHit, isTargetable } from '../combat.js';
+import { isEnemy } from '../teams.js';
 
 export const grab = {
   start(sim, b, params) {
     const reach = params.reach ?? 3.5;
     let best = null;
     for (const t of sim.bodies.values()) {
-      if (t === b || !isTargetable(t)) continue;
+      if (t === b || !isTargetable(t) || !isEnemy(sim, b, t)) continue;
       const dx = t.x - b.x, dz = t.z - b.z, d = Math.hypot(dx, dz);
       if (d - t.ch.radius > b.ch.radius + reach || d < 0.01) continue;
       const dot = (dx * b.face.x + dz * b.face.z) / d;
@@ -25,7 +26,13 @@ export const grab = {
     act.t += dt;
     const t = act.target && sim.bodies.get(act.target);
     if (t && !t.ko) {
-      b.webLine = { x: t.x, y: t.y + t.ch.height * 0.5, z: t.z, t: 0.05 };
+      // Cadena de Ghost Rider: además jala al atrapado hacia él.
+      if (params.pull) {
+        const dx = b.x - t.x, dz = b.z - t.z, d = Math.hypot(dx, dz);
+        const min = b.ch.radius + t.ch.radius + 0.3;
+        if (d > min) { const k = Math.min(d - min, params.pull * dt); t.x += (dx / d) * k; t.z += (dz / d) * k; }
+      }
+      b.webLine = { x: t.x, y: t.y + t.ch.height * 0.5, z: t.z, t: 0.05, color: params.line };
       const ticks = params.ticks ?? 4;
       const due = Math.floor((act.t / act.dur) * ticks);
       while (act.ticks < Math.min(ticks, due + 1) && act.t > 0.1) {

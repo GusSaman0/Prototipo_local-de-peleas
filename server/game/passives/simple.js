@@ -58,3 +58,12 @@ export const stalker = {
     return { ...hit, damage: (hit.damage || 0) * (1 + (p?.bonus ?? 0.5)) };
   },
 };
+
+// Electro: acumula carga al golpear (sistema genérico "carga"). Con la carga llena, sus golpes simples aturden.
+export const electricCharge = {
+  onTick(sim, b) { b.passive.ready = !!b.energy && b.energy.v >= b.energy.max; },
+  modifyOutgoing(sim, b, hit, p) {
+    if (!b.passive.ready || !hit.basic) return hit;
+    return { ...hit, stun: Math.max(hit.stun ?? 0, p?.stun ?? 0.5) };
+  },
+};

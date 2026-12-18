@@ -1,5 +1,6 @@
 // Combos finales con lógica propia (genéricos y configurables por JSON).
 import { applyHit, isTargetable } from '../combat.js';
+import { isEnemy } from '../teams.js';
 import { zone } from './areas.js';
 
 // Duende Verde A+A+X+B+B: vuela en línea recta con el planeador y suelta bombas a lo largo del recorrido.
@@ -33,7 +34,7 @@ export const dance = {
   start(sim, b, params) {
     const range = params.range ?? 8;
     const targets = [...sim.bodies.values()]
-      .filter((t) => t !== b && isTargetable(t) && Math.hypot(t.x - b.x, t.z - b.z) <= range)
+      .filter((t) => t !== b && isTargetable(t) && isEnemy(sim, b, t) && Math.hypot(t.x - b.x, t.z - b.z) <= range)
       .sort((p, q) => Math.hypot(p.x - b.x, p.z - b.z) - Math.hypot(q.x - b.x, q.z - b.z))
       .slice(0, params.maxTargets ?? 3)
       .map((t) => t.id);

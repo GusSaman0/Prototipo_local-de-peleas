@@ -51,8 +51,9 @@ export class Renderer {
     for (const p of players) if (this.models.has(p.id)) this.plates.sync(p.id, p);
   }
 
-  buildMatch({ map, objectTypes }) {
+  buildMatch({ map, objectTypes, teams }) {
     this.clearMatch();
+    this.teams = teams || null;
     this.map = map;
     this.types = new Map(objectTypes.map((t) => [t.id, t]));
     const g = new THREE.Group();
@@ -104,6 +105,8 @@ export class Renderer {
     this.objModels.clear();
     this.effects.clear();
     this.plates.clear();
+    for (const e of this.flags?.values() || []) { this.scene.remove(e.g, e.base); disposeModel({ group: e.g }); e.base.geometry.dispose(); }
+    this.flags = new Map();
     this.buf = [];
     this.offset = null;
     this.follow.ready = false;
@@ -172,7 +175,7 @@ export class Renderer {
         poseCharacter(m, { ...s, y, moving, speed }, time, dt);
 
         const hidden = s.fx & FX.hidden;
-        this.effects.syncLine(s.id, { x, y: y + ch.height * 0.65, z }, hidden ? null : s.ln, ch.lineColor);
+        this.effects.syncLine(s.id, { x, y: y + ch.height * 0.65, z }, hidden ? null : s.ln, s.lc || ch.lineColor);
         if (!hidden) points.push({ x, y, z });
         this.tmp.set(x, y + ch.height + 0.55, z);
         this.plates.update(s.id, this.tmp, this.camera, w, h, s.hp, s.mhp, s.st === 'ko', !hidden && (info?.connected ?? true));
@@ -201,6 +204,7 @@ export class Renderer {
       }
       for (const [u, m] of this.objModels) if (!seenO.has(u)) { this.scene.remove(m.group); disposeModel(m); this.objModels.delete(u); }
 
+      this.syncFlags(cur.m?.fl, time);
       this.effects.syncProjectiles(cur.j, prevJ, alpha);
       this.effects.syncAreas(cur.ar, time);
     }
@@ -210,11 +214,41 @@ export class Renderer {
     this.renderer.render(this.scene, this.camera);
   }
 
+  // Captura la bandera: base (aro) y bandera de cada equipo. La que lleva un jugador se dibuja en su espalda.
+  syncFlags(list, time) {
+    if (!list) return;
+    if (!this.flags) this.flags = new Map();
+    for (const f of list) {
+      let e = this.flags.get(f.t);
+      const color = this.teamColor(f.t);
+      if (!e) {
+        const g = new THREE.Group();
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.6, 6), new THREE.MeshLambertMaterial({ color: '#dee2e6' }));
+        pole.position.y = 1.3;
+        const cloth = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.75), new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
+        cloth.position.set(0.62, 2.2, 0);
+        g.add(pole, cloth);
+        const base = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.1, 32), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.6, side: THREE.DoubleSide }));
+        base.rotation.x = -Math.PI / 2;
+        base.position.set(f.hx, 0.03, f.hz);
+        this.scene.add(g, base);
+        e = { g, cloth, base };
+        this.flags.set(f.t, e);
+      }
+      e.g.visible = !f.c;   // portada: la dibuja el modelo del jugador
+      e.g.position.set(f.x, f.y, f.z);
+      e.cloth.rotation.y = Math.sin(time * 3) * 0.3;
+      e.base.material.opacity = f.d ? 0.25 + 0.25 * Math.abs(Math.sin(time * 4)) : 0.6;
+    }
+  }
+
+  teamColor(id) { return this.teams?.find((t) => t.id === id)?.color || '#ffffff'; }
+
   // Eventos de la simulación que solo son visuales (escombros, chispas).
   onEvent(e) {
     if (!this.active) return;
     if (e.kind === 'break' && e.x !== undefined) this.effects.debris(e);
-    else if ((e.kind === 'counter' || e.kind === 'block' || e.kind === 'dodge' || e.kind === 'passive') && e.target) {
+    else if ((e.kind === 'counter' || e.kind === 'block' || e.kind === 'dodge' || e.kind === 'passive' || e.kind === 'identity' || e.kind === 'autoEvade' || e.kind === 'barrier') && e.target) {
       const m = this.models.get(e.target);
       if (m) this.effects.spark(m.group.position, m.h, e.kind);
     }

@@ -1,0 +1,206 @@
+{
+  "id": "moon-knight",
+  "name": "Moon Knight",
+  "color": "#e9ecef",
+  "radius": 0.46,
+  "height": 1.85,
+  "stats": {
+    "vida": 150,
+    "fuerza": 7,
+    "velocidad": 8,
+    "resistencia": 8,
+    "movilidad": 8,
+    "alcance": 7
+  },
+  "interact": [
+    "pickup",
+    "grab",
+    "vault"
+  ],
+  "interactDesc": [
+    "Recoger objetos y lanzarlos (B)",
+    "Cargar objetos medianos",
+    "X apuntando a un poste o edificio: salta y se impulsa desde él"
+  ],
+  "lineColor": "#e9ecef",
+  "voz": "Sin voz (solo impactos genéricos).",
+  "moves": {
+    "B": {
+      "ability": "punch",
+      "name": "Golpe lunar",
+      "desc": "Golpe rápido.",
+      "tipo": "golpe",
+      "anim": "spi/golpe"
+    },
+    "mantener B": {
+      "ability": "charge",
+      "name": "Golpe brutal",
+      "desc": "Carga y golpea (12 a 26).",
+      "tipo": "golpe",
+      "fuerte": true,
+      "anim": "cap/patada",
+      "params": {
+        "mode": "melee",
+        "minDamage": 12,
+        "maxDamage": 26,
+        "knockback": 13,
+        "knockdownChance": 0.4,
+        "cooldown": 0.9
+      }
+    },
+    "mantener A+B": {
+      "ability": "leap",
+      "name": "Salto al objeto",
+      "desc": "Mantén A y pulsa B: salta y cae junto al objeto más cercano (12 m).",
+      "tipo": "golpe",
+      "anim": "bp/saltoAtaque",
+      "params": {
+        "toObject": true,
+        "range": 12,
+        "cooldown": 4
+      }
+    },
+    "A+B": {
+      "ability": "projectile",
+      "name": "Medias lunas",
+      "desc": "Lanza 3 medias lunas en abanico.",
+      "tipo": "proyectil",
+      "anim": "cap/lanzar",
+      "params": {
+        "count": 3,
+        "spread": 0.22,
+        "speed": 20,
+        "range": 10,
+        "damage": 7,
+        "shape": "crescent",
+        "color": "#f8f9fa",
+        "cooldown": 2.5
+      }
+    },
+    "A+X": {
+      "ability": "leap",
+      "name": "Salto impulsado",
+      "desc": "Con la rueda: salto largo hacia delante. Sin tocarla: salto alto.",
+      "tipo": "golpe",
+      "anim": "bp/saltoAtaque",
+      "params": {
+        "forward": 9,
+        "jump": 9,
+        "upJump": 15,
+        "cooldown": 3
+      }
+    },
+    "A+Y": {
+      "ability": "guard",
+      "name": "Postura con bastones",
+      "desc": "Mantén Y: bloquea de frente (−60 % daño).",
+      "tipo": "golpe",
+      "anim": "cap/guardia",
+      "params": {
+        "reduction": 0.6,
+        "moveFactor": 0.3,
+        "cooldown": 0.5
+      }
+    },
+    "A+X+Y+B+B+B": {
+      "ability": "identity",
+      "name": "Cambio a Mr. Knight",
+      "desc": "Cambia de identidad (y regresa con la misma secuencia).",
+      "tipo": "golpe",
+      "anim": "bp/giro",
+      "animPendiente": "Cambio de identidad (usa giro de Black Panther)",
+      "params": {
+        "to": "mr-knight",
+        "cooldown": 3
+      }
+    }
+  },
+  "identidades": {
+    "mr-knight": {
+      "name": "Mr. Knight",
+      "color": "#f8f9fa",
+      "textura": "mr-knight",
+      "quitar": [
+        "A+B"
+      ],
+      "movimientos": {
+        "X+B": {
+          "ability": "punch",
+          "name": "Ataque fuerte",
+          "desc": "Golpe pesado que puede derribar.",
+          "tipo": "golpe",
+          "fuerte": true,
+          "anim": "cap/patada",
+          "params": {
+            "damageMul": 2,
+            "knockback": 12,
+            "lift": 3,
+            "knockdownChance": 0.4,
+            "extraRecovery": 0.12,
+            "cooldown": 2
+          }
+        },
+        "X+A": {
+          "ability": "leap",
+          "name": "Salto de empuje",
+          "desc": "Salta hacia delante y empuja a los de enfrente.",
+          "tipo": "golpe",
+          "anim": "bp/saltoAtaque",
+          "params": {
+            "forwardOnly": true,
+            "forward": 8,
+            "jump": 8,
+            "push": {
+              "range": 2.6,
+              "knockback": 13,
+              "damage": 6
+            },
+            "color": "#f8f9fa",
+            "cooldown": 4
+          }
+        },
+        "X+Y": {
+          "ability": "punch",
+          "name": "Empujón",
+          "desc": "Empuja lejos al jugador de adelante.",
+          "tipo": "golpe",
+          "anim": "cap/empujar",
+          "params": {
+            "damage": 4,
+            "knockback": 15,
+            "reachMul": 1.2,
+            "cooldown": 1.5
+          }
+        },
+        "A+X+Y+B+B+B": {
+          "ability": "identity",
+          "name": "Volver a Moon Knight",
+          "desc": "Regresa a Moon Knight.",
+          "tipo": "golpe",
+          "anim": "bp/giro",
+          "params": {
+            "cooldown": 3
+          }
+        }
+      }
+    }
+  },
+  "sonidos": {},
+  "modelo": {
+    "textura": "moon-knight",
+    "estilo": "bp",
+    "extras": [
+      {
+        "tipo": "capa",
+        "color": "#f2f2ee",
+        "sin": "mr-knight"
+      },
+      {
+        "tipo": "baston",
+        "color": "#d8d8d2",
+        "solo": "mr-knight"
+      }
+    ]
+  },
+  "icono": "/assets/icons/moon-knight.png"
+}

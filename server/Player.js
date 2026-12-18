@@ -58,7 +58,7 @@ export class Player {
   publicInfo() {
     return {
       id: this.id, name: this.name, color: this.color,
-      characterId: this.characterId, ready: this.ready, connected: this.connected, bot: !!this.bot,
+      characterId: this.characterId, ready: this.ready, connected: this.connected, bot: !!this.bot, team: this.team || null,
     };
   }
 }

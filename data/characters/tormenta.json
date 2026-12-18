@@ -1,0 +1,165 @@
+{
+  "id": "tormenta",
+  "name": "Tormenta",
+  "color": "#90e0ef",
+  "radius": 0.44,
+  "height": 1.8,
+  "stats": {
+    "vida": 135,
+    "fuerza": 4,
+    "velocidad": 7,
+    "resistencia": 6,
+    "movilidad": 10,
+    "alcance": 10
+  },
+  "interact": [
+    "pickup",
+    "terminal"
+  ],
+  "interactDesc": [
+    "Recoger objetos pequeños y lanzarlos (B)",
+    "Activar terminales"
+  ],
+  "lineColor": "#e0fbfc",
+  "voz": "Femenina y rígida.",
+  "frases": {
+    "phrase_01.mp3": "Soy Tormenta, la señora de los elementos. Enfréntate a mi furia.",
+    "phrase_02.mp3": "¡Invoco los vientos árticos!"
+  },
+  "moves": {
+    "B": {
+      "ability": "punch",
+      "name": "Golpe",
+      "desc": "Golpe rápido.",
+      "tipo": "golpe",
+      "anim": "spi/golpe"
+    },
+    "mantener B": {
+      "ability": "beam",
+      "name": "Rayo concentrado",
+      "desc": "Carga y suelta un rayo recto (8 a 20).",
+      "tipo": "proyectil",
+      "fuerte": true,
+      "anim": "spi/disparo",
+      "sonido": "trueno",
+      "params": {
+        "minDamage": 8,
+        "maxDamage": 20,
+        "range": 11,
+        "width": 0.7,
+        "color": "#e0fbfc",
+        "cooldown": 1.2
+      }
+    },
+    "A+B": {
+      "ability": "bolt",
+      "name": "Rayo dirigido",
+      "desc": "Levanta la mano y cae un rayo sobre el rival más cercano en la dirección de la rueda (12 m).",
+      "tipo": "area",
+      "anim": "spi/disparo",
+      "sonido": "trueno",
+      "params": {
+        "range": 12,
+        "damage": 13,
+        "stun": 0.4,
+        "radius": 1.2,
+        "color": "#e0fbfc",
+        "cooldown": 2.5
+      }
+    },
+    "A+X": {
+      "ability": "flight",
+      "name": "Corrientes de viento",
+      "desc": "Vuela libremente 5 s (35 % más rápida). Repetir A›X para bajar.",
+      "tipo": "golpe",
+      "anim": "cap/salto",
+      "animPendiente": "Vuelo (usa salto de Cap en pausa)",
+      "sonido": "viento",
+      "params": {
+        "duration": 5,
+        "speedMul": 1.35,
+        "cooldown": 10
+      }
+    },
+    "A+Y": {
+      "ability": "guard",
+      "name": "Corriente de aire",
+      "desc": "2 s: desvía proyectiles que llegan de frente y reduce 50 % el daño frontal.",
+      "tipo": "area",
+      "anim": "cap/guardia",
+      "sonido": "viento",
+      "params": {
+        "duration": 2,
+        "reduction": 0.5,
+        "deflect": true,
+        "moveFactor": 0.5,
+        "actionType": "wind",
+        "cooldown": 6
+      }
+    },
+    "A+A+A+A+X+X": {
+      "ability": "storm",
+      "name": "Tormenta",
+      "desc": "Genera una tormenta que crece hasta 7 m, ralentiza y lanza rayos a los rivales dentro por 6 s.",
+      "tipo": "area",
+      "final": true,
+      "fuerte": true,
+      "anim": "spi/disparo",
+      "sonido": "final",
+      "params": {
+        "radius": 7,
+        "duration": 6,
+        "strikeEvery": 0.6,
+        "damage": 8,
+        "slow": 0.4,
+        "color": "#90e0ef",
+        "cooldown": 18
+      }
+    }
+  },
+  "sonidos": {
+    "esfuerzo": [
+      "effort_01.mp3",
+      "effort_02.mp3",
+      "effort_03.mp3"
+    ],
+    "dano": [
+      "hurt_01.mp3",
+      "hurt_02.mp3"
+    ],
+    "muerte": [
+      "death_01.mp3"
+    ],
+    "habilidad": [
+      "special_01.mp3",
+      "special_02.mp3"
+    ],
+    "final": [
+      "final_01.mp3"
+    ],
+    "frase": [
+      "phrase_01.mp3",
+      "phrase_02.mp3"
+    ],
+    "viento": [
+      "wind_01.mp3",
+      "wind_02.mp3"
+    ],
+    "trueno": [
+      "thunder_01.mp3",
+      "thunder_02.mp3"
+    ]
+  },
+  "modelo": {
+    "textura": "tormenta",
+    "estilo": "spi",
+    "extras": [
+      {
+        "tipo": "capa",
+        "color": "#1b1b22",
+        "largo": 0.55
+      }
+    ]
+  },
+  "icono": "/assets/icons/tormenta.png"
+}

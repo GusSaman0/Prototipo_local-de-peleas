@@ -7,6 +7,7 @@ import { loadRig, RigAnimator } from './rigged.js';
 const FX = {
   slow: 1, root: 2, down: 4, invuln: 8, dodge: 16, prep: 32, glide: 64, flash: 128, hidden: 256, smoke: 512, stun: 1024,
   guard: 2048, dr: 4096, evade: 8192, counter: 16384, cue: 32768, ready: 65536, noShield: 131072,
+  freeze: 1 << 18, burn: 1 << 19, barrier: 1 << 20, fly: 1 << 21, haste: 1 << 22, autoEvade: 1 << 23, invisible: 1 << 24,
 };
 export { FX };
 
@@ -108,12 +109,16 @@ export function createCharacterModel(ch, playerColor = null) {
     group.add(ring);
   }
 
-  const m = { ch, r, h, group, pivot, tilt, body, bodyMat, fist, board, cage, slowMark, ring, shieldG, hasShield, aura, cue, readyMark, kinetic, stunMark, yaw: 0, squash: 1, roll: 0, lean: 0, rig: null };
+  // Fase 5: hielo, fuego, barrera, esquiva automática, carga (pips), bandera en la espalda y moto.
+  const extra = buildStatusFx(ch, r, h, group, pivot);
+
+  const m = { ch, r, h, group, pivot, tilt, body, bodyMat, fist, board, cage, slowMark, ring, shieldG, hasShield, aura, cue, readyMark, kinetic, stunMark, yaw: 0, squash: 1, roll: 0, lean: 0, rig: null, ...extra, idn: null };
   // Modelo riggeado (GLB): reemplaza a la cápsula cuando termina de cargar.
   if (ch.modelo) {
     loadRig(ch.modelo.archivo).then((gltf) => {
       if (m.disposed) return;
-      m.rig = new RigAnimator(gltf, ch.modelo, h);
+      m.rig = new RigAnimator(gltf, ch.modelo, h, ch);
+      shieldG.visible = false; m.hasShield = false;   // el modelo trae su propio escudo (adorno)
       m.rig.root.rotation.y = Math.PI / 2;   // el modelo mira a +Z; el juego usa +X como "al frente"
       m.rig.material.transparent = true;
       pivot.add(m.rig.root);
@@ -136,6 +141,7 @@ export function poseCharacter(m, s, time, dt = 1 / 60) {
   m.yaw += d * k(16);
   m.pivot.rotation.y = m.yaw;
 
+  poseStatusFx(m, s, time, fx);
   if (m.rig) { poseRigged(m, s, time, dt, fx); return; }
   const down = s.st === 'ko' || fx & FX.down;
   m.roll += ((down ? 1 : 0) - m.roll) * k(12);
@@ -160,7 +166,7 @@ export function poseCharacter(m, s, time, dt = 1 / 60) {
     m.tilt.position.set(c * Math.sin(th), c - c * Math.cos(th), 0);
   }
 
-  m.bodyMat.opacity = s.st === 'ko' ? 0.3 : fx & FX.evade ? 0.55 : fx & FX.invuln ? (Math.sin(time * 30) > 0 ? 0.45 : 0.85) : 1;
+  m.bodyMat.opacity = s.st === 'ko' ? 0.3 : fx & FX.invisible ? 0.1 : fx & FX.evade ? 0.55 : fx & FX.invuln ? (Math.sin(time * 30) > 0 ? 0.45 : 0.85) : 1;
   // Destello: blanco al recibir golpe; pulso al cargar (más rápido cuanto más cargado); blanco suave en contra.
   const charge = fx & FX.prep && s.ch ? s.ch : 0;
   if (fx & FX.flash) { m.bodyMat.emissive.set('#ffffff'); m.bodyMat.emissiveIntensity = 0.8; }
@@ -201,14 +207,97 @@ export function poseCharacter(m, s, time, dt = 1 / 60) {
   }
 }
 
+// ---------- efectos de estado de la Fase 5 (sirven igual para cápsula y modelo) ----------
+const mb = (color, extra = {}) => new THREE.MeshBasicMaterial({ color, transparent: true, ...extra });
+
+function buildStatusFx(ch, r, h, group, pivot) {
+  const ice = new THREE.Mesh(new THREE.BoxGeometry(r * 2.6, h * 1.1, r * 2.6), new THREE.MeshLambertMaterial({ color: '#a8e6ff', transparent: true, opacity: 0.45, flatShading: true }));
+  ice.position.y = h * 0.55; ice.visible = false; group.add(ice);
+
+  const fire = new THREE.Group();
+  for (let i = 0; i < 7; i++) {
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.6, 5), mb(i % 2 ? '#ff7b00' : '#ffd60a', { opacity: 0.85 }));
+    const a = (i / 7) * Math.PI * 2;
+    f.userData.base = { x: Math.cos(a) * r * 0.9, z: Math.sin(a) * r * 0.9, y: 0.3 + (i % 3) * h * 0.25 };
+    fire.add(f);
+  }
+  fire.visible = false; group.add(fire);
+
+  const barrier = new THREE.Mesh(new THREE.IcosahedronGeometry(Math.max(r + 0.45, h * 0.68), 1), mb('#ffd60a', { wireframe: true, opacity: 0.7 }));
+  barrier.position.y = h / 2; barrier.visible = false; group.add(barrier);
+
+  const evadeMark = new THREE.Mesh(new THREE.TorusGeometry(r + 0.25, 0.04, 4, 20), mb('#7b2cbf', { opacity: 0.8 }));
+  evadeMark.rotation.x = Math.PI / 2; evadeMark.visible = false; group.add(evadeMark);
+
+  const pips = new THREE.Group();
+  for (let i = 0; i < 5; i++) { const p = new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), mb('#ffd60a')); p.visible = false; pips.add(p); }
+  pips.position.y = h + 0.2; group.add(pips);
+
+  // Bandera en la espalda (color del equipo dueño de la bandera).
+  const flag = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 5), new THREE.MeshLambertMaterial({ color: '#dee2e6' }));
+  pole.position.y = 0.8;
+  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.45), new THREE.MeshLambertMaterial({ color: '#ffffff', side: THREE.DoubleSide }));
+  cloth.position.set(0, 1.35, 0.36); cloth.rotation.y = Math.PI / 2;
+  flag.add(pole, cloth);
+  flag.position.set(-r - 0.05, h * 0.5, 0);
+  flag.visible = false; pivot.add(flag);
+
+  // Moto (Ghost Rider): cuerpo, ruedas y llamas.
+  const bike = new THREE.Group();
+  const dark = new THREE.MeshLambertMaterial({ color: '#212529', flatShading: true });
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.35, 0.35), dark); frame.position.y = 0.55;
+  const tank = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.3, 0.45), new THREE.MeshLambertMaterial({ color: '#6c757d', flatShading: true })); tank.position.set(0.3, 0.8, 0);
+  bike.add(frame, tank);
+  for (const x of [-0.75, 0.8]) {
+    const w = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.12, 6, 12), mb('#ff7b00', { opacity: 0.95 }));
+    w.position.set(x, 0.38, 0); bike.add(w);
+  }
+  bike.visible = false; pivot.add(bike);
+
+  return { ice, fire, barrier, evadeMark, pips, flag, flagCloth: cloth, bike };
+}
+
+const TEAM_COLORS = { rojo: '#e63946', azul: '#3a86ff', verde: '#2a9d8f', amarillo: '#ffb703' };
+
+function poseStatusFx(m, s, time, fx) {
+  if (!m.ice) return;
+  m.ice.visible = !!(fx & FX.freeze);
+  m.fire.visible = !!(fx & FX.burn) || s.st === 'fireDash' || s.st === 'ride';
+  if (m.fire.visible) m.fire.children.forEach((f, i) => {
+    const b = f.userData.base, k = (time * 3 + i * 0.37) % 1;
+    f.position.set(b.x, b.y + k * 0.6, b.z);
+    f.scale.setScalar(1 - k * 0.7);
+    f.material.opacity = 0.9 * (1 - k);
+  });
+  m.barrier.visible = !!(fx & FX.barrier);
+  if (m.barrier.visible) { m.barrier.rotation.y = time * 2; m.barrier.material.opacity = 0.45 + 0.25 * Math.abs(Math.sin(time * 12)); m.barrier.material.color.set(m.ch.color); }
+  m.evadeMark.visible = !!(fx & FX.autoEvade);
+  if (m.evadeMark.visible) m.evadeMark.position.y = m.h * 0.5 + Math.sin(time * 5) * m.h * 0.4;
+  const n = s.en || 0;
+  m.pips.children.forEach((p, i) => { p.visible = i < n && s.st !== 'ko'; const a = time * 3 + (i / 5) * Math.PI * 2; p.position.set(Math.cos(a) * 0.45, 0, Math.sin(a) * 0.45); });
+  m.flag.visible = !!s.fl;
+  if (s.fl) { m.flagCloth.material.color.set(TEAM_COLORS[s.fl] || '#ffffff'); m.flagCloth.rotation.x = Math.sin(time * 8) * 0.25; }
+  m.bike.visible = s.st === 'ride';
+  if (m.ring && s.tm) m.ring.material.color.set(TEAM_COLORS[s.tm] || '#ffffff');
+  // Cambio de identidad: otro color (cápsula) u otra textura (modelo).
+  if (s.idn !== m.idn) {
+    m.idn = s.idn || null;
+    const idt = m.idn && m.ch.identities?.[m.idn];
+    m.bodyMat.color.set(idt?.color || m.ch.color);
+    if (m.rig) m.rig.setIdentity?.(idt);
+  }
+}
+
 // Personaje con modelo: la animación hace el trabajo; aquí solo efectos de estado y marcadores.
 function poseRigged(m, s, time, dt, fx) {
   m.tilt.rotation.set(0, 0, 0);
   m.tilt.position.set(0, 0, 0);
   m.tilt.scale.set(1, 1, 1);
-  m.rig.update(s, s.moving, dt, s.speed || 0);
+  m.rig.update(s, s.moving, dt, s.speed || 0, { down: !!(fx & FX.down), fly: !!(fx & FX.fly), stun: !!(fx & FX.stun), freeze: !!(fx & FX.freeze) });
+  for (const e of m.rig.extras) if (e.shield) e.obj.visible = !(fx & FX.noShield) && s.st !== 'ko';
   const mat = m.rig.material;
-  mat.opacity = s.st === 'ko' ? 0.6 : fx & FX.invuln ? (Math.sin(time * 30) > 0 ? 0.45 : 0.9) : 1;
+  mat.opacity = s.st === 'ko' ? 0.6 : fx & FX.invisible ? 0.1 : fx & FX.invuln ? (Math.sin(time * 30) > 0 ? 0.45 : 0.9) : 1;
   const charge = fx & FX.prep && s.ch ? s.ch : 0;
   if (fx & FX.flash) { mat.emissive.set('#ffffff'); mat.emissiveIntensity = 0.6; }
   else if (charge) { mat.emissive.set('#ffffff'); mat.emissiveIntensity = charge * (0.3 + 0.3 * Math.sin(time * (8 + charge * 20))); }

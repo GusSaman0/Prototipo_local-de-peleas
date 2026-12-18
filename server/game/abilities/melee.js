@@ -1,5 +1,6 @@
 // Golpes cuerpo a cuerpo genéricos: golpe (B y remates), barrida (derriba e interrumpe) y golpe en picada / al piso.
 import { applyHit, isTargetable, stat } from '../combat.js';
+import { isEnemy } from '../teams.js';
 
 // Golpea a todo lo que esté frente a b dentro del alcance. Devuelve cuántos jugadores golpeó.
 export function meleeHit(sim, b, act, o) {
@@ -7,7 +8,7 @@ export function meleeHit(sim, b, act, o) {
     tipo = 'golpe', heavy = false, basic = false, effect = null, stun, interrupt = false } = o;
   let n = 0;
   for (const t of sim.bodies.values()) {
-    if (t === b || act.hit.has(t.id) || !isTargetable(t)) continue;
+    if (t === b || act.hit.has(t.id) || !isTargetable(t) || !isEnemy(sim, b, t)) continue;
     if (onlyGrounded && !t.onGround) continue;
     const dy = t.y - b.y;
     if (dy < yMin - t.ch.height || dy > yMax) continue;
@@ -36,8 +37,13 @@ export function meleeHit(sim, b, act, o) {
 // Golpe genérico. params: damageMul, damage, knockback, reachMul, lift, knockdownChance, recoil, tipo, heavy, effect
 export const punch = {
   defaultCooldown: (sim) => sim.cfg.combat.punch.cooldown,
-  start(sim, b) {
+  start(sim, b, params) {
     b.action = { type: 'punch', t: 0, hit: new Set(), moveFactor: 0.3 };
+    // Cadena / látigo visible (Ghost Rider): línea hasta la punta del golpe.
+    if (params.line) {
+      const reach = b.ch.radius + stat(sim, b, 'reach') * (params.reachMul ?? 1);
+      b.webLine = { x: b.x + b.face.x * reach, y: b.y + b.ch.height * 0.55, z: b.z + b.face.z * reach, t: 0.2, color: params.line };
+    }
     return true;
   },
   update(sim, b, act, dt, params) {
@@ -66,7 +72,7 @@ export const sweep = {
     act.t += dt;
     if (act.t >= 0.08 && act.t <= 0.22) {
       meleeHit(sim, b, act, {
-        reach: stat(sim, b, 'reach') + 0.3, arc: 0.1, damage: params.damage ?? 6, knockback: 2, lift: 0,
+        reach: stat(sim, b, 'reach') + 0.3 + (params.reachAdd ?? 0), arc: params.arc ?? 0.1, damage: params.damage ?? 6, knockback: 2, lift: 0,
         yMin: -0.3, yMax: 0.5, knockdownChance: params.knockdownChance ?? 0.5, onlyGrounded: true,
         tipo: params.tipo ?? 'golpe', heavy: params.heavy, stun: params.stun, interrupt: params.interrupt ?? true,
       });

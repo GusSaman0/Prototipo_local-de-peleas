@@ -79,7 +79,7 @@ export function moveBody(sim, b, dt) {
     }
   }
 
-  if (!b.gliding) b.vy = Math.max(ph.maxFallSpeed, b.vy + ph.gravity * dt);
+  if (!b.gliding && !b.flight) b.vy = Math.max(ph.maxFallSpeed, b.vy + ph.gravity * dt);
   const prevY = b.y;
   b.y += b.vy * dt;
   clampToMap(sim, b, b.ch.radius);

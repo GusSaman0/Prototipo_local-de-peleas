@@ -25,9 +25,9 @@
     h1 { font-size: 30px; font-weight: 800; }
     .roster h1, #modes h1 { margin-top: 56px; }
     h2 { font-size: 15px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; }
-    .chars { display: flex; flex-wrap: wrap; gap: 26px; }
-    .char { width: 120px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-    .char .circle { width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center; font-size: 44px; font-weight: 800; color: #14151f; position: relative; }
+    .chars { display: flex; flex-wrap: wrap; gap: 14px 18px; }
+    .char { width: 96px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .char .circle { width: 80px; height: 80px; border-radius: 50%; display: grid; place-items: center; font-size: 44px; font-weight: 800; color: #14151f; position: relative; }
     .char .pickers { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; min-height: 14px; }
     .dot { width: 14px; height: 14px; border-radius: 50%; }
     .players { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
@@ -46,7 +46,8 @@
 
     /* Modos */
     #modes { flex-direction: column; align-items: center; justify-content: center; gap: 28px; }
-    .mode { width: 420px; background: var(--panel); padding: 28px; text-align: left; border-left: 8px solid var(--accent); }
+    #modeList { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+    .mode { width: 360px; background: var(--panel); padding: 28px; text-align: left; border-left: 8px solid var(--accent); }
     .mode:hover, .mode:focus { background: var(--panel2); outline: none; }
     .mode b { display: block; font-size: 28px; margin-bottom: 6px; }
     .mode span { color: var(--muted); }
@@ -76,6 +77,16 @@
     .char .circle img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
     #feed { position: absolute; top: 84px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
     #feed div { background: #1f2130dd; padding: 4px 12px; font-weight: 600; }
+    .soon { display: flex; flex-wrap: wrap; gap: 6px; }
+    .soon .sc { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; filter: grayscale(1); opacity: .45; background: var(--panel2); display: grid; place-items: center; }
+    .soon img { width: 100%; height: 100%; object-fit: cover; }
+    .roster h2 { margin-top: 4px; }
+    #score .teams { display: flex; gap: 4px; align-items: center; border: 0; background: none; padding: 0; margin-bottom: 4px; }
+    #score .teams span { padding: 4px 12px; font-weight: 800; font-size: 20px; color: #14151f; }
+    #score .teams small { color: var(--muted); }
+    #winner { position: absolute; inset: 0; background: #14151fcc; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+    #winner.on { display: flex; }
+    #winner h1 { font-size: 64px; }
     #miniQr { position: absolute; right: 16px; bottom: 16px; width: 92px; background: #fff; padding: 4px; opacity: .85; }
 
     /* Pausa */
@@ -101,6 +112,7 @@
       <div class="roster">
         <h1>Elige tu personaje</h1>
         <div class="chars" id="chars"></div>
+        <div id="soon"></div>
       </div>
     </div>
     <h2>Jugadores</h2>
@@ -125,6 +137,7 @@
     <div id="feed"></div>
     <img id="miniQr" alt="QR" />
     <button id="pauseBtn" title="Pausa (P)">II</button>
+    <div id="winner"><h1 id="winTitle">¡Victoria!</h1><button class="btn primary" id="winLobbyBtn">Volver a selección</button></div>
     <div id="pause">
       <h1>Pausa</h1>
       <button class="btn primary" id="resumeBtn">Continuar</button>

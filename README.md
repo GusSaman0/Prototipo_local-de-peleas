@@ -1,4 +1,4 @@
-# Prototipo local de peleas (Fase 4, en curso)
+# Prototipo local de peleas (Fase 5)
 
 Juego de peleas 3D (cámara a 45°) para 2 a 12 jugadores en la misma pantalla. La PC o laptop es el servidor y muestra el juego. Cada teléfono escanea un QR y se vuelve un control, sin instalar nada.
 
@@ -35,8 +35,8 @@ Variables opcionales:
 ## Probar con 2 teléfonos
 1. `npm start` y abre `http://localhost:3000/` en la PC.
 2. **Teléfono 1 y 2:** escanea el QR, escribe tu nombre, *Entrar*, gira a horizontal.
-3. Cada uno elige personaje (hay 6). En el teléfono ves la vista 3D, stats, habilidades con su secuencia y tipo, la pasiva e interacciones. Toca **Listo** en ambos.
-4. En la PC: clic en *Arena libre* (o Enter).
+3. Cada uno elige personaje (hay 12; los de "Próximamente" aparecen apagados). En el teléfono ves la vista 3D, stats, habilidades con su secuencia y tipo, la pasiva e interacciones. Toca **Listo** en ambos.
+4. En la PC: clic en *Arena libre*, *Combate en equipos* o *Captura la bandera* (o Enter = arena).
 5. La cámara (45°) sigue a todos y se aleja/acerca para que todos quepan en pantalla.
 
 ### Controles
@@ -122,24 +122,33 @@ public/
 - **Suelo** (`data/maps/*.json`): `"suelo": { "base": "tierra", "metros": 4, "zonas": [ { "tipo": "carretera", "x": 0, "z": 0, "w": 40, "d": 5 } ] }`. Cada tipo es `public/assets/terrain/<tipo>.jpg`; las zonas se dibujan en orden, una encima de otra.
 - El servidor avisa al arrancar si falta algún archivo.
 
-### Personajes con modelo (Spiderman)
-- `data/characters/spiderman.json` → `"modelo"`: el GLB riggeado y qué animación va en cada estado (`idle`, `run`, `air`, `punch`, `dodge`, `sweep`, `dive`, `zip`, `cast`, `down`, `ko`…) más su velocidad. Sin `"modelo"` el personaje sigue siendo cápsula. La colisión no cambia.
-- El GLB se genera desde los archivos originales de `assets-src/spiderman/` (OBJ sin huesos + animaciones Mixamo sin malla): `tools/rig/bake.mjs` pone el esqueleto de las animaciones dentro de la malla, ajusta los brazos a la pose A del modelo, reparte pesos por cercanía a cada hueso, deja las animaciones en su lugar (correr = `Standard Run.fbx`; si falta, genera uno simple) y corrige caras invertidas y la escala del OBJ.
-- Para regenerarlo (necesita Playwright): `npm i -D playwright && npx playwright install chromium && node tools/rig/bake.mjs assets-src/spiderman`.
-- Si después consigues el FBX "With Skin" de Mixamo, se puede reemplazar el GLB sin tocar el juego.
+### Personajes con modelo (los 12)
+- Todos comparten **una malla y un UV** (los OBJ de Pablo) y **una biblioteca de animaciones**: `public/assets/characters/base/base.glb` (36 clips: Spiderman sin prefijo, `cap_*`, `bp_*`, `mrf_*`).
+- En cada JSON: `"modelo": { "textura": "<id>", "estilo": "spi|cap|bp|mrf", "extras": [...] }`. La textura es `public/assets/characters/textures/<id>.png`; `estilo` elige quieto/correr/salto; `extras` agrega piezas de pocos polígonos pegadas a los huesos: `escudo` (Cap), `capa` (Moon Knight, Tormenta), `cola` (Nightcrawler), `baston` (Mr. Knight), `flamas` (Ghost Rider). `"solo"`/`"sin": "<identidad>"` los muestra u oculta según la identidad.
+- Cada movimiento puede llevar `"anim": "cap/lanzar"` (clip de la biblioteca). Si falta, se usa la del tipo de acción (golpe, barrida, voltereta…). `"animPendiente"` documenta qué animación propia falta y cuál la sustituye.
+- Estados: congelado detiene la animación; aturdido = `cap/recibir`; vuelo = `cap/salto`; moto = `cap/agachado`; esquiva (Y) = voltereta de Black Panther para todos.
+- **Texturas:** Spiderman, Cap y Mr. Fantástico usan las de Pablo (`assets-src/`). Las otras 10 (y Antorcha Humana rubia para después) se pintan por código: `python3 -I tools/paint/paint.py "assets-src/spiderman/Spiderman Modelo.obj" public/assets/characters/textures [id]`. Cada personaje es una función con colores planos por zona del cuerpo (cabeza, cara, ojos, torso, brazos, guantes, piernas, botas…).
+- **Regenerar el GLB** (necesita Playwright): `node tools/rig/bake.mjs`. Toma `assets-src/spiderman/` (malla + clips base) y `assets-src/anims/{cap,bp,mrf}/`, riggea la malla por código, deja todo en su lugar, ajusta la altura de cadera de cada fuente y corrige el GLB girado de Spiderman.
 
 ### Iconos de personaje
 - `"icono": "/assets/icons/<id>.png"` en cada JSON de personaje (PNG circular, 256 px, en `public/assets/icons/`). Se ve en la selección del teléfono, en el lobby y, en cuanto un jugador elige personaje, arriba al centro de la pantalla (borde del color del jugador), también durante la partida. Original en `assets-src/iconos/`. Sin `icono` se muestra la inicial.
 
 ### Agregar un personaje
-Copia un JSON de `data/characters/`, cambia `id`, `name`, `color`, `stats` y en `moves` asigna a cada entrada (`"B"`, `"A+B"`, `"B+B+Y+A+B"`, `"mantener B"`) una habilidad del registro (`punch`, `sweep`, `diveStrike`, `dash`, `backstep`, `glider`, `projectile`, `zone`, `mine`, `charge`, `guard`, `buff`, `evade`, `counter`, `grab`, `bombRun`, `dance`) con `tipo` (golpe/proyectil/area), `interrumpe`, `final`/`fuerte` opcionales y sus `params`. La `pasiva` elige una de `server/game/passives/`. Reinicia el servidor: si algo no existe o un combo final contiene a otro, avisa al arrancar.
+Copia un JSON de `data/characters/`, cambia `id`, `name`, `color`, `stats` y en `moves` asigna a cada entrada (`"B"`, `"A+B"`, `"B+B+Y+A+B"`, `"mantener B"`) una habilidad del registro (`punch`, `sweep`, `diveStrike`, `dash`, `backstep`, `glider`, `projectile`, `zone`, `mine`, `charge`, `guard`, `buff`, `evade`, `counter`, `grab`, `bombRun`, `dance`, `flight`, `teleport`, `beam`, `bolt`, `barrier`, `drain`, `sprint`, `autoEvade`, `blink`, `vehicle`, `identity`, `leap`, `storm`) con `tipo` (golpe/proyectil/area), `interrumpe`, `final`/`fuerte` opcionales y sus `params`. La `pasiva` elige una de `server/game/passives/`. Reinicia el servidor: si algo no existe o un combo final contiene a otro, avisa al arrancar. Para que se vea con modelo, agrega `"modelo": { "textura": "<id>", "estilo": "spi" }` y su textura.
 
 ## Cómo funciona la red
 - **El servidor manda.** El teléfono solo envía `{mx, my, a, b, x, y}` cuando cambia y un latido cada 50 ms. El servidor simula a **60 Hz** (movimiento, colisiones, daño, estados, objetos) y envía el estado a la pantalla a **30 Hz**.
 - La pantalla dibuja con **~90 ms de retraso** e interpola entre estados para que el movimiento sea fluido aunque el WiFi tenga variaciones.
 - Los toques muy cortos no se pierden: el servidor guarda cada pulsación y liberación con su hora hasta el siguiente tick.
 
-## Fuera de esta fase
-Modos de juego (coliseo, bandera, jefe, equipos), mapas elaborados, modelos finales y más personajes.
+## Fase 5: personajes nuevos, audio y modos
+- **Personajes nuevos** (`data/characters/`): Electro, Rogue, Nightcrawler, Moon Knight (cambia a Mr. Knight con A›X›Y›B›B›B), Ghost Rider y Tormenta. Sistemas genéricos nuevos en `server/game/abilities/powers.js`: vuelo temporal, teletransporte que respeta paredes, rayo dirigido (se carga), relámpago, barrera, absorber con robo de vida, esprint, esquiva automática, golpes múltiples teletransportándose, vehículo, cambio de identidad, salto a objeto y tormenta. Estados: congelado, enraizado, quemadura (también se ve en el teléfono afectado), lento y barrera. Carga acumulable (Electro).
+- **Modos:** *Combate en equipos* (equipos de 3, gana el primero en 15 KOs) y *Captura la bandera* (2 equipos, 3 capturas; la bandera se suelta al caer o al morir y vuelve a su base a los 10 s). Sin fuego amigo. Con la bandera no se puede volar, teletransportarse, hacer esprint ni otros movimientos especiales (la esquiva sí).
+- **Audio en los teléfonos** (nunca en la pantalla): volumen general/efectos/voz y silencio en el botón ♪. `public/assets/audio/audio_manifest.json` lista los 144 archivos esperados y cuáles faltan; un archivo que falta solo avisa en la consola. No hay voces incluidas: van en `public/assets/audio/<personaje>/` con los nombres del manifiesto.
+- **Próximamente** (`data/pendientes.json`): 24 personajes con icono y notas, apagados en los menús.
+- Todo número está en `server/config.js` (`flight`, `teleport`, `energy`, `status`, `teams`, `ctf`, `audio`).
 
-> Nota: los 6 personajes son marcas de Marvel. Sirven para el prototipo privado; hay que reemplazarlos antes de publicar o vender el juego.
+## Fuera de esta fase
+Modos coliseo y jefe, mapas elaborados, voces y efectos de audio, animaciones propias de los personajes nuevos y los 24 de "Próximamente".
+
+> Nota: los personajes, iconos y texturas son de Marvel. Sirven para el prototipo privado; hay que reemplazarlos antes de publicar o vender el juego.

@@ -102,3 +102,26 @@ h3 small { text-transform: none; letter-spacing: 0; }
 /* Iconos de personaje */
 .cbtn .circle { overflow: hidden; }
 .cbtn .circle img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+
+/* Fase 5: equipo, avisos de estado (hielo, fuego, raíces), notas, sonido, pendientes */
+.team-tag { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); padding: 2px 12px; font-weight: 800; color: #14151f; border-radius: 2px; }
+.team-tag:empty { display: none; }
+.pad-sound { position: absolute; top: calc(env(safe-area-inset-top) + 8px); left: calc(env(safe-area-inset-left) + 64px); z-index: 5; padding: 6px 12px; font-size: 14px; }
+.sound.muted { text-decoration: line-through; opacity: .6; }
+.status-fx { position: absolute; inset: 0; pointer-events: none; display: grid; place-items: center; opacity: 0; transition: opacity .15s; }
+.status-fx b { font-size: 34px; font-weight: 900; text-shadow: 0 2px 8px #000; }
+.status-fx.freeze, .status-fx.burn, .status-fx.root, .status-fx.slow { opacity: 1; }
+.status-fx.freeze { background: radial-gradient(ellipse at center, #a8e6ff22 30%, #a8e6ffcc 100%); box-shadow: inset 0 0 60px #e0fbfc; }
+.status-fx.freeze b { color: #e0fbfc; }
+.status-fx.burn { background: radial-gradient(ellipse at center, #ff7b0000 25%, #ff7b00cc 80%, #ffd60a 100%); animation: burn .35s infinite alternate; }
+.status-fx.burn b { color: #ffd60a; }
+.status-fx.root { box-shadow: inset 0 0 0 10px #f1faee; }
+.status-fx.slow { box-shadow: inset 0 0 40px #a8dadc; }
+.status-fx.slow b:empty { display: none; }
+@keyframes burn { from { filter: brightness(1); } to { filter: brightness(1.4) saturate(1.3); } }
+.pad-note { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); background: #1f2130ee; padding: 6px 14px; font-weight: 700; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.pad-note.on { opacity: 1; }
+#audioPanel .vol { display: flex; gap: 12px; align-items: center; width: min(420px, 80vw); justify-content: space-between; font-weight: 700; }
+#audioPanel input[type=range] { flex: 1; max-width: 260px; }
+.cbtn.pending { opacity: .45; filter: grayscale(1); pointer-events: none; }
+.cbtn.pending small { display: block; font-size: 9px; color: var(--muted, #8b8fa8); }

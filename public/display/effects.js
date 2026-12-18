@@ -22,15 +22,19 @@ export class Effects {
       if (!m) {
         const sz = p.z0 || 0.25;
         const geo = p.s === 'bomb' ? new THREE.DodecahedronGeometry(0.3, 0) : p.s === 'web' ? new THREE.OctahedronGeometry(0.28, 0)
-          : p.s === 'shield' ? new THREE.CylinderGeometry(0.42, 0.42, 0.1, 12) : new THREE.IcosahedronGeometry(sz, 0);
+          : p.s === 'shield' ? new THREE.CylinderGeometry(0.42, 0.42, 0.1, 12)
+          : p.s === 'crescent' ? new THREE.TorusGeometry(0.4, 0.07, 4, 12, Math.PI) : new THREE.IcosahedronGeometry(sz, 0);
         m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: p.c || '#ffffff', flatShading: true, emissive: p.s === 'web' ? '#ffffff' : '#000000', emissiveIntensity: 0.4 }));
         m.userData.spinFlat = p.s === 'shield';
+        m.userData.crescent = p.s === 'crescent';
+        if (p.s === 'orb' && p.c) m.material.emissive.set(p.c);
         this.scene.add(m);
         this.proj.set(p.u, m);
       }
       const q = prev?.get(p.u);
       m.position.set(lerp(q?.x, p.x, alpha), lerp(q?.y, p.y, alpha), lerp(q?.z, p.z, alpha));
-      if (m.userData.spinFlat) m.rotation.y += 0.5; else { m.rotation.x += 0.2; m.rotation.y += 0.15; }
+      if (m.userData.crescent) { m.rotation.set(-Math.PI / 2, 0, -(p.a || 0) - Math.PI / 2); }   // media luna plana, abierta hacia atrás
+      else if (m.userData.spinFlat) m.rotation.y += 0.5; else { m.rotation.x += 0.2; m.rotation.y += 0.15; }
     }
     for (const [u, m] of this.proj) if (!seen.has(u)) { this.scene.remove(m); dispose(m); this.proj.delete(u); }
   }
@@ -132,6 +136,66 @@ export class Effects {
         g.add(parts.ring, parts.inner, parts.pin);
         break;
       }
+      case 'beam': {     // rayo recto: cilindro del inicio (posición del área) al final (ex, ez)
+        const len = Math.hypot((a.ex ?? a.x) - a.x, (a.ez ?? a.z) - a.z) || 0.1;
+        parts.beam = new THREE.Mesh(new THREE.CylinderGeometry(a.r * 0.6, a.r * 0.6, len, 6, 1, true), basic(a.c, { opacity: 0.9 }));
+        parts.core = new THREE.Mesh(new THREE.CylinderGeometry(a.r * 0.25, a.r * 0.25, len, 5, 1, true), basic('#ffffff'));
+        for (const b of [parts.beam, parts.core]) { b.rotation.z = Math.PI / 2; b.position.x = len / 2; }
+        parts.holder = new THREE.Group();
+        parts.holder.add(parts.beam, parts.core);
+        parts.holder.rotation.y = -Math.atan2((a.ez ?? a.z) - a.z, (a.ex ?? a.x) - a.x);
+        g.add(parts.holder);
+        break;
+      }
+      case 'bolt': {     // aviso en el suelo antes de que caiga el rayo
+        parts.ring = new THREE.Mesh(new THREE.RingGeometry(a.r - 0.1, a.r, 24), basic(a.c, { opacity: 0.8, side: THREE.DoubleSide }));
+        parts.ring.rotation.x = -Math.PI / 2; parts.ring.position.y = 0.05;
+        g.add(parts.ring);
+        break;
+      }
+      case 'boltHit': {  // rayo que cae del cielo
+        parts.bolt = new THREE.Group();
+        let y = 9, x = 0, z = 0;
+        while (y > 0) {
+          const ny = Math.max(0, y - 1.5), nx = (Math.random() - 0.5) * 0.8, nz = (Math.random() - 0.5) * 0.8;
+          const len = Math.hypot(nx - x, ny - y, nz - z);
+          const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, len, 4), basic('#ffffff'));
+          seg.position.set((x + nx) / 2, (y + ny) / 2, (z + nz) / 2);
+          seg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(nx - x, ny - y, nz - z).normalize());
+          parts.bolt.add(seg);
+          x = nx; y = ny; z = nz;
+        }
+        parts.flash = new THREE.Mesh(new THREE.CircleGeometry(a.r, 20), basic(a.c, { opacity: 0.7 }));
+        parts.flash.rotation.x = -Math.PI / 2; parts.flash.position.y = 0.05;
+        g.add(parts.bolt, parts.flash);
+        break;
+      }
+      case 'storm': {    // nube oscura arriba + disco en el suelo
+        parts.cloud = new THREE.Group();
+        for (let i = 0; i < 9; i++) {
+          const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: '#3d405b', flatShading: true, transparent: true, opacity: 0.85 }));
+          const ang = (i / 9) * Math.PI * 2;
+          c.userData.base = new THREE.Vector3(Math.cos(ang) * 0.6, 0, Math.sin(ang) * 0.6);
+          parts.cloud.add(c);
+        }
+        parts.cloud.position.y = 6.5;
+        parts.floor = new THREE.Mesh(new THREE.CircleGeometry(1, 32), basic(a.c, { opacity: 0.16 }));
+        parts.floor.rotation.x = -Math.PI / 2; parts.floor.position.y = 0.04;
+        parts.edge = new THREE.Mesh(new THREE.RingGeometry(0.95, 1, 40), basic(a.c, { opacity: 0.6, side: THREE.DoubleSide }));
+        parts.edge.rotation.x = -Math.PI / 2; parts.edge.position.y = 0.05;
+        g.add(parts.cloud, parts.floor, parts.edge);
+        break;
+      }
+      case 'puff': {     // nube de humo del teletransporte
+        parts.puffs = [];
+        for (let i = 0; i < 5; i++) {
+          const p = new THREE.Mesh(new THREE.IcosahedronGeometry(0.35, 0), new THREE.MeshLambertMaterial({ color: a.c, flatShading: true, transparent: true, opacity: 0.85 }));
+          const ang = (i / 5) * Math.PI * 2;
+          p.userData.dir = new THREE.Vector3(Math.cos(ang), 0.6 + (i % 2) * 0.5, Math.sin(ang));
+          parts.puffs.push(p); g.add(p);
+        }
+        break;
+      }
       case 'explosion': {
         parts.ball = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), basic(a.c, { opacity: 0.85 }));
         g.add(parts.ball);
@@ -193,6 +257,40 @@ export class Effects {
         P.pin.position.y = 2.6 + Math.sin(time * 8) * 0.15;
         P.pin.visible = Math.sin(time * (4 + f * 20)) > -0.3;
         break;
+      case 'beam':
+        P.beam.material.opacity = 0.9 * (1 - f);
+        P.core.material.opacity = 1 - f;
+        P.holder.scale.set(1, 1 - f * 0.6, 1 - f * 0.6);
+        break;
+      case 'bolt':
+        P.ring.scale.setScalar(1.4 - f * 0.4);
+        P.ring.material.opacity = Math.sin(time * 30) > 0 ? 0.9 : 0.4;
+        break;
+      case 'boltHit':
+        P.bolt.visible = f < 0.6;
+        P.flash.material.opacity = 0.7 * (1 - f);
+        break;
+      case 'storm': {
+        const r = a.r;
+        P.floor.scale.setScalar(r); P.edge.scale.setScalar(r);
+        P.edge.rotation.z = time * 0.8;
+        const fade = f > 0.85 ? 1 - (f - 0.85) / 0.15 : 1;
+        P.cloud.children.forEach((c, i) => {
+          c.position.copy(c.userData.base).multiplyScalar(r);
+          c.scale.setScalar(r * 0.45 + Math.sin(time * 1.5 + i) * 0.2);
+          c.material.opacity = 0.85 * fade;
+        });
+        P.cloud.rotation.y = time * 0.3;
+        P.floor.material.opacity = (0.12 + 0.08 * Math.abs(Math.sin(time * 9))) * fade;
+        break;
+      }
+      case 'puff':
+        for (const p of P.puffs) {
+          p.position.copy(p.userData.dir).multiplyScalar(0.3 + f * 0.9);
+          p.scale.setScalar(0.8 + f * 0.8);
+          p.material.opacity = 0.85 * (1 - f);
+        }
+        break;
       case 'explosion':
         P.ball.scale.setScalar(a.r * (0.35 + f * 0.75));
         P.ball.material.opacity = 0.9 * (1 - f);
@@ -213,6 +311,7 @@ export class Effects {
       this.scene.add(m);
       this.lines.set(id, m);
     }
+    m.material.color.set(color);
     const a = new THREE.Vector3(from.x, from.y, from.z), b = new THREE.Vector3(to[0], to[1], to[2]);
     const dir = b.clone().sub(a);
     const len = dir.length();
@@ -244,7 +343,7 @@ export class Effects {
   }
 
   spark(pos, h, kind) {
-    const color = { counter: '#ffffff', block: '#a8dadc', dodge: '#ffd60a', passive: '#ffd60a' }[kind] || '#ffffff';
+    const color = { counter: '#ffffff', block: '#a8dadc', dodge: '#ffd60a', passive: '#ffd60a', identity: '#f8f9fa', autoEvade: '#7b2cbf', barrier: '#ffd60a' }[kind] || '#ffffff';
     const m = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 16), basic(color, { side: THREE.DoubleSide }));
     m.position.set(pos.x, pos.y + h * 0.6, pos.z);
     m.rotation.x = -Math.PI / 2;

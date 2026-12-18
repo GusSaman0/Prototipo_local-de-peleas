@@ -10,14 +10,15 @@ export const guard = {
     b.guardFactor = 1 - (params.reduction ?? 0.7);
     b.guardReflect = !!params.reflect;
     b.guardRepel = params.repel ?? 0;
-    b.action = { type: params.reflect ? 'elastic' : 'guard', t: 0, moveFactor: params.moveFactor ?? 0.25, btn, keepFace: true };
+    b.guardDeflect = !!params.deflect;   // corriente de aire de Tormenta: desvía proyectiles
+    b.action = { type: params.actionType || (params.reflect ? 'elastic' : 'guard'), t: 0, moveFactor: params.moveFactor ?? 0.25, btn, keepFace: true };
     return true;
   },
   update(sim, b, act, dt, params) {
     act.t += dt;
     const end = params.duration ? act.t >= params.duration
       : (!b.player.held[act.btn] && act.t > (params.minTime ?? 0.25)) || act.t > (params.maxTime ?? 6);
-    if (end) { b.guarding = false; b.guardReflect = false; b.guardRepel = 0; return true; }
+    if (end) { b.guarding = false; b.guardReflect = false; b.guardRepel = 0; b.guardDeflect = false; return true; }
     b.guarding = true;
     return false;
   },
@@ -28,7 +29,8 @@ export const buff = {
   start(sim, b, params) {
     b.status.dr = params.duration ?? 4;
     b.drAmount = params.reduction ?? 0.4;
-    b.action = { type: 'cast', t: 0, moveFactor: 0.5, dur: 0.2 };
+    // brace: se planta (Rogue cruza los brazos) mientras dura.
+    b.action = params.brace ? { type: 'brace', t: 0, moveFactor: params.moveFactor ?? 0.2, dur: params.duration ?? 3, keepFace: true } : { type: 'cast', t: 0, moveFactor: 0.5, dur: 0.2 };
     return true;
   },
   update(sim, b, act, dt) { act.t += dt; return act.t >= act.dur; },

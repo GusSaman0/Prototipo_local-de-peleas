@@ -3,6 +3,7 @@ import { MSG, PHASE } from '/shared/protocol.js';
 import { Socket } from '/common/ws-client.js';
 import { CharacterSelect } from './select.js';
 import { Gamepad } from './gamepad.js';
+import { PhoneAudio } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 const roomCode = new URLSearchParams(location.search).get('room')?.toUpperCase() || '';
@@ -18,6 +19,9 @@ const select = new CharacterSelect({
   onReady: (ready) => socket.send({ t: MSG.READY, ready }),
 });
 const pad = new Gamepad({ send: (m) => socket.send(m) });
+const audio = new PhoneAudio();
+let preloadedChar = null;
+setupAudioPanel();
 
 const socket = new Socket({
   onOpen: hello,
@@ -59,7 +63,9 @@ function handle(m) {
       joined = true;
       creds = { playerId: m.playerId, token: m.token, name: creds?.name || pendingName };
       save(creds);
-      select.setCharacters(m.characters);
+      select.setCharacters(m.characters, m.pending || []);
+      if (m.audio) Object.assign(audio.cfg, m.audio);
+      audio.preload();
       break;
     case MSG.REMOVED:
       creds = null;
@@ -82,12 +88,18 @@ function handle(m) {
       break;
     case MSG.ROOM:
       me = m.players.find((p) => p.id === creds?.playerId);
+      if (me?.characterId && me.characterId !== preloadedChar) { preloadedChar = me.characterId; audio.preload(me.characterId); }
       if (me) route(m);
       break;
     case MSG.EVENT:
       if (m.kind === 'hit' && m.target === creds?.playerId) navigator.vibrate?.(m.blocked ? 15 : 40);
       if (m.kind === 'ko' && m.target === creds?.playerId) navigator.vibrate?.([80, 60, 120]);
       if (m.kind === 'sense' && m.target === creds?.playerId) navigator.vibrate?.([25, 40, 25]); // sentido arácnido
+      if (m.kind === 'status' && m.target === creds?.playerId) showStatus(m.s, m.d);
+      if (m.kind === 'win') showWin(m);
+      if (m.kind === 'blocked' && m.target === creds?.playerId) flashNote('Con la bandera no puedes usar eso');
+      if (m.kind === 'identity' && m.target === creds?.playerId) flashNote(m.name);
+      audio.onEvent(m, creds?.playerId, me?.characterId);
       break;
   }
 }
@@ -106,6 +118,10 @@ let lastRoom = null;
 function route(room) {
   lastRoom = room;
   document.documentElement.style.setProperty('--me', me.color);
+  const team = room.teams?.find((t) => t.id === me.team);
+  $('teamTag').textContent = team ? `Equipo ${team.name}` : '';
+  $('teamTag').style.background = team?.color || 'transparent';
+  if (!room.winner) $('winOverlay').classList.remove('on');
   $('padName').textContent = me.name;
   $('padHint').textContent = select.hint(me.characterId);
 
@@ -124,6 +140,48 @@ function route(room) {
   }
   show('select');
   select.setMe(me, { inMatch: room.phase === PHASE.MATCH });
+}
+
+// Aviso visual cuando a MI personaje lo congelan, queman, inmovilizan o ralentizan (lo decide el servidor).
+const STATUS_TXT = { freeze: '¡Congelado!', burn: '¡En llamas!', root: 'Inmovilizado', slow: 'Ralentizado' };
+const statusTimers = {};
+function showStatus(s, d) {
+  const el = $('statusFx');
+  el.classList.add(s);
+  $('statusTxt').textContent = STATUS_TXT[s] || '';
+  navigator.vibrate?.(s === 'burn' ? [60, 40, 60, 40, 60] : s === 'freeze' ? [150] : 30);
+  clearTimeout(statusTimers[s]);
+  statusTimers[s] = setTimeout(() => { el.classList.remove(s); if (!el.className.trim()) $('statusTxt').textContent = ''; }, Math.max(300, d * 1000));
+}
+
+function showWin(m) {
+  $('winText').textContent = m.team === me?.team ? '¡Tu equipo ganó!' : `Ganó el equipo ${m.name}`;
+  $('winOverlay').classList.add('on');
+  navigator.vibrate?.([100, 60, 100, 60, 200]);
+}
+
+let noteTimer = 0;
+function flashNote(t) {
+  $('padNote').textContent = t;
+  $('padNote').classList.add('on');
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => $('padNote').classList.remove('on'), 1400);
+}
+
+// Panel de sonido (volumen general, efectos, voces y silenciar). El audio sale de este teléfono.
+function setupAudioPanel() {
+  const s = audio.settings;
+  for (const k of ['master', 'sfx', 'voice']) {
+    const el = $('vol-' + k);
+    el.value = Math.round(s[k] * 100);
+    el.addEventListener('input', () => audio.set(k, el.value / 100));
+  }
+  const mute = $('muteBtn');
+  const paint = () => { mute.textContent = audio.settings.muted ? 'Activar sonido' : 'Silenciar'; for (const b of document.querySelectorAll('[data-sound]')) b.classList.toggle('muted', audio.settings.muted); };
+  mute.addEventListener('click', () => { audio.set('muted', !audio.settings.muted); paint(); });
+  for (const b of document.querySelectorAll('[data-sound]')) b.addEventListener('click', () => { pad.setEnabled(false); $('audioPanel').classList.add('on'); });
+  $('audioClose').addEventListener('click', () => { $('audioPanel').classList.remove('on'); if (lastRoom) route(lastRoom); });
+  paint();
 }
 
 function show(id) {

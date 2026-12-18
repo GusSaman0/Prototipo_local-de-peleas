@@ -37,7 +37,8 @@
       "ability": "punch",
       "name": "Golpe de escudo",
       "desc": "Golpe rápido con el escudo.",
-      "tipo": "golpe"
+      "tipo": "golpe",
+      "anim": "spi/golpe"
     },
     "B+B+B": {
       "ability": "punch",
@@ -45,6 +46,7 @@
       "desc": "Remate con impacto del escudo.",
       "tipo": "golpe",
       "fuerte": true,
+      "anim": "cap/combo",
       "params": {
         "damageMul": 1.8,
         "knockback": 11,
@@ -60,6 +62,7 @@
       "desc": "Carga y golpea fuerte.",
       "tipo": "golpe",
       "fuerte": true,
+      "anim": "cap/patada",
       "params": {
         "mode": "melee",
         "minDamage": 11,
@@ -74,6 +77,7 @@
       "name": "Rebote del escudo",
       "desc": "Rebota entre hasta 3 enemigos y vuelve.",
       "tipo": "proyectil",
+      "anim": "cap/lanzar",
       "params": {
         "speed": 20,
         "range": 9,
@@ -93,6 +97,7 @@
       "name": "Golpe bajo",
       "desc": "Golpe bajo con el escudo.",
       "tipo": "golpe",
+      "anim": "cap/patadaCaida",
       "params": {
         "damage": 8,
         "knockdownChance": 0.4,
@@ -105,6 +110,7 @@
       "name": "Guardia",
       "desc": "Mantén Y: bloquea de frente (−70 % daño).",
       "tipo": "golpe",
+      "anim": "cap/guardia",
       "params": {
         "reduction": 0.7,
         "moveFactor": 0.25,
@@ -118,6 +124,7 @@
       "tipo": "area",
       "final": true,
       "fuerte": true,
+      "anim": "cap/empujar",
       "params": {
         "radius": 5,
         "damage": 8,
@@ -131,5 +138,42 @@
       }
     }
   },
-  "icono": "/assets/icons/capitan-america.png"
+  "modelo": {
+    "textura": "capitan-america",
+    "estilo": "cap",
+    "extras": [
+      {
+        "tipo": "escudo"
+      }
+    ]
+  },
+  "icono": "/assets/icons/capitan-america.png",
+  "sonidos": {
+    "esfuerzo": [
+      "effort_01.mp3",
+      "effort_02.mp3",
+      "effort_03.mp3"
+    ],
+    "dano": [
+      "hurt_01.mp3",
+      "hurt_02.mp3"
+    ],
+    "muerte": [
+      "death_01.mp3"
+    ],
+    "habilidad": [
+      "special_01.mp3",
+      "special_02.mp3"
+    ],
+    "final": [
+      "final_01.mp3"
+    ],
+    "frase": [
+      "phrase_01.mp3"
+    ]
+  },
+  "voz": "Frases y esfuerzo.",
+  "frases": {
+    "phrase_01.mp3": "Podría hacer esto todo el día"
+  }
 }

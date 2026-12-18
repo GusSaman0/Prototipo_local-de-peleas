@@ -151,12 +151,16 @@ export function buildRig({ skeletonRoot, mesh, texture, log = () => {} }) {
 }
 
 // Quita el desplazamiento horizontal de la cadera (las animaciones quedan "en su lugar").
-export function inPlace(clip) {
+// k: escala de la traslación de la cadera (fuentes con otro tamaño de esqueleto). Se descartan las demás
+// pistas de posición para no deformar los huesos de la malla base.
+export function inPlace(clip, k = 1) {
   const c = clip.clone();
+  c.tracks = c.tracks.filter((t) => !t.name.endsWith('.position') || t.name === N('Hips') + '.position');
+  c.tracks = c.tracks.filter((t) => !t.name.endsWith('.scale'));
   for (const t of c.tracks) {
     if (t.name === N('Hips') + '.position') {
       const x0 = t.values[0], z0 = t.values[2];
-      for (let i = 0; i < t.values.length; i += 3) { t.values[i] = x0; t.values[i + 2] = z0; }
+      for (let i = 0; i < t.values.length; i += 3) { t.values[i] = x0 * k; t.values[i + 1] *= k; t.values[i + 2] = z0 * k; }
     }
   }
   return c;

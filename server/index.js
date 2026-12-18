@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
 import { config } from './config.js';
 import { loadCharacters } from './characters.js';
+import { buildAudioManifest } from './audio.js';
 import { loadObjectTypes } from './objects.js';
 import { loadMap } from './maps.js';
 import { Room } from './Room.js';
@@ -26,8 +27,10 @@ const ip = config.hostIp || lanIp();
 const joinUrl = `http://${ip}:${config.port}/controller/`;
 
 const objectTypes = loadObjectTypes();
+const characters = loadCharacters();
+const audioManifest = buildAudioManifest(characters.characters);
 const room = new Room({
-  characters: loadCharacters(),
+  characters,
   objectTypes,
   map: loadMap(config.map, objectTypes),
   config,
@@ -40,9 +43,10 @@ const server = http.createServer(app);
 attachNetwork(server, room);
 
 server.listen(config.port, '0.0.0.0', () => {
-  console.log('\n  Juego de peleas – prototipo Fase 4');
+  console.log('\n  Juego de peleas – prototipo Fase 5');
   console.log(`  Pantalla principal:  http://localhost:${config.port}/`);
   console.log(`  Unirse (teléfono):   ${room.joinUrl}`);
+  console.log(`  Audio: ${audioManifest.total - audioManifest.faltan}/${audioManifest.total} archivos (lista en public/assets/audio/audio_manifest.json)`);
   console.log(`  Sala: ${room.code}   Mín. jugadores: ${config.minPlayers}\n`);
   if (ip === 'localhost') console.log('  ⚠ No se detectó IP de red local. Usa HOST_IP=192.168.x.x npm start\n');
 });

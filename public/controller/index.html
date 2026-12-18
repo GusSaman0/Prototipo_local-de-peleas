@@ -37,6 +37,7 @@
     </div>
     <div class="col right">
       <button class="leave" data-leave>Salir</button>
+      <button class="leave sound" data-sound>Sonido</button>
       <button id="readyBtn" class="ready" disabled>Listo</button>
     </div>
   </section>
@@ -53,7 +54,11 @@
       <div id="stickBase" class="stick-base"><div id="stickKnob" class="stick-knob"></div></div>
     </div>
     <div class="pad-name" id="padName"></div>
+    <div class="team-tag" id="teamTag"></div>
     <button class="leave pad-leave" data-leave>Salir</button>
+    <button class="leave pad-sound sound" data-sound>♪</button>
+    <div id="statusFx" class="status-fx"><b id="statusTxt"></b></div>
+    <div id="padNote" class="pad-note"></div>
     <div class="pad-hint" id="padHint"></div>
     <div class="buttons">
       <button class="pbtn y" data-btn="y"><b>Y</b><span>Esquivar</span></button>
@@ -63,6 +68,17 @@
     </div>
     <div id="pausedOverlay" class="overlay"><h1>Pausa</h1></div>
   </section>
+
+  <div id="winOverlay" class="overlay"><h1 id="winText">¡Victoria!</h1><p>Esperen a que la pantalla vuelva a la selección.</p></div>
+
+  <div id="audioPanel" class="overlay">
+    <h1>Sonido</h1>
+    <p>El sonido de tu personaje sale de este teléfono.</p>
+    <label class="vol">General <input type="range" id="vol-master" min="0" max="100" /></label>
+    <label class="vol">Efectos <input type="range" id="vol-sfx" min="0" max="100" /></label>
+    <label class="vol">Voces <input type="range" id="vol-voice" min="0" max="100" /></label>
+    <div class="row"><button class="big ghost" id="muteBtn">Silenciar</button><button class="big" id="audioClose">Listo</button></div>
+  </div>
 
   <div id="leaveConfirm" class="overlay">
     <h1>¿Salir de la sala?</h1>

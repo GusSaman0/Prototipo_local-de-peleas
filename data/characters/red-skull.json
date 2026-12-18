@@ -46,13 +46,15 @@
       "ability": "punch",
       "name": "Golpe",
       "desc": "Golpe rápido.",
-      "tipo": "golpe"
+      "tipo": "golpe",
+      "anim": "spi/golpe"
     },
     "A+B": {
       "ability": "projectile",
       "name": "Pistola de energía",
       "desc": "Disparo recto.",
       "tipo": "proyectil",
+      "anim": "spi/disparo",
       "params": {
         "speed": 24,
         "range": 12,
@@ -67,6 +69,7 @@
       "name": "Disparo descendente",
       "desc": "Marca el suelo y cae un disparo desde arriba.",
       "tipo": "area",
+      "anim": "spi/disparo",
       "params": {
         "place": "target",
         "range": 7,
@@ -82,6 +85,7 @@
       "name": "Dispositivo",
       "desc": "−40 % de daño recibido por 4 s.",
       "tipo": "golpe",
+      "anim": "cap/guardia",
       "params": {
         "duration": 4,
         "reduction": 0.4,
@@ -93,6 +97,7 @@
       "name": "Patada baja",
       "desc": "Interrumpe acciones y cargas.",
       "tipo": "golpe",
+      "anim": "spi/barrida",
       "params": {
         "damage": 6,
         "knockdownChance": 0.2,
@@ -107,6 +112,7 @@
       "desc": "Carga un disparo grande que atraviesa.",
       "tipo": "proyectil",
       "fuerte": true,
+      "anim": "spi/disparo",
       "params": {
         "mode": "shot",
         "minDamage": 10,
@@ -126,6 +132,7 @@
       "tipo": "area",
       "final": true,
       "fuerte": true,
+      "anim": "bp/golpePiso",
       "params": {
         "radius": 4,
         "damage": 6,
@@ -139,5 +146,31 @@
       }
     }
   },
-  "icono": "/assets/icons/red-skull.png"
+  "modelo": {
+    "textura": "red-skull",
+    "estilo": "cap"
+  },
+  "icono": "/assets/icons/red-skull.png",
+  "sonidos": {
+    "esfuerzo": [
+      "effort_01.mp3",
+      "effort_02.mp3",
+      "effort_03.mp3"
+    ],
+    "dano": [
+      "hurt_01.mp3",
+      "hurt_02.mp3"
+    ],
+    "muerte": [
+      "death_01.mp3"
+    ],
+    "habilidad": [
+      "special_01.mp3",
+      "special_02.mp3"
+    ],
+    "final": [
+      "final_01.mp3"
+    ]
+  },
+  "voz": "Esfuerzo."
 }

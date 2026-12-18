@@ -1,11 +1,13 @@
 // Simulación autoritativa en 3D (plano XZ + salto en Y). Orquesta entradas, habilidades, pasivas,
 // física, objetos, proyectiles y zonas. El teléfono solo manda entradas; todo se calcula aquí.
 import { InputBuffer, isSequenceKey } from './InputBuffer.js';
-import { ABILITIES } from './abilities/index.js';
+import { ABILITIES, MOVEMENT_ABILITIES } from './abilities/index.js';
+import { createMode } from './modes.js';
+import { isEnemy } from './teams.js';
 import { projectile as projectileAbility } from './abilities/projectiles.js';
 import { inPattern } from './abilities/areas.js';
-import { moveBody, separateBodies, groundAt, isSolid } from './physics.js';
-import { applyHit, explode, freshStatus, isTargetable, stat, tickStatus, cancelAction, recentDamage } from './combat.js';
+import { moveBody, separateBodies, groundAt, isSolid, circleBoxPush } from './physics.js';
+import { applyHit, explode, freshStatus, isTargetable, stat, tickStatus, cancelAction, recentDamage, endFlight, useEnergy, setStatus } from './combat.js';
 import { tryDodge, dodgeAction } from './dodge.js';
 import { createObject, updateObjects, damageObject, updatePlates } from './objects.js';
 import { interact, zipAction, vaultAction } from './interact.js';
@@ -14,7 +16,7 @@ import { runPassive, initPassive } from './passives/index.js';
 const SPECIAL_ACTIONS = { zip: zipAction, vault: vaultAction, dodge: dodgeAction };
 
 export class Simulation {
-  constructor({ characters, objectTypes, map, config, players, onEvent }) {
+  constructor({ characters, objectTypes, map, config, players, onEvent, mode = 'arena', teams = null }) {
     this.chars = characters;
     this.types = objectTypes;
     this.map = map;
@@ -28,6 +30,10 @@ export class Simulation {
     this.areas = [];
     this.timers = [];
     this.deferred = [];
+    this.modeId = mode;
+    this.teams = teams;           // [{ id, name, color }] en modos por equipos
+    this.over = false;
+    this.mode = teams ? createMode(mode, this) : null;
 
     for (const p of map.objects) {
       const o = createObject(this, objectTypes.get(p.type), p.x, p.z, p);
@@ -51,7 +57,9 @@ export class Simulation {
       x: s.x, y: 0, z: s.z, vx: 0, vy: 0, vz: 0,
       face: { x: s.x > 0 ? -1 : 1, z: 0 },
       onGround: true, groundY: 0, charging: 0, dodgeCd: 0,
-      hp: ch.stats.vida, maxHp: ch.stats.vida,
+      hp: ch.stats.vida, maxHp: ch.stats.vida, team: this.teams ? player.team || null : null,
+      moves: ch.moves, identity: null, flight: null, flag: null, barrierHp: 0,
+      energy: ch.carga ? { v: 0, max: ch.carga.max ?? this.cfg.energy.max, idle: 0 } : null,
       action: null, cd: {}, status: freshStatus(), damageLog: [],
       carry: null, gliding: false, guarding: false,
       hasGlider: ch.interact.includes('glider'),
@@ -62,6 +70,8 @@ export class Simulation {
       pushPower: 0,
     };
     b.pushPower = stat(this, b, 'pushPower');
+    this.mode?.assign?.(b);
+    if (b.team) { const s = this.teamSpawn(b.team); if (s) { b.x = s.x; b.z = s.z; b.face = { x: s.x > 0 ? -1 : 1, z: 0 }; } }
     initPassive(this, b);
     this.bodies.set(player.id, b);
   }
@@ -69,6 +79,7 @@ export class Simulation {
   removeBody(id) {
     const b = this.bodies.get(id);
     if (!b) return;
+    this.mode?.dropFrom?.(b);
     this.dropCarried(b);
     if (b.gliding) this.endGlide(b);
     this.bodies.delete(id);
@@ -85,11 +96,23 @@ export class Simulation {
     return best;
   }
 
+  // En modos por equipos se aparece en el lado del equipo (base de su bandera o mitad del mapa).
+  teamSpawn(team) {
+    const i = this.teams?.findIndex((t) => t.id === team) ?? -1;
+    if (i < 0) return null;
+    const flag = this.mode?.flagOf?.(team);
+    const w = this.map.width / 2;
+    const base = flag ? flag.home : [{ x: -w + 4, z: 0 }, { x: w - 4, z: 0 }, { x: 0, z: -this.map.depth / 2 + 3 }, { x: 0, z: this.map.depth / 2 - 3 }][i];
+    return { x: base.x + (Math.random() - 0.5) * 3, z: base.z + (Math.random() - 0.5) * 4 };
+  }
+
   respawn(b) {
-    const s = this.freeSpawn();
+    const s = (b.team && this.teamSpawn(b.team)) || this.freeSpawn();
     Object.assign(b, { x: s.x, y: 3, z: s.z, vx: 0, vy: 0, vz: 0, hp: b.maxHp, ko: false, action: null, flash: 0, webLine: null, guarding: false });
     b.status = freshStatus();
     b.status.invuln = 1.5;
+    b.flight = null; b.flag = null;
+    if (b.identity) { b.identity = null; b.moves = b.ch.moves; b.input.setMoves(b.moves); }
     b.input.reset();
     this.emit({ kind: 'respawn', target: b.id });
   }
@@ -114,6 +137,7 @@ export class Simulation {
     updatePlates(this);
     this.updateProjectiles(dt);
     this.updateAreas(dt);
+    this.mode?.step?.(dt);
     for (const b of this.bodies.values()) if (!b.ko && !b.hidden) runPassive(this, b, 'onTick', dt);
     while (this.deferred.length) this.deferred.shift()();
   }
@@ -140,8 +164,18 @@ export class Simulation {
 
     tickStatus(this, b, dt);
     const s = b.status;
-    const disabled = s.down > 0 || s.root > 0;
+    const sc = this.cfg.status;
+    const disabled = s.down > 0 || s.freeze > 0 || (s.root > 0 && sc.root.blocksAct);
     const canAct = !disabled && s.stun <= 0;
+    const rooted = s.root > 0 || s.freeze > 0;
+
+    // Vuelo temporal: mantiene la altura; termina por tiempo, congelado/inmovilizado o al portar bandera.
+    if (b.flight) {
+      const f = b.flight;
+      f.t += dt;
+      if (f.t >= f.dur || (s.freeze > 0 && sc.freeze.endsFlight) || (s.root > 0 && sc.root.endsFlight) || s.down > 0 || b.flag) endFlight(this, b);
+      else b.vy = (b.groundY + f.height - b.y) * this.cfg.flight.riseSpeed;
+    }
 
     // Entradas -> comandos
     b.dodgeCd = Math.max(0, b.dodgeCd - dt);
@@ -169,17 +203,20 @@ export class Simulation {
     if (!lock) {
       let speed = stat(this, b, 'speed') * runPassive(this, b, 'speedMul', 1);
       if (s.slow > 0) speed *= this.cfg.combat.slowFactor;
+      if (s.haste > 0) speed *= b.hasteMul || 1.5;
+      if (b.flight) speed *= b.flight.speedMul;
+      if (b.flag) speed *= this.cfg.ctf.carrierSpeed;
       if (s.smoke > 0) speed *= 1 - s.smoke;
       if (b.charging > 0) speed *= 0.4;
       if (b.action?.moveFactor !== undefined) speed *= b.action.moveFactor;
       const carried = b.carry && this.objects.get(b.carry);
       if (carried?.carryMode === 'carry') speed *= this.cfg.interact.carrySpeedFactor;
       if (carried?.carryMode === 'drag') speed *= this.cfg.interact.dragSpeedFactor;
-      if (!canAct) speed = 0;
+      if (!canAct || rooted) speed = 0;
 
       const tx = mx * speed, tz = -my * speed;
-      const accel = (b.onGround ? this.cfg.physics.groundAccel : this.cfg.physics.airAccel * stat(this, b, 'airControl')) * dt;
-      if (canAct || b.onGround) {
+      const accel = (b.onGround || b.flight ? this.cfg.physics.groundAccel : this.cfg.physics.airAccel * stat(this, b, 'airControl')) * dt;
+      if (canAct || b.onGround || b.flight) {
         b.vx += clamp(tx - b.vx, accel);
         b.vz += clamp(tz - b.vz, accel);
       }
@@ -192,19 +229,25 @@ export class Simulation {
   execute(b, cmd) {
     const act = b.action;
     if (cmd.type === 'jump') {
-      if (act || !b.onGround || b.gliding) return;
+      if (act || !b.onGround || b.gliding || b.flight) return;
       const carried = b.carry && this.objects.get(b.carry);
       b.vy = stat(this, b, 'jump') * (carried && carried.type.size !== 'small' ? 0.6 : 1);
       b.onGround = false;
+      this.emit({ kind: 'jump', target: b.id });
       return;
     }
-    if (cmd.type === 'dodge') { tryDodge(this, b); return; }
+    if (cmd.type === 'dodge') { if (!b.flag || this.cfg.ctf.allowDodge) tryDodge(this, b); return; }
     if (cmd.type === 'interact') {
       if (!act || act.type === 'glide') interact(this, b);
       return;
     }
-    const move = b.ch.moves[cmd.key];
+    const move = b.moves[cmd.key];
     if (!move) return;
+    // Portando la bandera no se usan vuelo, teletransporte, sprint ni impulsos.
+    if (b.flag && this.cfg.ctf.blockMovementAbilities && (MOVEMENT_ABILITIES.has(move.ability) || move.params.movimiento)) {
+      this.emit({ kind: 'blocked', target: b.id, why: 'bandera' });
+      return;
+    }
     if (cmd.key === 'B' && b.carry) { this.throwCarried(b); return; }
 
     // Durante la voltereta, el siguiente movimiento se guarda y sale al terminar (Y›B de Black Panther).
@@ -221,16 +264,20 @@ export class Simulation {
     const impl = ABILITIES[move.ability];
     const prev = b.action;
     if (prev && prev.type !== 'glide') { b.action = null; b.guarding = false; b.guardReflect = false; b.guardRepel = 0; }
-    if (!impl.start(this, b, move.params, move, cmd)) { if (!b.action) b.action = prev && prev.type === 'glide' ? prev : null; return; }
+    // Carga acumulativa (Electro): los movimientos con "usaCarga" la consumen y pegan más fuerte.
+    const mul = move.params.usaCarga ? useEnergy(this, b) : 1;
+    const params = mul !== 1 ? scaleDamage(move.params, mul) : move.params;
+    if (!impl.start(this, b, params, move, cmd)) { if (!b.action) b.action = prev && prev.type === 'glide' ? prev : null; return; }
     if (b.action && b.action !== prev) {
       b.action.uid = this.nextUid();
       b.action.ability = b.action.ability || move.ability;
-      b.action.params = b.action.params || move.params;
+      b.action.params = b.action.params || params;
+      b.action.key = move.key;
     }
     const cd = move.params.cooldown ?? (impl.defaultCooldown ? impl.defaultCooldown(this) : this.cfg.combat.defaultCooldown);
     b.cd[cmd.key] = cd;
     runPassive(this, b, 'onAttack');
-    this.emit({ kind: 'move', target: b.id, key: move.label, name: move.name });
+    this.emit({ kind: 'move', target: b.id, key: move.label, mk: move.key, name: move.name, final: move.final, sonido: move.sonido });
   }
 
   // ---------- cargar / lanzar ----------
@@ -273,6 +320,27 @@ export class Simulation {
     }
   }
 
+  // Teletransporte: avanza en pasos cortos y se detiene antes de una pared/objeto sólido o del borde del mapa.
+  teleport(b, dir, dist) {
+    if (b.flag && this.cfg.ctf.teleportDropsFlag) this.mode?.dropFrom?.(b);
+    const { step, margin } = this.cfg.teleport;
+    const hw = this.map.width / 2 - b.ch.radius - margin, hd = this.map.depth / 2 - b.ch.radius - margin;
+    let x = b.x, z = b.z;
+    for (let s = step; s <= dist + 1e-6; s += step) {
+      const nx = b.x + dir.x * s, nz = b.z + dir.z * s;
+      if (Math.abs(nx) > hw || Math.abs(nz) > hd) break;
+      let blocked = false;
+      for (const o of this.objects.values()) {
+        if (!isSolid(o) || b.y >= o.y + o.type.h - 0.05 || b.y + b.ch.height <= o.y) continue;
+        if (circleBoxPush(nx, nz, b.ch.radius + margin, o)) { blocked = true; break; }
+      }
+      if (blocked) break;
+      x = nx; z = nz;
+    }
+    b.x = x; b.z = z;
+    b.vx = b.vz = 0;
+  }
+
   damageObject(o, dmg, impulse, heavy = false) { damageObject(this, o, dmg, impulse, heavy); }
 
   // ---------- proyectiles ----------
@@ -305,11 +373,20 @@ export class Simulation {
 
       // Guardia frontal: el Capitán frena proyectiles que llegan de frente (protege a quien esté detrás).
       for (const g of this.bodies.values()) {
-        if (!g.guarding || g.id === p.owner || g.ko || g.hidden) continue;
+        if (!g.guarding || g.id === p.owner || g.ko || g.hidden || p.hitIds.has(g.id)) continue;
+        if (!isEnemy(this, g, this.bodies.get(p.owner) || { team: null })) continue;
         const dx = p.x - g.x, dz = p.z - g.z, d = Math.hypot(dx, dz);
         if (d > g.ch.radius + 0.8) continue;
         if ((dx * g.face.x + dz * g.face.z) / (d || 1) < 0.2 || (p.vx * g.face.x + p.vz * g.face.z) >= 0) continue;
         this.emit({ kind: 'block', target: g.id });
+        if (g.guardDeflect && !p.isShield) {   // corriente de aire: lo desvía de lado y ya no daña a nadie de ese lado
+          const side = (p.vx * g.face.z - p.vz * g.face.x) >= 0 ? 1 : -1;
+          const sp = Math.hypot(p.vx, p.vz);
+          p.vx = -g.face.z * side * sp; p.vz = g.face.x * side * sp;
+          p.hitIds.add(g.id);
+          p.x += p.vx * 0.05; p.z += p.vz * 0.05;
+          break;
+        }
         if (g.guardReflect && !p.isShield) {   // escudo elástico: lo devuelve y ahora es de quien lo rebotó
           p.vx = -p.vx; p.vz = -p.vz; p.vy = Math.max(0, p.vy);
           p.owner = g.id; p.hitIds = new Set(); p.traveled = 0;
@@ -324,6 +401,8 @@ export class Simulation {
       if (!done) {
         for (const t of this.bodies.values()) {
           if (t.id === p.owner || !isTargetable(t) || p.hitIds.has(t.id)) continue;
+          const ow = this.bodies.get(p.owner);
+          if (ow && !isEnemy(this, ow, t)) continue;   // los proyectiles atraviesan aliados
           if (Math.hypot(t.x - p.x, t.z - p.z) > t.ch.radius + (p.size ?? 0.25) || p.y < t.y - 0.1 || p.y > t.y + t.ch.height + 0.1) continue;
           p.hitIds.add(t.id);
           this.impact(p, t);
@@ -415,9 +494,45 @@ export class Simulation {
         keep.push(a);
         continue;
       }
+      if (a.strike) {   // rayo que cae (Tormenta A+B): sigue al objetivo y golpea al llegar la cuenta
+        const f = a.follow != null && this.bodies.get(a.follow);
+        if (f && !f.ko && a.t < a.fuse * 0.7) { a.x = f.x; a.z = f.z; }
+        if (a.t >= a.fuse) {
+          const owner = this.bodies.get(a.owner);
+          for (const b of this.bodies.values()) {
+            if (!isTargetable(b) || Math.hypot(b.x - a.x, b.z - a.z) > a.radius + b.ch.radius) continue;
+            const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1;
+            applyHit(this, owner, b, { ...a.strike, dir: { x: dx / d, z: dz / d }, interrupt: true, from: { x: a.x, z: a.z } });
+          }
+          this.spawnArea({ shape: 'boltHit', color: a.color, x: a.x, y: 0, z: a.z, radius: a.radius, linger: 0.3, owner: a.owner });
+          this.emit({ kind: 'thunder', x: a.x, z: a.z, by: a.owner });
+          continue;
+        }
+        keep.push(a);
+        continue;
+      }
+      if (a.storm) {   // tormenta: crece y lanza rayos a rivales dentro
+        if (a.growTo) { a.r0 ??= a.radius; a.radius = a.r0 + (a.growTo - a.r0) * Math.min(1, a.t / (a.growTime || 1)); }
+        a.storm.next -= dt;
+        if (a.storm.next <= 0 && a.t < a.linger - 0.5) {
+          a.storm.next = a.storm.every;
+          const owner = this.bodies.get(a.owner);
+          const inside = [...this.bodies.values()].filter((b) => owner && isEnemy(this, owner, b) && isTargetable(b) && Math.hypot(b.x - a.x, b.z - a.z) <= a.radius);
+          const t = inside[Math.floor(Math.random() * inside.length)];
+          const ang = Math.random() * Math.PI * 2, rr = Math.random() * a.radius;
+          this.spawnArea({ shape: 'bolt', color: a.color, x: t ? t.x : a.x + Math.cos(ang) * rr, y: 0, z: t ? t.z : a.z + Math.sin(ang) * rr, radius: 1.1, fuse: 0.25, follow: t?.id ?? null, owner: a.owner, strike: { damage: a.storm.damage, stun: a.storm.stun, knockback: 2, tipo: 'area' } });
+        }
+      }
+      if (a.effect?.slowAura) {   // viento: ralentiza a los rivales dentro
+        const owner = this.bodies.get(a.owner);
+        for (const b of this.bodies.values()) {
+          if (!owner || !isEnemy(this, owner, b) || b.ko || b.hidden) continue;
+          if (Math.hypot(b.x - a.x, b.z - a.z) <= a.radius) setStatus(this, b, 'slow', 0.3);
+        }
+      }
       if (a.trap) {   // trampa: el primer enemigo que la pisa queda inmovilizado
         const owner = this.bodies.get(a.owner);
-        const t = [...this.bodies.values()].find((b) => b.id !== a.owner && isTargetable(b) && b.onGround && Math.hypot(b.x - a.x, b.z - a.z) <= a.radius + b.ch.radius * 0.5);
+        const t = [...this.bodies.values()].find((b) => b.id !== a.owner && isTargetable(b) && (!owner || isEnemy(this, owner, b)) && b.onGround && Math.hypot(b.x - a.x, b.z - a.z) <= a.radius + b.ch.radius * 0.5);
         if (t) {
           applyHit(this, owner, t, { damage: a.damage || 0, knockback: 0, stun: 0, effect: { root: a.trap.root }, tipo: 'area', from: { x: a.x, z: a.z } });
           this.emit({ kind: 'trap', target: t.id, by: a.owner });
@@ -426,7 +541,7 @@ export class Simulation {
       }
       if (a.effect?.smokeSlow) {
         for (const b of this.bodies.values()) {
-          if (b.id === a.owner || b.ko || b.hidden) continue;
+          if (b.id === a.owner || b.ko || b.hidden || (this.bodies.get(a.owner) && !isEnemy(this, this.bodies.get(a.owner), b))) continue;
           if (Math.hypot(b.x - a.x, b.z - a.z) <= a.radius) b.status.smoke = Math.max(b.status.smoke, a.effect.smokeSlow);
         }
       }
@@ -471,12 +586,25 @@ export class Simulation {
       if (s.cue > 0) fx |= 32768;
       if (b.passive?.ready) fx |= 65536;
       if (b.hasShield === false && b.ch.interact.includes('plate')) fx |= 131072;
+      if (s.freeze > 0) fx |= 1 << 18;
+      if (s.burn > 0) fx |= 1 << 19;
+      if (s.barrier > 0) fx |= 1 << 20;
+      if (b.flight) fx |= 1 << 21;
+      if (s.haste > 0) fx |= 1 << 22;
+      if (s.autoEvade > 0) fx |= 1 << 23;
+      if (s.invisible > 0) fx |= 1 << 24;
       const e = {
         id: b.id, c: b.ch.id, x: r(b.x), y: r(b.y), z: r(b.z), a: r(Math.atan2(b.face.z, b.face.x)), gy: r(b.groundY),
         hp: Math.ceil(b.hp), mhp: b.maxHp, st: b.ko ? 'ko' : b.action?.type || (b.onGround ? 'idle' : 'air'),
         at: b.action ? r(b.action.t) : 0, fx, k: b.kos, d: b.deaths,
       };
       if (b.charging > 0) e.ch = r(b.charging);
+      if (b.action?.key) e.mv = b.action.key;
+      if (b.team) e.tm = b.team;
+      if (b.identity) e.idn = b.identity;
+      if (b.energy) e.en = Math.floor(b.energy.v);
+      if (b.flag) e.fl = b.flag;
+      if (b.webLine?.color) e.lc = b.webLine.color;
       if (b.action?.type === 'dodge' && b.action.back) e.rb = 1;
       const kin = recentDamage(b);
       if (kin > 0) e.kc = r(Math.min(1, kin / 60));
@@ -488,21 +616,34 @@ export class Simulation {
       if (x.dead && x.type.spawnOnly) continue;
       o.push({ u: x.uid, t: x.type.id, x: r(x.x), y: r(x.y), z: r(x.z), s: (x.dead ? 1 : 0) | (x.open ? 2 : 0) | (x.carriedBy ? 4 : 0) | (x.active ? 8 : 0), h: x.type.hp ? Math.max(0, Math.round((x.hp / x.type.hp) * 100)) : 100 });
     }
-    const j = this.projectiles.map((q) => ({ u: q.uid, s: q.shape, c: q.color, x: r(q.x), y: r(q.y), z: r(q.z), z0: q.size ? r(q.size) : undefined }));
+    const j = this.projectiles.map((q) => ({ u: q.uid, s: q.shape, c: q.color, x: r(q.x), y: r(q.y), z: r(q.z), z0: q.size ? r(q.size) : undefined, a: q.shape === 'crescent' ? r(Math.atan2(q.vz, q.vx)) : undefined }));
     const ar = this.areas.map((a) => ({
       u: a.uid, s: a.shape, c: a.color, x: r(a.x), y: r(a.y || 0), z: r(a.z), r: a.radius,
       f: a.fuse ? r(a.t / a.fuse) : r(a.linger ? a.t / a.linger : 0), an: a.pattern === 'cross' ? r(a.angle) : undefined, w: a.width,
+      ex: a.ex != null ? r(a.ex) : undefined, ez: a.ez != null ? r(a.ez) : undefined,
     }));
-    return { st: Math.round(this.time * 1000), p, o, j, ar };
+    const out = { st: Math.round(this.time * 1000), p, o, j, ar };
+    if (this.mode) out.m = this.mode.snapshot();
+    return out;
   }
 
   // Datos estáticos para que la pantalla arme la escena.
   describe() {
     return {
       map: { id: this.map.id, name: this.map.name, width: this.map.width, depth: this.map.depth, suelo: this.map.suelo },
+      teams: this.teams,
       objectTypes: [...this.types.values()],
     };
   }
+}
+
+// Multiplica todos los daños de un movimiento (carga eléctrica).
+function scaleDamage(p, mul) {
+  const q = { ...p };
+  for (const k of ['damage', 'minDamage', 'maxDamage', 'tickDamage', 'burstDamage', 'amount']) if (q[k] != null) q[k] *= mul;
+  if (q.damage == null && q.minDamage == null) q.damageMul = (q.damageMul ?? 1) * mul;
+  if (q.effect?.stun || mul > 1) q.stun = Math.max(q.stun ?? 0, 0.3);
+  return q;
 }
 
 function clamp(v, m) { return Math.max(-m, Math.min(m, v)); }

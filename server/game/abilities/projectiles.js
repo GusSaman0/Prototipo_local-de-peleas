@@ -1,6 +1,7 @@
 // Proyectiles genéricos: recto (telaraña, pistola), en arco (bomba), escudo que rebota entre enemigos.
 // params: speed, range, arc, damage, explodeRadius, effect, shape, color, bounces, bounceRange, returns, tipo
 import { stat, isTargetable } from '../combat.js';
+import { isEnemy } from '../teams.js';
 
 const BOMB_GRAVITY = 20;
 
@@ -8,7 +9,7 @@ const BOMB_GRAVITY = 20;
 export function aimAssist(sim, b, range, cone = 0.8, exclude = null) {
   let best = null;
   for (const t of sim.bodies.values()) {
-    if (t === b || !isTargetable(t) || exclude?.has(t.id)) continue;
+    if (t === b || !isTargetable(t) || exclude?.has(t.id) || !isEnemy(sim, b, t)) continue;
     const dx = t.x - b.x, dz = t.z - b.z;
     const d = Math.hypot(dx, dz);
     if (d > range || d < 0.01) continue;
@@ -50,6 +51,14 @@ export const projectile = {
     }
     if (params.requiresShield) { b.hasShield = false; p.isShield = true; }
     sim.spawnProjectile(p);
+    // Abanico (medias lunas de Moon Knight): copias giradas a los lados.
+    const count = params.count ?? 1, spread = params.spread ?? 0.2;
+    for (let i = 1; i < count; i++) {
+      const k = Math.ceil(i / 2) * (i % 2 ? 1 : -1), a = k * spread;
+      const c = Math.cos(a), s = Math.sin(a);
+      const vx = p.vx * c - p.vz * s, vz = p.vx * s + p.vz * c;
+      sim.spawnProjectile({ ...p, vx, vz, hitIds: new Set(), traveled: 0, a: Math.atan2(vz, vx) });
+    }
     b.action = { type: 'cast', t: 0, moveFactor: 0.4 };
     return true;
   },

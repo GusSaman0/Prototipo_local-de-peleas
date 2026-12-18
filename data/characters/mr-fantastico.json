@@ -38,6 +38,7 @@
       "name": "Golpe elástico",
       "desc": "Alcance medio.",
       "tipo": "golpe",
+      "anim": "spi/golpe",
       "params": {
         "reachMul": 1.5
       }
@@ -48,6 +49,7 @@
       "desc": "Retroceso fuerte.",
       "tipo": "golpe",
       "fuerte": true,
+      "anim": "mrf/empuje",
       "params": {
         "mode": "melee",
         "minDamage": 9,
@@ -56,38 +58,44 @@
         "reachMul": 1.8,
         "recoil": 4,
         "cooldown": 0.8
-      }
+      },
+      "sonido": "goma"
     },
     "A+B": {
       "ability": "grab",
       "name": "Atrapar",
       "desc": "Atrapa y comprime 1.5 s.",
       "tipo": "golpe",
+      "anim": "mrf/empuje",
       "params": {
         "reach": 3.5,
         "duration": 1.5,
         "damage": 16,
         "ticks": 4,
         "cooldown": 3
-      }
+      },
+      "sonido": "goma"
     },
     "A+X": {
       "ability": "dash",
       "name": "Impulso elástico",
       "desc": "Se lanza hacia donde apuntas.",
       "tipo": "golpe",
+      "anim": "bp/impulso",
       "params": {
         "distance": 8,
         "duration": 0.28,
         "useStick": true,
         "cooldown": 1
-      }
+      },
+      "sonido": "goma"
     },
     "A+Y": {
       "ability": "guard",
       "name": "Escudo elástico",
       "desc": "1.5 s al frente: devuelve proyectiles y rechaza golpes.",
       "tipo": "golpe",
+      "anim": "cap/guardia",
       "params": {
         "duration": 1.5,
         "reflect": true,
@@ -95,20 +103,23 @@
         "repel": 9,
         "moveFactor": 0.2,
         "cooldown": 3
-      }
+      },
+      "sonido": "goma"
     },
     "X+Y": {
       "ability": "punch",
       "name": "Empujón",
       "desc": "Empuja lejos sin daño.",
       "tipo": "golpe",
+      "anim": "mrf/empuje",
       "params": {
         "damage": 0,
         "knockback": 15,
         "lift": 3,
         "reachMul": 1.7,
         "cooldown": 1.2
-      }
+      },
+      "sonido": "goma"
     },
     "A+X+Y+B+X": {
       "ability": "zone",
@@ -117,6 +128,7 @@
       "tipo": "area",
       "final": true,
       "fuerte": true,
+      "anim": "bp/golpePiso",
       "params": {
         "pattern": "cross",
         "radius": 5,
@@ -128,8 +140,39 @@
         "color": "#4361ee",
         "linger": 0.5,
         "cooldown": 12
-      }
+      },
+      "sonido": "goma"
     }
   },
-  "icono": "/assets/icons/mr-fantastico.png"
+  "modelo": {
+    "textura": "mr-fantastico",
+    "estilo": "mrf"
+  },
+  "icono": "/assets/icons/mr-fantastico.png",
+  "sonidos": {
+    "esfuerzo": [
+      "effort_01.mp3",
+      "effort_02.mp3",
+      "effort_03.mp3"
+    ],
+    "dano": [
+      "hurt_01.mp3",
+      "hurt_02.mp3"
+    ],
+    "muerte": [
+      "death_01.mp3"
+    ],
+    "habilidad": [
+      "special_01.mp3",
+      "special_02.mp3"
+    ],
+    "final": [
+      "final_01.mp3"
+    ],
+    "goma": [
+      "rubber_01.mp3",
+      "rubber_02.mp3"
+    ]
+  },
+  "voz": "Esfuerzo y sonido de goma."
 }

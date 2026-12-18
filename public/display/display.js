@@ -44,7 +44,7 @@ function handle(m) {
       break;
     case MSG.STATE:
       renderer.pushSnapshot(m);
-      if (performance.now() - scoreTimer > 500) { scoreTimer = performance.now(); ui.renderScore(m.p, infoById); }
+      if (performance.now() - scoreTimer > 500) { scoreTimer = performance.now(); ui.renderScore(m.p, infoById, m.m); }
       break;
     case MSG.EVENT: {
       renderer.onEvent(m);
@@ -69,6 +69,15 @@ function handle(m) {
         ui.feed(`${who(m.target)} cayó en la telaraña de ${who(m.by)}`);
       } else if (m.kind === 'overload') {
         ui.feed(`${who(m.by)} sobrecargó un objeto`);
+      } else if (m.kind === 'flag') {
+        const tn = room?.teams?.find((t) => t.id === m.team)?.name ?? m.team;
+        ui.feed(m.what === 'take' ? `${who(m.target)} tomó la bandera ${tn}` : m.what === 'capture' ? `¡${who(m.target)} capturó! Punto para ${tn}` : m.what === 'drop' ? `${who(m.target)} soltó la bandera` : `La bandera ${tn} volvió a su base`);
+      } else if (m.kind === 'identity') {
+        ui.feed(`${who(m.target)} ahora es ${m.name}`);
+      } else if (m.kind === 'autoEvade') {
+        ui.feed(`${who(m.target)} esquivó a ${who(m.by)}`);
+      } else if (m.kind === 'drain') {
+        ui.feed(`${who(m.by)} absorbió ${m.n} HP de ${who(m.target)}`);
       }
       break;
     }
