@@ -276,7 +276,7 @@ export const vehicle = {
       act.hitT[t.id] = act.t;
       applyHit(sim, b, t, {
         damage: params.damage ?? 12, dir: b.face, knockback: params.knockback ?? 6, lift: 3, stun: 0.3, interrupt: true,
-        effect: { burn: params.burn ?? 3, root: params.root ?? 1.5 }, tipo: 'golpe', heavy: true,
+        effect: { burn: params.burn ?? 3, root: params.root ?? 0 }, tipo: 'golpe', heavy: true,
       });
     }
     for (const o of sim.objects.values()) {

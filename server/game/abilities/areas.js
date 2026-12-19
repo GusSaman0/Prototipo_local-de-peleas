@@ -81,7 +81,7 @@ export const mine = {
     if (params.trap) {
       sim.spawnArea({
         shape: 'webtrap', color: params.color || '#f1faee', x: b.x - b.face.x * 0.2, y: b.groundY, z: b.z - b.face.z * 0.2,
-        radius: params.radius ?? 1.3, linger: params.duration ?? 4, trap: { root: params.root ?? 1 }, damage: params.damage ?? 0, owner: b.id,
+        radius: params.radius ?? 1.3, linger: params.duration ?? 4, trap: { root: params.root ?? 1, stun: params.stun ?? 0 }, damage: params.damage ?? 0, owner: b.id,
       });
       b.action = { type: 'cast', t: 0, moveFactor: 0.3, dur: 0.2 };
       return true;

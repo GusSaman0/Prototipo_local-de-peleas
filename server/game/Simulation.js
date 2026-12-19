@@ -534,7 +534,7 @@ export class Simulation {
         const owner = this.bodies.get(a.owner);
         const t = [...this.bodies.values()].find((b) => b.id !== a.owner && isTargetable(b) && (!owner || isEnemy(this, owner, b)) && b.onGround && Math.hypot(b.x - a.x, b.z - a.z) <= a.radius + b.ch.radius * 0.5);
         if (t) {
-          applyHit(this, owner, t, { damage: a.damage || 0, knockback: 0, stun: 0, effect: { root: a.trap.root }, tipo: 'area', from: { x: a.x, z: a.z } });
+          applyHit(this, owner, t, { damage: a.damage || 0, knockback: 0, effect: a.trap.root ? { root: a.trap.root } : null, stun: a.trap.stun ?? 0, tipo: 'area', from: { x: a.x, z: a.z } });
           this.emit({ kind: 'trap', target: t.id, by: a.owner });
           continue;
         }

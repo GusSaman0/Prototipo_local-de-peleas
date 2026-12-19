@@ -16,7 +16,7 @@ export const grab = {
     }
     const carry = !!(params.carry && best);
     b.action = { type: 'grab', t: 0, lockMove: !carry, moveFactor: carry ? (params.carry.moveFactor ?? 0.7) : 0, noCancel: !!best, target: best?.t.id ?? null, ticks: 0, dur: best ? (params.duration ?? 1.5) : 0.35 };
-    if (best) {
+    if (best && params.hold !== false) {   // hold:false = solo jala (no inmoviliza)
       const t = best.t;
       t.status.root = Math.max(t.status.root, b.action.dur);
       t.vx = t.vz = 0;

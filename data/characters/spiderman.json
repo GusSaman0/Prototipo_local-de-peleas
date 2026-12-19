@@ -34,17 +34,14 @@
     "A+B": {
       "ability": "projectile",
       "name": "Telaraña",
-      "desc": "Ralentiza al enemigo.",
+      "desc": "Dispara telaraña que daña a distancia.",
       "anim": "spi/disparo",
       "params": {
         "speed": 20,
         "range": 10,
-        "damage": 3,
+        "damage": 5,
         "shape": "web",
         "color": "#f1faee",
-        "effect": {
-          "slow": 2.5
-        },
         "cooldown": 1.2
       },
       "tipo": "proyectil",
@@ -66,18 +63,38 @@
     "A+Y": {
       "ability": "mine",
       "name": "Trampa de telaraña",
-      "desc": "Red en el suelo (4 s): inmoviliza 1 s al primero que la pisa.",
+      "desc": "Deja una trampa de telaraña: el primero que la pisa recibe daño y queda aturdido un momento.",
       "tipo": "area",
       "anim": "spi/trampa",
       "params": {
         "trap": true,
         "radius": 1.3,
         "duration": 4,
-        "root": 1,
+        "root": 0,
         "color": "#f1faee",
-        "cooldown": 3
+        "cooldown": 3,
+        "damage": 8,
+        "stun": 0.5
       },
       "sonido": "telarana"
+    },
+    "X+X": {
+      "ability": "grab",
+      "name": "Jalón de telaraña",
+      "desc": "Lanza una telaraña al rival de enfrente y lo jala hacia él.",
+      "tipo": "golpe",
+      "anim": "spi/disparo",
+      "sonido": "telarana",
+      "params": {
+        "reach": 7,
+        "duration": 0.7,
+        "damage": 4,
+        "ticks": 1,
+        "pull": 14,
+        "line": "#f1faee",
+        "cooldown": 4,
+        "hold": false
+      }
     },
     "B+X": {
       "ability": "diveStrike",
@@ -111,7 +128,7 @@
     "B+B+Y+A+B": {
       "ability": "zone",
       "name": "Red total",
-      "desc": "Cubre una zona e inmoviliza.",
+      "desc": "Cúpula de telaraña: daña y ralentiza a todos alrededor 3 s.",
       "anim": "spi/trampa",
       "params": {
         "radius": 4.5,
@@ -120,7 +137,7 @@
         "shape": "webdome",
         "color": "#f1faee",
         "effect": {
-          "root": 2
+          "slow": 3
         },
         "cooldown": 12
       },

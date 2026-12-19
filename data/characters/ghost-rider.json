@@ -67,7 +67,7 @@
     "A+B": {
       "ability": "grab",
       "name": "Cadenas",
-      "desc": "Atrapa al rival de enfrente (6 m), lo inmoviliza 1.4 s y lo jala.",
+      "desc": "Lanza la cadena al rival de enfrente (6 m) y lo jala hacia él, sin inmovilizarlo.",
       "tipo": "golpe",
       "anim": "mrf/empuje",
       "animPendiente": "Lanzar cadena (usa empuje de Mr. Fantástico)",
@@ -78,13 +78,14 @@
         "ticks": 3,
         "pull": 8,
         "line": "#ff7b00",
-        "cooldown": 6
+        "cooldown": 6,
+        "hold": false
       }
     },
     "A+X": {
       "ability": "dash",
       "name": "Embestida de fuego",
-      "desc": "Se cubre de fuego y embiste hacia delante. Quema 2 s.",
+      "desc": "Embestida envuelta en fuego (sin quemadura).",
       "tipo": "golpe",
       "anim": "bp/impulso",
       "sonido": "fuego",
@@ -93,9 +94,6 @@
         "duration": 0.35,
         "damage": 12,
         "knockback": 10,
-        "effect": {
-          "burn": 2
-        },
         "actionType": "fireDash",
         "cooldown": 5
       }
@@ -103,7 +101,7 @@
     "X+B+Y+B+Y": {
       "ability": "vehicle",
       "name": "Moto infernal",
-      "desc": "Aparece su moto 6 s: atropella, quema 3 s e inmoviliza 1.5 s (el teléfono del atropellado se llena de fuego).",
+      "desc": "Aparece su moto en llamas unos segundos: atropella y quema a quien toque.",
       "tipo": "golpe",
       "final": true,
       "fuerte": true,
@@ -115,7 +113,6 @@
         "speed": 13,
         "damage": 12,
         "burn": 3,
-        "root": 1.5,
         "cooldown": 20
       }
     }
