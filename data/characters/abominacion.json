@@ -1,0 +1,163 @@
+{
+  "id": "abominacion",
+  "name": "Abominación",
+  "color": "#6a994e",
+  "radius": 0.6,
+  "height": 2.2,
+  "stats": {
+    "vida": 200,
+    "fuerza": 9,
+    "velocidad": 5,
+    "resistencia": 9,
+    "movilidad": 4,
+    "alcance": 5
+  },
+  "interact": [
+    "grab",
+    "lift"
+  ],
+  "interactDesc": [
+    "Cargar objetos medianos y lanzarlos (B)",
+    "Levantar a un jugador derribado"
+  ],
+  "voz": "Grave, rugidos.",
+  "sonidos": {
+    "esfuerzo": [
+      "effort_01.mp3",
+      "effort_02.mp3",
+      "effort_03.mp3"
+    ],
+    "dano": [
+      "hurt_01.mp3",
+      "hurt_02.mp3"
+    ],
+    "muerte": [
+      "death_01.mp3"
+    ],
+    "habilidad": [
+      "special_01.mp3",
+      "special_02.mp3"
+    ],
+    "final": [
+      "final_01.mp3"
+    ],
+    "rugido": [
+      "roar_01.mp3"
+    ]
+  },
+  "moves": {
+    "B": {
+      "ability": "punch",
+      "name": "Golpe",
+      "desc": "Golpe pesado.",
+      "tipo": "golpe",
+      "anim": "spi/golpe"
+    },
+    "mantener B": {
+      "ability": "charge",
+      "name": "Puñetazo pesado",
+      "desc": "Mantén B: mucho daño y puede derribar.",
+      "tipo": "golpe",
+      "anim": "cap/patada",
+      "fuerte": true,
+      "params": {
+        "mode": "melee",
+        "minDamage": 15,
+        "maxDamage": 30,
+        "knockback": 14,
+        "knockdownChance": 0.6,
+        "cooldown": 1
+      }
+    },
+    "B+Y": {
+      "ability": "sweep",
+      "name": "Zarpazo bajo",
+      "desc": "Zarpazo a ras de piso que puede derribar.",
+      "tipo": "golpe",
+      "anim": "spi/barrida",
+      "interrumpe": true,
+      "params": {
+        "reachAdd": 0.8,
+        "damage": 11,
+        "knockdownChance": 0.4,
+        "cooldown": 1.5
+      }
+    },
+    "A+B": {
+      "ability": "zone",
+      "name": "Rugido",
+      "desc": "Rugido expansivo: interrumpe habilidades y aturde un momento.",
+      "tipo": "area",
+      "anim": "cap/guardia",
+      "sonido": "rugido",
+      "params": {
+        "radius": 4.5,
+        "damage": 4,
+        "knockback": 6,
+        "stun": 0.6,
+        "shape": "shock",
+        "color": "#6a994e",
+        "linger": 0.5,
+        "castTime": 0.15,
+        "cooldown": 7
+      }
+    },
+    "A+X": {
+      "ability": "dash",
+      "name": "Embestida dirigida",
+      "desc": "Embiste hacia el jugador más cercano.",
+      "tipo": "golpe",
+      "anim": "bp/impulso",
+      "params": {
+        "toTarget": true,
+        "range": 9,
+        "distance": 7,
+        "duration": 0.4,
+        "damage": 14,
+        "knockback": 12,
+        "cooldown": 4
+      }
+    },
+    "A+Y": {
+      "ability": "buff",
+      "name": "Endurecer",
+      "desc": "Endurece el cuerpo: recibe la mitad de daño unos segundos.",
+      "tipo": "golpe",
+      "anim": "cap/guardia",
+      "params": {
+        "brace": true,
+        "duration": 3,
+        "reduction": 0.5,
+        "moveFactor": 0.5,
+        "cooldown": 9
+      }
+    },
+    "X+X+B": {
+      "ability": "punch",
+      "name": "Inmovilizar",
+      "desc": "Agarra y deja inmóvil a un jugador 2 s.",
+      "tipo": "golpe",
+      "anim": "mrf/empuje",
+      "params": {
+        "damage": 6,
+        "knockback": 0,
+        "reachMul": 1.4,
+        "effect": {
+          "root": 2
+        },
+        "cooldown": 8
+      }
+    }
+  },
+  "modelo": {
+    "textura": "abominacion",
+    "estilo": "cap",
+    "extras": [
+      {
+        "tipo": "pinchos"
+      }
+    ],
+    "ancho": 1.22
+  },
+  "icono": "/assets/icons/abominacion.png"
+}

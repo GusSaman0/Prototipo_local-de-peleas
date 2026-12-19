@@ -66,6 +66,7 @@ export class RigAnimator {
     const s = height / Math.max(0.01, this.unit);
     this.root.scale.setScalar(s);
     this.root.position.y = -box.min.y * s;
+    if (modelo.ancho) { this.root.scale.x *= modelo.ancho; this.root.scale.z *= modelo.ancho; }   // Hulk/Abominación más corpulentos
     this.bones = {};
     this.root.traverse((o) => {
       if (o.isBone) this.bones[o.name.replace('mixamorig', '')] = o;
@@ -177,9 +178,10 @@ function buildExtras(rig, list) {
       obj.rotation.z = Math.PI / 2;               // de frente hacia afuera del antebrazo
       obj.position.set(u * 0.04, u * 0.08, 0);
       obj.userData.shield = true;
-    } else if (e.tipo === 'capa') {
+    } else if (e.tipo === 'capa' || e.tipo === 'gabardina') {
       bone = rig.bones.Spine2;
-      const w0 = u * 0.09, w1 = u * 0.15, len = u * (e.largo ?? 0.6);
+      const coat = e.tipo === 'gabardina';
+      const w0 = u * (coat ? 0.11 : 0.09), w1 = u * (coat ? 0.19 : 0.15), len = u * (e.largo ?? (coat ? 0.68 : 0.6));
       const g = new THREE.BufferGeometry();
       // tira con 3 pliegues: hombros (arriba) -> abajo, ligeramente separada de la espalda
       const rows = 4, cols = 4, pos = [], idx = [];
@@ -205,13 +207,33 @@ function buildExtras(rig, list) {
       obj = new THREE.Group(); obj.add(tube, tip);
     } else if (e.tipo === 'baston') {
       obj = new THREE.Group();
-      for (const side of ['Left', 'Right']) {
-        const b = new THREE.Mesh(new THREE.CylinderGeometry(u * 0.012, u * 0.012, u * 0.26, 6), mat(e.color || '#d8d8d2'));
+      for (const side of e.uno ? ['Right'] : ['Left', 'Right']) {
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(u * 0.012, u * 0.012, u * (e.uno ? 0.5 : 0.26), 6), mat(e.color || '#d8d8d2'));
         b.rotation.x = Math.PI / 2; b.position.set(0, u * 0.03, u * 0.03);
         rig.bones[side + 'Hand']?.add(b);
         out.push({ obj: b, solo: e.solo, sin: e.sin });
       }
       continue;
+    } else if (e.tipo === 'garras') {   // Wolverine: 3 garras por mano
+      for (const side of ['Left', 'Right']) {
+        const g = new THREE.Group();
+        for (let i = -1; i <= 1; i++) {
+          const c = new THREE.Mesh(new THREE.BoxGeometry(u * 0.006, u * 0.11, u * 0.012), new THREE.MeshLambertMaterial({ color: '#d9dde3', emissive: '#555b66' }));
+          c.position.set(i * u * 0.014, u * 0.1, u * 0.01);
+          g.add(c);
+        }
+        rig.bones[side + 'Hand']?.add(g);
+        out.push({ obj: g, solo: e.solo, sin: e.sin });
+      }
+      continue;
+    } else if (e.tipo === 'pinchos') {   // Abominación: pinchos en la espalda
+      bone = rig.bones.Spine1;
+      obj = new THREE.Group();
+      for (let i = 0; i < 5; i++) {
+        const c = new THREE.Mesh(new THREE.ConeGeometry(u * 0.014, u * 0.05, 4), mat(e.color || '#c9b458'));
+        c.position.set(0, u * (0.13 - i * 0.045), -u * 0.075); c.rotation.x = -1.2;
+        obj.add(c);
+      }
     } else if (e.tipo === 'flamas') {
       bone = rig.bones.Head;
       obj = new THREE.Group();

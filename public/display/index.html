@@ -25,9 +25,11 @@
     h1 { font-size: 30px; font-weight: 800; }
     .roster h1, #modes h1 { margin-top: 56px; }
     h2 { font-size: 15px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; }
-    .chars { display: flex; flex-wrap: wrap; gap: 14px 18px; }
-    .char { width: 96px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-    .char .circle { width: 80px; height: 80px; border-radius: 50%; display: grid; place-items: center; font-size: 44px; font-weight: 800; color: #14151f; position: relative; }
+    .chars { display: flex; flex-wrap: wrap; gap: 8px 10px; }
+    .roster { overflow-y: auto; min-height: 0; }
+    .roster h1 { margin-bottom: 10px; }
+    .char { width: 84px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; text-align: center; }
+    .char .circle { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; font-size: 44px; font-weight: 800; color: #14151f; position: relative; }
     .char .pickers { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; min-height: 14px; }
     .dot { width: 14px; height: 14px; border-radius: 50%; }
     .players { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
@@ -77,7 +79,7 @@
     .char .circle img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
     #feed { position: absolute; top: 84px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
     #feed div { background: #1f2130dd; padding: 4px 12px; font-weight: 600; }
-    .soon { display: flex; flex-wrap: wrap; gap: 6px; }
+    .soon { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     .soon .sc { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; filter: grayscale(1); opacity: .45; background: var(--panel2); display: grid; place-items: center; }
     .soon img { width: 100%; height: 100%; object-fit: cover; }
     .roster h2 { margin-top: 4px; }

@@ -97,7 +97,7 @@ function handle(m) {
       if (m.kind === 'sense' && m.target === creds?.playerId) navigator.vibrate?.([25, 40, 25]); // sentido arácnido
       if (m.kind === 'status' && m.target === creds?.playerId) showStatus(m.s, m.d);
       if (m.kind === 'win') showWin(m);
-      if (m.kind === 'blocked' && m.target === creds?.playerId) flashNote('Con la bandera no puedes usar eso');
+      if (m.kind === 'blocked' && m.target === creds?.playerId) flashNote(m.why === 'noObject' ? 'No hay un objeto cerca' : 'Con la bandera no puedes usar eso');
       if (m.kind === 'identity' && m.target === creds?.playerId) flashNote(m.name);
       if (m.kind === 'lives' && m.target === creds?.playerId) flashNote(m.n ? `Te quedan ${m.n} ${m.n === 1 ? 'vida' : 'vidas'}` : 'Sin vidas: quedaste fuera');
       audio.onEvent(m, creds?.playerId, me?.characterId);
@@ -180,6 +180,10 @@ function setupAudioPanel() {
   const mute = $('muteBtn');
   const paint = () => { mute.textContent = audio.settings.muted ? 'Activar sonido' : 'Silenciar'; for (const b of document.querySelectorAll('[data-sound]')) b.classList.toggle('muted', audio.settings.muted); };
   mute.addEventListener('click', () => { audio.set('muted', !audio.settings.muted); paint(); });
+  const chk = $('synthChk');
+  chk.checked = audio.settings.synth !== false;
+  chk.addEventListener('change', () => audio.set('synth', chk.checked));
+  $('testSound').addEventListener('click', () => { audio.ensure(); audio.ctx?.resume?.(); const c = me?.characterId; audio.play(c || 'generic', c ? 'esfuerzo' : 'impacto') || audio.play('generic', 'impacto'); });
   for (const b of document.querySelectorAll('[data-sound]')) b.addEventListener('click', () => { pad.setEnabled(false); $('audioPanel').classList.add('on'); });
   $('audioClose').addEventListener('click', () => { $('audioPanel').classList.remove('on'); if (lastRoom) route(lastRoom); });
   paint();

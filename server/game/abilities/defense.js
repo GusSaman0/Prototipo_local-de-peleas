@@ -40,6 +40,8 @@ export const buff = {
 export const evade = {
   start(sim, b, params) {
     b.status.evade = params.duration ?? 0.6;
+    b.evadeCounter = params.counter || null;   // Wolverine: contraataca si esquiva a alguien cerca
+    if (params.counter) b.vy = Math.min(b.vy, 0);   // se queda abajo para poder contraatacar
     b.action = { type: 'flat', t: 0, moveFactor: params.moveFactor ?? 0.6, dur: params.duration ?? 0.6 };
     return true;
   },

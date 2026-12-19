@@ -23,18 +23,20 @@ export class Effects {
         const sz = p.z0 || 0.25;
         const geo = p.s === 'bomb' ? new THREE.DodecahedronGeometry(0.3, 0) : p.s === 'web' ? new THREE.OctahedronGeometry(0.28, 0)
           : p.s === 'shield' ? new THREE.CylinderGeometry(0.42, 0.42, 0.1, 12)
+          : p.s === 'card' ? new THREE.BoxGeometry(0.42, 0.03, 0.28)
           : p.s === 'crescent' ? new THREE.TorusGeometry(0.4, 0.07, 4, 12, Math.PI) : new THREE.IcosahedronGeometry(sz, 0);
         m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: p.c || '#ffffff', flatShading: true, emissive: p.s === 'web' ? '#ffffff' : '#000000', emissiveIntensity: 0.4 }));
         m.userData.spinFlat = p.s === 'shield';
         m.userData.crescent = p.s === 'crescent';
-        if (p.s === 'orb' && p.c) m.material.emissive.set(p.c);
+        if ((p.s === 'orb' || p.s === 'card') && p.c) { m.material.emissive.set(p.c); m.material.emissiveIntensity = p.s === 'card' ? 0.8 : 0.4; }
+        m.userData.card = p.s === 'card';
         this.scene.add(m);
         this.proj.set(p.u, m);
       }
       const q = prev?.get(p.u);
       m.position.set(lerp(q?.x, p.x, alpha), lerp(q?.y, p.y, alpha), lerp(q?.z, p.z, alpha));
       if (m.userData.crescent) { m.rotation.set(-Math.PI / 2, 0, -(p.a || 0) - Math.PI / 2); }   // media luna plana, abierta hacia atrás
-      else if (m.userData.spinFlat) m.rotation.y += 0.5; else { m.rotation.x += 0.2; m.rotation.y += 0.15; }
+      else if (m.userData.spinFlat || m.userData.card) m.rotation.y += 0.5; else { m.rotation.x += 0.2; m.rotation.y += 0.15; }
     }
     for (const [u, m] of this.proj) if (!seen.has(u)) { this.scene.remove(m); dispose(m); this.proj.delete(u); }
   }

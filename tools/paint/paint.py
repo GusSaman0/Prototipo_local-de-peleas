@@ -165,6 +165,56 @@ def tormenta(R, put):
     put(R['eyes'], '#ffffff')
     put(R['boots'], '#1f1f26')
 
+@char
+def wolverine(R, put):
+    put(R['m'], '#f2c230')                                    # traje amarillo
+    blue = '#1f4e9c'
+    put(R['torso'] & (R['ax'] > 0.068) & (R['y'] > 0.56) | R['upperarm'] & (R['y'] > 0.74) | R['legs'] & (R['ax'] > 0.1) & (R['y'] > 0.25), blue)
+    put(R['hand'] | R['forearm'] & (R['y'] < 0.57) | R['boots'], blue)
+    put(R['belt'], '#c1121f')
+    put(R['head'], '#f2c230')
+    put(R['head'] & (R['ax'] > 0.03) & (R['y'] > 0.89) | R['head'] & R['back'] & (R['y'] > 0.9), '#141414')  # aletas negras
+    put(R['eyes'], '#ffffff')
+    put(R['face'] & (R['y'] < 0.875), '#e0a878')             # barbilla
+    put(R['face'] & (R['y'] < 0.875) & (R['ax'] > 0.035), '#3b2a1a')  # patillas
+
+@char
+def hulk(R, put):
+    put(R['m'], '#4c9a2a')                                    # piel verde
+    put(R['legs'] & (R['y'] > 0.2), '#5b2a86')               # pantalón morado roto
+    put(R['legs'] & (R['y'] > 0.2) & (R['y'] < 0.26) & (np.abs((R['x'] * 90) % 2 - 1) < 0.5), '#4c9a2a')
+    put(R['belt'] & (R['y'] < 0.52), '#5b2a86')
+    put(R['head'] & ((R['y'] > 0.95) | R['back'] & (R['y'] > 0.88)), '#141414')  # cabello
+    put(R['eyes'], '#d8f3dc')
+    put(R['face'] & (np.abs(R['y'] - 0.86) < 0.006) & (R['ax'] < 0.028), '#1b4332')
+    put(R['torso'] & R['front'] & (np.abs(R['x']) < 0.004) & (R['y'] > 0.58) & (R['y'] < 0.78), '#3a7d1f')  # pecho
+    put(R['torso'] & R['front'] & (np.abs(R['y'] - 0.71) < 0.004) & (R['ax'] < 0.06), '#3a7d1f')
+
+@char
+def abominacion(R, put):
+    put(R['m'], '#6b7f3a')                                    # piel escamosa
+    sc = (np.abs((R['x'] * 70 + R['y'] * 40) % 2 - 1) < 0.25) & (np.abs((R['x'] * 70 - R['y'] * 40) % 2 - 1) < 0.25)
+    put(sc, '#4f5f28')
+    put(R['torso'] & R['back'] & (R['ax'] < 0.02), '#c9b458')  # espina
+    put(R['legs'] & (R['y'] > 0.3) | R['belt'], '#2b2d42')   # short oscuro
+    put(R['eyes'], '#ffd23f')
+    put(R['face'] & (np.abs(R['y'] - 0.86) < 0.008) & (R['ax'] < 0.035), '#1a1a1a')
+    put(R['head'] & (R['ax'] > 0.045) & (np.abs(R['y'] - 0.9) < 0.02), '#8a9a52')  # orejas
+    put(R['hand'] & (R['y'] < 0.48), '#d8d2b0')             # garras
+
+@char
+def gambito(R, put):
+    put(R['m'], '#1d2b53')                                    # traje azul oscuro
+    put(R['chest'] | R['torso'] & (R['y'] > 0.56) & R['front'], '#b5179e')  # peto magenta
+    put(R['upperarm'] & (R['y'] > 0.74), '#b5179e')
+    put(R['hand'] | R['forearm'] & (R['y'] < 0.56), '#141414')
+    put(R['boots'], '#3b2a1a'); put(R['belt'], '#3b2a1a')
+    put(R['head'], '#141414')                                 # capucha negra
+    put(R['face'] & (R['y'] < 0.935), '#e0a878')
+    put(R['head'] & (R['y'] > 0.955) & R['front'] & (R['ax'] < 0.03), '#5a3a1e')  # cabello
+    put(R['eyes'] & (R['ax'] < 0.036), '#141414')
+    put(R['eyes'] & (R['ax'] < 0.03) & (R['ax'] > 0.015), '#e5383b')  # ojos rojos
+
 def paint(M, fn):
     S = M['S']
     img = np.zeros((S, S, 3), np.uint8)

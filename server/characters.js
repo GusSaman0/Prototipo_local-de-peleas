@@ -137,7 +137,7 @@ function modelo(c, file) {
     if (!existsSync(path.join(PUBLIC, 'assets/characters/textures', t + '.png'))) console.warn(`${file}: falta la textura public/assets/characters/textures/${t}.png`);
   }
   return {
-    archivo: '/' + rel, textura: tex, estilo: c.modelo.estilo || 'spi', extras: c.modelo.extras || [],
+    archivo: '/' + rel, textura: tex, estilo: c.modelo.estilo || 'spi', extras: c.modelo.extras || [], ancho: c.modelo.ancho || null,
     animaciones: c.modelo.animaciones || {}, velocidades: c.modelo.velocidades || {},
   };
 }

@@ -94,7 +94,10 @@ export class InputBuffer {
     // A, X e Y no hacen su acción simple si continúan un combo ya empezado (2+ botones).
     if ((this.cfg.suppressSimpleInCombo || ['Y']).includes(ev.btn) && this.continuesCombo()) return;
     switch (ev.btn) {
-      case 'A': cmds.push({ type: 'jump' }); break;
+      case 'A':
+        cmds.push({ type: 'jump' });
+        if (this.holdKeys.has('A')) { if (this.holding) this.releaseHold(ev.t, cmds); this.holding = { btn: 'A', t: ev.t }; }
+        break;
       case 'X': cmds.push({ type: 'interact' }); break;
       case 'B':
         if (this.holdKeys.has('B')) {
@@ -118,7 +121,7 @@ export class InputBuffer {
     const h = this.holding;
     this.holding = null;
     const dur = t - h.t;
-    if (dur < this.cfg.holdThreshold) cmds.push({ type: 'move', key: h.btn });
+    if (dur < this.cfg.holdThreshold) { if (h.btn !== 'A') cmds.push({ type: 'move', key: h.btn }); }   // A corto ya saltó
     else cmds.push({ type: 'move', key: `hold:${h.btn}`, charge: Math.min(1, (dur - this.cfg.holdThreshold) / (this.cfg.holdMax - this.cfg.holdThreshold)) });
   }
 

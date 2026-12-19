@@ -32,6 +32,14 @@ export function applyHit(sim, att, t, hitIn) {
   // 1) Esquivas (la voltereta ya hace al jugador no-objetivo en isTargetable)
   if (t.status.evade > 0 && isPhysical(sim, tipo)) {
     sim.emit({ kind: 'dodge', target: t.id, by: att?.id ?? null });
+    const ec = t.evadeCounter;
+    if (ec && att && att !== t && !hit.isCounter && Math.hypot(att.x - t.x, att.z - t.z) <= (ec.range ?? 2.5)) {
+      t.status.evade = 0;
+      const dx = att.x - t.x, dz = att.z - t.z, d = Math.hypot(dx, dz) || 1;
+      t.face = { x: dx / d, z: dz / d };
+      sim.emit({ kind: 'counter', target: t.id, by: att.id });
+      applyHit(sim, t, att, { damage: ec.damage ?? 12, dir: t.face, knockback: ec.knockback ?? 9, lift: 3, tipo: 'golpe', isCounter: true, interrupt: true });
+    }
     return false;
   }
   if (t.status.counter > 0 && att && att !== t && isPhysical(sim, tipo) && !hit.isCounter) {
@@ -121,7 +129,7 @@ export function applyHit(sim, att, t, hitIn) {
   if (t.action && t.status.root > 0 && t.action.lockMove && !t.action.noCancel) cancelAction(sim, t);
   sim.emit({ kind: 'hit', target: t.id, by: att?.id ?? null, dmg });
 
-  if (t.hp <= 0) ko(sim, t, att);
+  if (t.hp <= 0 && !runPassive(sim, t, 'onLethal', false)) ko(sim, t, att);
   return true;
 }
 

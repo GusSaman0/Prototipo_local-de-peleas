@@ -2,12 +2,14 @@
 // muerte, frases) y los genéricos de lo que le pasa (impactos, explosiones, bandera). La pantalla no suena.
 // Web Audio API con volumen general, de efectos y de voces, y silenciar. Si un archivo no existe, se avisa una
 // vez en consola y el juego sigue sin ese sonido. Nunca repite el mismo clip dos veces seguidas.
+import { Synth } from './synth.js';
+
 const KEY = 'fight:audio';
 const MANIFEST = '/assets/audio/audio_manifest.json';
 
 export class PhoneAudio {
   constructor() {
-    this.settings = { master: 0.9, sfx: 0.9, voice: 1, muted: false, ...load() };
+    this.settings = { master: 0.9, sfx: 0.9, voice: 1, muted: false, synth: true, ...load() };
     this.ctx = null;
     this.buffers = new Map();   // url -> AudioBuffer | null (no existe) | Promise
     this.warned = new Set();
@@ -33,6 +35,7 @@ export class PhoneAudio {
     this.voice = this.ctx.createGain();
     this.sfx.connect(this.master); this.voice.connect(this.master); this.master.connect(this.ctx.destination);
     this.apply();
+    this.synth = new Synth(this.ctx);
     return this.ctx;
   }
 
@@ -81,18 +84,21 @@ export class PhoneAudio {
     if (!m) return false;
     const list = owner === 'generic' ? m.genericos?.[event] : m.personajes?.[owner]?.eventos?.[event];
     if (!list?.length) return false;
+    const out = () => (owner !== 'generic' && this.voices.has(event) ? this.voice : this.sfx);
     const key = owner + ':' + event;
     const prev = this.last.get(key);
     const pool = list.length > 1 ? list.filter((s) => s.ruta !== prev) : list;
     const pick = pool[Math.floor(Math.random() * pool.length)];
     this.last.set(key, pick.ruta);
-    const buf = this.buffers.get(pick.ruta);
-    if (!buf || buf instanceof Promise) { if (buf === undefined) this.fetchBuffer(pick.ruta, pick.existe); return false; }
+    let buf = this.buffers.get(pick.ruta);
+    if (buf === undefined) buf = this.fetchBuffer(pick.ruta, pick.existe);
     const ctx = this.ensure();
     if (!ctx) return false;
+    // Sin archivo (o aún cargando): sonido sintetizado para que el juego siempre suene.
+    if (!buf || buf instanceof Promise) return this.settings.synth !== false && this.synth.play(owner, event, out());
     const src = ctx.createBufferSource();
     src.buffer = buf;
-    src.connect(owner !== 'generic' && this.voices.has(event) ? this.voice : this.sfx);
+    src.connect(out());
     src.start();
     return true;
   }

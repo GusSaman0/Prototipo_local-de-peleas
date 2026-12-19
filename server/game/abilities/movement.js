@@ -10,7 +10,16 @@ function dirFromStick(b) {
 
 export const dash = {
   start(sim, b, params) {
-    const dir = params.useStick ? dirFromStick(b) : { ...b.face };
+    let dir = params.useStick ? dirFromStick(b) : { ...b.face };
+    if (params.toTarget) {   // Abominación A+X: embiste hacia el rival más cercano (si hay uno en rango)
+      let best = null;
+      for (const t of sim.bodies.values()) {
+        if (t === b || !isTargetable(t) || !isEnemy(sim, b, t)) continue;
+        const d = Math.hypot(t.x - b.x, t.z - b.z);
+        if (d <= (params.range ?? 9) && (!best || d < best.d)) best = { t, d };
+      }
+      if (best) dir = { x: (best.t.x - b.x) / (best.d || 1), z: (best.t.z - b.z) / (best.d || 1) };
+    }
     b.face = { ...dir };
     const dist = (params.distance ?? 6) * stat(sim, b, 'mobility');
     const dur = params.duration ?? 0.25;

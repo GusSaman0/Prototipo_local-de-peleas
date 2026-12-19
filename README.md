@@ -35,7 +35,7 @@ Variables opcionales:
 ## Probar con 2 teléfonos
 1. `npm start` y abre `http://localhost:3000/` en la PC.
 2. **Teléfono 1 y 2:** escanea el QR, escribe tu nombre, *Entrar*, gira a horizontal.
-3. Cada uno elige personaje (hay 12; los de "Próximamente" aparecen apagados). En el teléfono ves la vista 3D, stats, habilidades con su secuencia y tipo, la pasiva e interacciones. Toca **Listo** en ambos.
+3. Cada uno elige personaje (hay 16; los de "Próximamente" aparecen apagados). En el teléfono ves la vista 3D, stats, habilidades con su secuencia y tipo, la pasiva e interacciones. Toca **Listo** en ambos.
 4. En la PC: clic en *Arena libre*, *Combate en equipos*, *Captura la bandera* o *Modo jefe* (o Enter = arena).
 5. La cámara (45°) sigue a todos y se aleja/acerca para que todos quepan en pantalla.
 
@@ -122,12 +122,12 @@ public/
 - **Suelo** (`data/maps/*.json`): `"suelo": { "base": "tierra", "metros": 4, "zonas": [ { "tipo": "carretera", "x": 0, "z": 0, "w": 40, "d": 5 } ] }`. Cada tipo es `public/assets/terrain/<tipo>.jpg`; las zonas se dibujan en orden, una encima de otra.
 - El servidor avisa al arrancar si falta algún archivo.
 
-### Personajes con modelo (los 12)
+### Personajes con modelo (los 16)
 - Todos comparten **una malla y un UV** (los OBJ de Pablo) y **una biblioteca de animaciones**: `public/assets/characters/base/base.glb` (36 clips: Spiderman sin prefijo, `cap_*`, `bp_*`, `mrf_*`).
-- En cada JSON: `"modelo": { "textura": "<id>", "estilo": "spi|cap|bp|mrf", "extras": [...] }`. La textura es `public/assets/characters/textures/<id>.png`; `estilo` elige quieto/correr/salto; `extras` agrega piezas de pocos polígonos pegadas a los huesos: `escudo` (Cap), `capa` (Moon Knight, Tormenta), `cola` (Nightcrawler), `baston` (Mr. Knight), `flamas` (Ghost Rider). `"solo"`/`"sin": "<identidad>"` los muestra u oculta según la identidad.
+- En cada JSON: `"modelo": { "textura": "<id>", "estilo": "spi|cap|bp|mrf", "extras": [...] }`. La textura es `public/assets/characters/textures/<id>.png`; `estilo` elige quieto/correr/salto; `extras` agrega piezas de pocos polígonos pegadas a los huesos: `escudo` (Cap), `capa` (Moon Knight, Tormenta), `cola` (Nightcrawler), `baston` (Mr. Knight; `"uno": true` = uno largo, Gambito), `flamas` (Ghost Rider), `garras` (Wolverine), `pinchos` (Abominación), `gabardina` (Gambito). `"ancho"` ensancha el modelo (Hulk 1.3, Abominación 1.22). `"solo"`/`"sin": "<identidad>"` los muestra u oculta según la identidad.
 - Cada movimiento puede llevar `"anim": "cap/lanzar"` (clip de la biblioteca). Si falta, se usa la del tipo de acción (golpe, barrida, voltereta…). `"animPendiente"` documenta qué animación propia falta y cuál la sustituye.
 - Estados: congelado detiene la animación; aturdido = `cap/recibir`; vuelo = `cap/salto`; moto = `cap/agachado`; esquiva (Y) = voltereta de Black Panther para todos.
-- **Texturas:** Spiderman, Cap y Mr. Fantástico usan las de Pablo (`assets-src/`). Las otras 10 (y Antorcha Humana rubia para después) se pintan por código: `python3 -I tools/paint/paint.py "assets-src/spiderman/Spiderman Modelo.obj" public/assets/characters/textures [id]`. Cada personaje es una función con colores planos por zona del cuerpo (cabeza, cara, ojos, torso, brazos, guantes, piernas, botas…).
+- **Texturas:** Spiderman, Cap y Mr. Fantástico usan las de Pablo (`assets-src/`). Las otras 14 (y Antorcha Humana rubia para después) se pintan por código: `python3 -I tools/paint/paint.py "assets-src/spiderman/Spiderman Modelo.obj" public/assets/characters/textures [id]`. Cada personaje es una función con colores planos por zona del cuerpo (cabeza, cara, ojos, torso, brazos, guantes, piernas, botas…).
 - **Regenerar el GLB** (necesita Playwright): `node tools/rig/bake.mjs`. Toma `assets-src/spiderman/` (malla + clips base) y `assets-src/anims/{cap,bp,mrf}/`, riggea la malla por código, deja todo en su lugar, ajusta la altura de cadera de cada fuente y corrige el GLB girado de Spiderman.
 
 ### Iconos de personaje
@@ -147,6 +147,13 @@ Copia un JSON de `data/characters/`, cambia `id`, `name`, `color`, `stats` y en 
 - **Audio en los teléfonos** (nunca en la pantalla): volumen general/efectos/voz y silencio en el botón ♪. `public/assets/audio/audio_manifest.json` lista los 144 archivos esperados y cuáles faltan; un archivo que falta solo avisa en la consola. No hay voces incluidas: van en `public/assets/audio/<personaje>/` con los nombres del manifiesto.
 - **Próximamente** (`data/pendientes.json`): 24 personajes con icono y notas, apagados en los menús.
 - Todo número está en `server/config.js` (`flight`, `teleport`, `energy`, `status`, `teams`, `ctf`, `audio`).
+
+## Wolverine, Hulk, Abominación y Gambito
+- Fichas de Pablo en `data/characters/`. Sistemas nuevos reutilizables: pasiva `segundaVida` (Wolverine: una vez por vida un golpe mortal lo deja con 50 %), `grab` con `carry` (se lleva al rival y lo avienta), `mantener A` (salta al tocar; mantenido, sale el movimiento), `evade` con `counter` (contraataca si esquiva a alguien cerca), `dash` con `toTarget`, `charge` con `stun` y modo `wave` (onda alrededor), `overloadObject` (vuelve explosivo el objeto más cercano) y proyectil `card`.
+
+## Audio sintetizado
+- Mientras no haya archivos, el teléfono genera los sonidos con Web Audio (`public/controller/synth.js`): impactos, explosiones, trueno, hielo, fuego, teletransporte, voltereta, KO, bandera, victoria, telaraña, goma, garras, cartas, electricidad, viento, motor, rugido y gruñidos de esfuerzo/daño/muerte con un tono por personaje (Moon Knight sin voz). No son voces ni frases: las frases solo suenan con el archivo de Pablo.
+- Un archivo puesto en `public/assets/audio/` gana sobre el sintetizado. En el panel ♪: casilla "Sonidos sintetizados" y botón "Probar sonido".
 
 ## Modo jefe
 - Un jugador real al azar es el **jefe** (el muñeco nunca): 1.4 veces más grande, con corona, vida = vida del personaje × (1.5 + 1 por héroe), 1.5 veces más daño, recibe 35 % del empuje, 40 % del aturdimiento, 20 % de los derribos y la mitad del congelado/enraizado.

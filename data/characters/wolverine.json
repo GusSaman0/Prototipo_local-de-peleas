@@ -1,0 +1,189 @@
+{
+  "id": "wolverine",
+  "name": "Wolverine",
+  "color": "#ffd166",
+  "radius": 0.46,
+  "height": 1.7,
+  "stats": {
+    "vida": 175,
+    "fuerza": 9,
+    "velocidad": 8,
+    "resistencia": 8,
+    "movilidad": 7,
+    "alcance": 4
+  },
+  "pasiva": {
+    "id": "segundaVida",
+    "name": "Dos vidas",
+    "desc": "Una vez por vida, un golpe mortal no lo derrota: se levanta con 50 % de vida (factor curativo).",
+    "params": {
+      "hp": 0.5,
+      "invuln": 1.2
+    }
+  },
+  "interact": [
+    "grab",
+    "climb",
+    "vault"
+  ],
+  "interactDesc": [
+    "Cargar objetos medianos y lanzarlos (B)",
+    "Trepar a cajas y pilares",
+    "Impulsarse de postes"
+  ],
+  "voz": "Grave y ronca.",
+  "sonidos": {
+    "esfuerzo": [
+      "effort_01.mp3",
+      "effort_02.mp3",
+      "effort_03.mp3"
+    ],
+    "dano": [
+      "hurt_01.mp3",
+      "hurt_02.mp3"
+    ],
+    "muerte": [
+      "death_01.mp3"
+    ],
+    "habilidad": [
+      "special_01.mp3",
+      "special_02.mp3"
+    ],
+    "final": [
+      "final_01.mp3"
+    ],
+    "frase": [
+      "phrase_01.mp3"
+    ],
+    "garras": [
+      "claws_01.mp3",
+      "claws_02.mp3"
+    ]
+  },
+  "frases": {
+    "phrase_01.mp3": "No pudiste ganar esta batalla, papi"
+  },
+  "moves": {
+    "B": {
+      "ability": "punch",
+      "name": "Garras",
+      "desc": "Zarpazo rápido.",
+      "tipo": "golpe",
+      "anim": "spi/golpe",
+      "sonido": "garras"
+    },
+    "mantener B": {
+      "ability": "charge",
+      "name": "Zarpazo fuerte",
+      "desc": "Mantén B para cargar: más daño y puede derribar.",
+      "tipo": "golpe",
+      "anim": "cap/patada",
+      "fuerte": true,
+      "sonido": "garras",
+      "params": {
+        "mode": "melee",
+        "minDamage": 14,
+        "maxDamage": 30,
+        "knockback": 13,
+        "knockdownChance": 0.4,
+        "cooldown": 0.9
+      }
+    },
+    "B+X": {
+      "ability": "diveStrike",
+      "name": "Caída salvaje",
+      "desc": "Salta y cae sobre un jugador empujándolo.",
+      "tipo": "area",
+      "anim": "bp/saltoAtaque",
+      "fuerte": true,
+      "params": {
+        "jump": 8,
+        "forward": 5,
+        "damage": 12,
+        "radius": 2.2,
+        "knockback": 14,
+        "knockdown": 0.5,
+        "color": "#ffd166",
+        "cooldown": 3
+      }
+    },
+    "A+B": {
+      "ability": "grab",
+      "name": "Llevárselo",
+      "desc": "Agarra a un jugador, lo lleva cargando unos pasos y lo avienta.",
+      "tipo": "golpe",
+      "anim": "mrf/empuje",
+      "params": {
+        "reach": 2.4,
+        "duration": 1.4,
+        "damage": 10,
+        "ticks": 2,
+        "line": false,
+        "carry": {
+          "moveFactor": 0.75,
+          "throwDamage": 6,
+          "throwKnockback": 15,
+          "knockdownChance": 0.5
+        },
+        "cooldown": 6
+      }
+    },
+    "A+X": {
+      "ability": "dash",
+      "name": "Embestida",
+      "desc": "Se lanza hacia adelante golpeando a quien encuentre.",
+      "tipo": "golpe",
+      "anim": "bp/impulso",
+      "params": {
+        "distance": 7,
+        "duration": 0.3,
+        "damage": 12,
+        "knockback": 10,
+        "cooldown": 3
+      }
+    },
+    "mantener A": {
+      "ability": "leap",
+      "name": "Salto feral",
+      "desc": "Mantén A: salta lejos o se impulsa hacia el objeto más cercano.",
+      "tipo": "golpe",
+      "anim": "bp/saltoAtaque",
+      "animPendiente": "Impulso de pared (usa salto de ataque de Black Panther)",
+      "params": {
+        "toObject": true,
+        "range": 8,
+        "forward": 11,
+        "jump": 10,
+        "forwardOnly": true,
+        "cooldown": 2.5
+      }
+    },
+    "A+Y": {
+      "ability": "evade",
+      "name": "Evasión y contraataque",
+      "desc": "Esquiva rápida; si esquiva a alguien cerca, le devuelve un zarpazo.",
+      "tipo": "golpe",
+      "anim": "bp/voltereta",
+      "params": {
+        "duration": 0.5,
+        "moveFactor": 0.9,
+        "counter": {
+          "damage": 14,
+          "range": 2.6,
+          "knockback": 10
+        },
+        "cooldown": 4
+      }
+    }
+  },
+  "modelo": {
+    "textura": "wolverine",
+    "estilo": "bp",
+    "extras": [
+      {
+        "tipo": "garras"
+      }
+    ]
+  },
+  "icono": "/assets/icons/wolverine.png"
+}

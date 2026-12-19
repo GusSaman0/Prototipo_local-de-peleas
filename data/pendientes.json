@@ -15,12 +15,6 @@
       "icono": "/assets/icons/electra.png"
     },
     {
-      "id": "gambito",
-      "name": "Gambito",
-      "notas": "",
-      "icono": "/assets/icons/gambito.png"
-    },
-    {
       "id": "ciclope",
       "name": "Cíclope",
       "notas": "",
@@ -51,12 +45,6 @@
       "icono": "/assets/icons/mujer-invisible.png"
     },
     {
-      "id": "wolverine",
-      "name": "Wolverine",
-      "notas": "Voz grave y ronca. Frase: \"no pudiste ganar esta batalla, papi\".",
-      "icono": "/assets/icons/wolverine.png"
-    },
-    {
       "id": "jean-grey",
       "name": "Jean Grey",
       "notas": "",
@@ -81,12 +69,6 @@
       "icono": "/assets/icons/rhino.png"
     },
     {
-      "id": "abominacion",
-      "name": "Abominación",
-      "notas": "",
-      "icono": "/assets/icons/abominacion.png"
-    },
-    {
       "id": "ultron",
       "name": "Ultron",
       "notas": "",
@@ -97,12 +79,6 @@
       "name": "Lizard",
       "notas": "",
       "icono": "/assets/icons/lizard.png"
-    },
-    {
-      "id": "hulk",
-      "name": "Hulk",
-      "notas": "",
-      "icono": "/assets/icons/hulk.png"
     },
     {
       "id": "daredevil",

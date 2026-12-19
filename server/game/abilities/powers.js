@@ -7,6 +7,7 @@
 //   blink    combo de teletransportes     vehicle   vehículo que atropella (moto)
 //   identity cambio de identidad          leap      salto impulsado / salto hacia el objeto más cercano
 //   storm    tormenta que crece y lanza rayos
+import { overload } from '../interact.js';
 import { applyHit, isTargetable, stat, setStatus, endFlight } from '../combat.js';
 import { isEnemy } from '../teams.js';
 import { meleeHit } from './melee.js';
@@ -318,6 +319,7 @@ export const leap = {
         if (o.dead || o.carriedBy || o.type.plate || o.type.spawnOnly) continue;
         const d = Math.hypot(o.x - b.x, o.z - b.z);
         if (d > range || d < 1) continue;
+        if (params.forwardOnly) { const f = stickDir(b) || b.face; if (((o.x - b.x) * f.x + (o.z - b.z) * f.z) / d < 0.5) continue; }  // solo hacia donde va
         if (!best || d < best.d) best = { o, d };
       }
       if (best) {
@@ -374,4 +376,22 @@ export const storm = {
     return true;
   },
   ...doneCast,
+};
+
+// Gambito B+X: carga de energía el objeto más cercano y lo vuelve explosivo (con temporizador).
+export const overloadObject = {
+  start(sim, b, params) {
+    const reach = params.reach ?? 3;
+    let best = null;
+    for (const o of sim.objects.values()) {
+      if (o.dead || o.carriedBy || o.type.plate || o.type.spawnOnly || o.type.size === 'large') continue;
+      const d = Math.hypot(o.x - b.x, o.z - b.z) - Math.max(o.type.w, o.type.d) / 2;
+      if (d <= reach && (!best || d < best.d)) best = { o, d };
+    }
+    if (!best) { sim.emit({ kind: 'blocked', target: b.id, why: 'noObject' }); return false; }
+    overload(sim, b, best.o, params);
+    b.action = { type: 'cast', t: 0, moveFactor: 0.3, dur: 0.25 };
+    return true;
+  },
+  update(sim, b, act, dt) { act.t += dt; return act.t >= act.dur; },
 };

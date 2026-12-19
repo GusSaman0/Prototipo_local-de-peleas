@@ -8,12 +8,12 @@ import { charge } from './charge.js';
 import { guard, buff, evade, counter } from './defense.js';
 import { grab } from './control.js';
 import { bombRun, dance } from './ultimates.js';
-import { flight, teleport, beam, bolt, barrier, drain, sprint, autoEvade, blink, vehicle, identity, leap, storm } from './powers.js';
+import { flight, teleport, beam, bolt, barrier, drain, sprint, autoEvade, blink, vehicle, identity, leap, storm, overloadObject } from './powers.js';
 
 export const ABILITIES = {
   punch, sweep, diveStrike, dash, backstep, glider, projectile, zone, mine,
   charge, guard, buff, evade, counter, grab, bombRun, dance,
-  flight, teleport, beam, bolt, barrier, drain, sprint, autoEvade, blink, vehicle, identity, leap, storm,
+  flight, teleport, beam, bolt, barrier, drain, sprint, autoEvade, blink, vehicle, identity, leap, storm, overloadObject,
 };
 
 // Habilidades de desplazamiento: no se pueden usar portando la bandera.

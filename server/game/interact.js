@@ -89,8 +89,8 @@ function placeShield(sim, b, plate) {
 }
 
 // Red Skull: convierte un objeto mediano en explosivo con temporizador.
-function overload(sim, b, o) {
-  const p = b.ch.interactParams.overload || {};
+export function overload(sim, b, o, params = null) {
+  const p = params || b.ch.interactParams.overload || {};
   sim.spawnArea({ shape: 'mine', color: p.color || '#ff006e', x: o.x, y: o.y + o.type.h, z: o.z, radius: p.radius ?? 2.6, fuse: p.fuse ?? 2, damage: p.damage ?? 16, attachTo: o.uid, owner: b.id, destroyAttached: true });
   sim.emit({ kind: 'overload', uid: o.uid, by: b.id });
 }

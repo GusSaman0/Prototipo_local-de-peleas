@@ -67,3 +67,17 @@ export const electricCharge = {
     return { ...hit, stun: Math.max(hit.stun ?? 0, p?.stun ?? 0.5) };
   },
 };
+
+// Wolverine: "dos vidas". Una vez por vida, un golpe mortal lo deja con parte de la vida (factor curativo).
+export const secondLife = {
+  init(sim, b) { b.passive.usedAt = -1; },
+  onTick(sim, b) { b.passive.ready = b.passive.usedAt !== b.deaths; },
+  onLethal(sim, b, v, p) {
+    if (b.passive.usedAt === b.deaths) return false;
+    b.passive.usedAt = b.deaths;
+    b.hp = Math.round(b.maxHp * (p?.hp ?? 0.5));
+    b.status.invuln = Math.max(b.status.invuln, p?.invuln ?? 1.2);
+    sim.emit({ kind: 'passive', target: b.id, name: 'Segunda vida' });
+    return true;
+  },
+};

@@ -1,6 +1,6 @@
 {
   "info": "Sonidos esperados. Coloca tus archivos con estos nombres en public/assets/audio/<carpeta>/. Si falta uno, el juego sigue sin ese sonido.",
-  "generado": "2026-12-19T03:50:01.430Z",
+  "generado": "2026-12-19T04:06:09.369Z",
   "voces": [
     "esfuerzo",
     "dano",
@@ -10,6 +10,74 @@
     "final"
   ],
   "personajes": {
+    "abominacion": {
+      "nombre": "Abominación",
+      "voz": "Grave, rugidos.",
+      "eventos": {
+        "esfuerzo": [
+          {
+            "archivo": "effort_01.mp3",
+            "ruta": "/assets/audio/abominacion/effort_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_02.mp3",
+            "ruta": "/assets/audio/abominacion/effort_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_03.mp3",
+            "ruta": "/assets/audio/abominacion/effort_03.mp3",
+            "existe": false
+          }
+        ],
+        "dano": [
+          {
+            "archivo": "hurt_01.mp3",
+            "ruta": "/assets/audio/abominacion/hurt_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "hurt_02.mp3",
+            "ruta": "/assets/audio/abominacion/hurt_02.mp3",
+            "existe": false
+          }
+        ],
+        "muerte": [
+          {
+            "archivo": "death_01.mp3",
+            "ruta": "/assets/audio/abominacion/death_01.mp3",
+            "existe": false
+          }
+        ],
+        "habilidad": [
+          {
+            "archivo": "special_01.mp3",
+            "ruta": "/assets/audio/abominacion/special_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "special_02.mp3",
+            "ruta": "/assets/audio/abominacion/special_02.mp3",
+            "existe": false
+          }
+        ],
+        "final": [
+          {
+            "archivo": "final_01.mp3",
+            "ruta": "/assets/audio/abominacion/final_01.mp3",
+            "existe": false
+          }
+        ],
+        "rugido": [
+          {
+            "archivo": "roar_01.mp3",
+            "ruta": "/assets/audio/abominacion/roar_01.mp3",
+            "existe": false
+          }
+        ]
+      }
+    },
     "black-panther": {
       "nombre": "Black Panther",
       "voz": "Esfuerzo más grave.",
@@ -317,6 +385,79 @@
         ]
       }
     },
+    "gambito": {
+      "nombre": "Gambito",
+      "voz": "Media, acento sureño.",
+      "eventos": {
+        "esfuerzo": [
+          {
+            "archivo": "effort_01.mp3",
+            "ruta": "/assets/audio/gambito/effort_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_02.mp3",
+            "ruta": "/assets/audio/gambito/effort_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_03.mp3",
+            "ruta": "/assets/audio/gambito/effort_03.mp3",
+            "existe": false
+          }
+        ],
+        "dano": [
+          {
+            "archivo": "hurt_01.mp3",
+            "ruta": "/assets/audio/gambito/hurt_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "hurt_02.mp3",
+            "ruta": "/assets/audio/gambito/hurt_02.mp3",
+            "existe": false
+          }
+        ],
+        "muerte": [
+          {
+            "archivo": "death_01.mp3",
+            "ruta": "/assets/audio/gambito/death_01.mp3",
+            "existe": false
+          }
+        ],
+        "habilidad": [
+          {
+            "archivo": "special_01.mp3",
+            "ruta": "/assets/audio/gambito/special_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "special_02.mp3",
+            "ruta": "/assets/audio/gambito/special_02.mp3",
+            "existe": false
+          }
+        ],
+        "final": [
+          {
+            "archivo": "final_01.mp3",
+            "ruta": "/assets/audio/gambito/final_01.mp3",
+            "existe": false
+          }
+        ],
+        "carta": [
+          {
+            "archivo": "card_01.mp3",
+            "ruta": "/assets/audio/gambito/card_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "card_02.mp3",
+            "ruta": "/assets/audio/gambito/card_02.mp3",
+            "existe": false
+          }
+        ]
+      }
+    },
     "ghost-rider": {
       "nombre": "Ghost Rider",
       "voz": "Grave.",
@@ -404,6 +545,74 @@
           {
             "archivo": "fire_02.mp3",
             "ruta": "/assets/audio/ghost-rider/fire_02.mp3",
+            "existe": false
+          }
+        ]
+      }
+    },
+    "hulk": {
+      "nombre": "Hulk",
+      "voz": "Muy grave, rugidos.",
+      "eventos": {
+        "esfuerzo": [
+          {
+            "archivo": "effort_01.mp3",
+            "ruta": "/assets/audio/hulk/effort_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_02.mp3",
+            "ruta": "/assets/audio/hulk/effort_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_03.mp3",
+            "ruta": "/assets/audio/hulk/effort_03.mp3",
+            "existe": false
+          }
+        ],
+        "dano": [
+          {
+            "archivo": "hurt_01.mp3",
+            "ruta": "/assets/audio/hulk/hurt_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "hurt_02.mp3",
+            "ruta": "/assets/audio/hulk/hurt_02.mp3",
+            "existe": false
+          }
+        ],
+        "muerte": [
+          {
+            "archivo": "death_01.mp3",
+            "ruta": "/assets/audio/hulk/death_01.mp3",
+            "existe": false
+          }
+        ],
+        "habilidad": [
+          {
+            "archivo": "special_01.mp3",
+            "ruta": "/assets/audio/hulk/special_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "special_02.mp3",
+            "ruta": "/assets/audio/hulk/special_02.mp3",
+            "existe": false
+          }
+        ],
+        "final": [
+          {
+            "archivo": "final_01.mp3",
+            "ruta": "/assets/audio/hulk/final_01.mp3",
+            "existe": false
+          }
+        ],
+        "rugido": [
+          {
+            "archivo": "roar_01.mp3",
+            "ruta": "/assets/audio/hulk/roar_01.mp3",
             "existe": false
           }
         ]
@@ -872,6 +1081,87 @@
           }
         ]
       }
+    },
+    "wolverine": {
+      "nombre": "Wolverine",
+      "voz": "Grave y ronca.",
+      "eventos": {
+        "esfuerzo": [
+          {
+            "archivo": "effort_01.mp3",
+            "ruta": "/assets/audio/wolverine/effort_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_02.mp3",
+            "ruta": "/assets/audio/wolverine/effort_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_03.mp3",
+            "ruta": "/assets/audio/wolverine/effort_03.mp3",
+            "existe": false
+          }
+        ],
+        "dano": [
+          {
+            "archivo": "hurt_01.mp3",
+            "ruta": "/assets/audio/wolverine/hurt_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "hurt_02.mp3",
+            "ruta": "/assets/audio/wolverine/hurt_02.mp3",
+            "existe": false
+          }
+        ],
+        "muerte": [
+          {
+            "archivo": "death_01.mp3",
+            "ruta": "/assets/audio/wolverine/death_01.mp3",
+            "existe": false
+          }
+        ],
+        "habilidad": [
+          {
+            "archivo": "special_01.mp3",
+            "ruta": "/assets/audio/wolverine/special_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "special_02.mp3",
+            "ruta": "/assets/audio/wolverine/special_02.mp3",
+            "existe": false
+          }
+        ],
+        "final": [
+          {
+            "archivo": "final_01.mp3",
+            "ruta": "/assets/audio/wolverine/final_01.mp3",
+            "existe": false
+          }
+        ],
+        "frase": [
+          {
+            "archivo": "phrase_01.mp3",
+            "ruta": "/assets/audio/wolverine/phrase_01.mp3",
+            "existe": false,
+            "texto": "No pudiste ganar esta batalla, papi"
+          }
+        ],
+        "garras": [
+          {
+            "archivo": "claws_01.mp3",
+            "ruta": "/assets/audio/wolverine/claws_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "claws_02.mp3",
+            "ruta": "/assets/audio/wolverine/claws_02.mp3",
+            "existe": false
+          }
+        ]
+      }
     }
   },
   "genericos": {
@@ -975,6 +1265,6 @@
       }
     ]
   },
-  "faltan": 144,
-  "total": 144
+  "faltan": 187,
+  "total": 187
 }
