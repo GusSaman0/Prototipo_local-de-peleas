@@ -201,7 +201,7 @@ export class Room {
     for (const p of this.players.values()) {
       if (e.kind === 'win' || e.kind === 'flag' || p.id === e.target || p.id === e.by) if (p.ws?.readyState === 1) p.ws.send(data);
     }
-    if (!['sense', 'blocked', 'hit', 'jump', 'heal', 'status', 'boom'].includes(e.kind)) this.toDisplays(msg);
+    if (!['sense', 'blocked', 'hit', 'jump', 'heal', 'status', 'boom', 'lives'].includes(e.kind)) this.toDisplays(msg);
     if (e.kind === 'win') this.broadcastRoom();
   }
 

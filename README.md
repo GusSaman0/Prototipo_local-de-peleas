@@ -36,7 +36,7 @@ Variables opcionales:
 1. `npm start` y abre `http://localhost:3000/` en la PC.
 2. **Teléfono 1 y 2:** escanea el QR, escribe tu nombre, *Entrar*, gira a horizontal.
 3. Cada uno elige personaje (hay 12; los de "Próximamente" aparecen apagados). En el teléfono ves la vista 3D, stats, habilidades con su secuencia y tipo, la pasiva e interacciones. Toca **Listo** en ambos.
-4. En la PC: clic en *Arena libre*, *Combate en equipos* o *Captura la bandera* (o Enter = arena).
+4. En la PC: clic en *Arena libre*, *Combate en equipos*, *Captura la bandera* o *Modo jefe* (o Enter = arena).
 5. La cámara (45°) sigue a todos y se aleja/acerca para que todos quepan en pantalla.
 
 ### Controles
@@ -148,7 +148,12 @@ Copia un JSON de `data/characters/`, cambia `id`, `name`, `color`, `stats` y en 
 - **Próximamente** (`data/pendientes.json`): 24 personajes con icono y notas, apagados en los menús.
 - Todo número está en `server/config.js` (`flight`, `teleport`, `energy`, `status`, `teams`, `ctf`, `audio`).
 
+## Modo jefe
+- Un jugador real al azar es el **jefe** (el muñeco nunca): 1.4 veces más grande, con corona, vida = vida del personaje × (1.5 + 1 por héroe), 1.5 veces más daño, recibe 35 % del empuje, 40 % del aturdimiento, 20 % de los derribos y la mitad del congelado/enraizado.
+- Los demás son **héroes** con 3 vidas cada uno; sin vidas quedan fuera (su teléfono avisa cuántas les quedan). Ganan si derrotan al jefe; el jefe gana si caen todos.
+- Arriba a la izquierda: barra de vida del jefe y corazones de cada héroe. Todo en `server/config.js` → `boss`.
+
 ## Fuera de esta fase
-Modos coliseo y jefe, mapas elaborados, voces y efectos de audio, animaciones propias de los personajes nuevos y los 24 de "Próximamente".
+Modo coliseo, mapas elaborados, voces y efectos de audio, animaciones propias de los personajes nuevos y los 24 de "Próximamente".
 
 > Nota: los personajes, iconos y texturas son de Marvel. Sirven para el prototipo privado; hay que reemplazarlos antes de publicar o vender el juego.

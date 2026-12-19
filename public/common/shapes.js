@@ -258,10 +258,20 @@ function buildStatusFx(ch, r, h, group, pivot) {
   return { ice, fire, barrier, evadeMark, pips, flag, flagCloth: cloth, bike };
 }
 
-const TEAM_COLORS = { rojo: '#e63946', azul: '#3a86ff', verde: '#2a9d8f', amarillo: '#ffb703' };
+const TEAM_COLORS = { rojo: '#e63946', azul: '#3a86ff', verde: '#2a9d8f', amarillo: '#ffb703', jefe: '#9d4edd', heroes: '#3a86ff' };
 
 function poseStatusFx(m, s, time, fx) {
   if (!m.ice) return;
+  // Modo jefe: corona dorada sobre la cabeza.
+  if (s.bs && !m.crown) {
+    m.crown = new THREE.Group();
+    const gold = lambert('#ffd23f');
+    m.crown.add(new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.14, 8, 1, true), new THREE.MeshLambertMaterial({ color: '#ffd23f', side: THREE.DoubleSide })));
+    for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 4), gold); const a = (i / 5) * Math.PI * 2; c.position.set(Math.cos(a) * 0.25, 0.14, Math.sin(a) * 0.25); m.crown.add(c); }
+    m.crown.position.y = m.h + 0.22;
+    m.group.add(m.crown);
+  }
+  if (m.crown) { m.crown.visible = !!s.bs && s.st !== 'ko'; m.crown.rotation.y = time * 0.8; }
   m.ice.visible = !!(fx & FX.freeze);
   m.fire.visible = !!(fx & FX.burn) || s.st === 'fireDash' || s.st === 'ride';
   if (m.fire.visible) m.fire.children.forEach((f, i) => {

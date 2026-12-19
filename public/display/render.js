@@ -173,12 +173,15 @@ export class Renderer {
         this.lastPos.set(s.id, { x, z });
         m.group.position.set(x, y, z);
         poseCharacter(m, { ...s, y, moving, speed }, time, dt);
+        const sc = s.bs || 1;                       // modo jefe: el jefe es más grande
+        if (m.group.scale.x !== sc) m.group.scale.setScalar(sc);
+        m.group.visible = !s.out;                   // héroe sin vidas: fuera de la partida
 
         const hidden = s.fx & FX.hidden;
         this.effects.syncLine(s.id, { x, y: y + ch.height * 0.65, z }, hidden ? null : s.ln, s.lc || ch.lineColor);
         if (!hidden) points.push({ x, y, z });
-        this.tmp.set(x, y + ch.height + 0.55, z);
-        this.plates.update(s.id, this.tmp, this.camera, w, h, s.hp, s.mhp, s.st === 'ko', !hidden && (info?.connected ?? true));
+        this.tmp.set(x, y + ch.height * sc + 0.55, z);
+        this.plates.update(s.id, this.tmp, this.camera, w, h, s.hp, s.mhp, s.st === 'ko', !hidden && !s.out && (info?.connected ?? true));
       }
       for (const [id, m] of this.models) {
         if (!seen.has(id)) { this.scene.remove(m.group); disposeModel(m); this.models.delete(id); this.plates.remove(id); this.effects.removeLine(id); }

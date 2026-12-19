@@ -47,6 +47,9 @@ export function applyHit(sim, att, t, hitIn) {
   // 2) Pasivas (quien ataca y quien recibe)
   if (att) hit = runPassive(sim, att, 'modifyOutgoing', hit);
   hit = runPassive(sim, t, 'modifyIncoming', hit);
+  // Modo jefe: el jefe pega más fuerte y casi no se deja mover ni aturdir.
+  if (att?.boss && att !== t) hit = { ...hit, damage: (hit.damage || 0) * sim.cfg.boss.damageMul };
+  if (t.boss) hit = bossIncoming(sim.cfg.boss, hit, cb.knockback);
 
   // 3) Guardia frontal
   if (t.guarding) {
@@ -102,7 +105,7 @@ export function applyHit(sim, att, t, hitIn) {
     t.vz = hit.dir.z * kb;
     if (hit.lift) t.vy = Math.max(t.vy, hit.lift);
   }
-  t.status.stun = Math.max(t.status.stun, hit.stun ?? cb.hitStun);
+  t.status.stun = Math.max(t.status.stun, hit.stun ?? cb.hitStun * (t.boss ? sim.cfg.boss.stunTaken : 1));
 
   const e = hit.effect || {};
   if (e.slow) setStatus(sim, t, 'slow', e.slow);
@@ -120,6 +123,16 @@ export function applyHit(sim, att, t, hitIn) {
 
   if (t.hp <= 0) ko(sim, t, att);
   return true;
+}
+
+function bossIncoming(bc, hit, baseKb) {
+  const e = hit.effect ? { ...hit.effect } : null;
+  if (e) for (const k of ['freeze', 'root']) if (e[k]) e[k] *= bc.freezeTaken;
+  return {
+    ...hit, effect: e,
+    knockback: (hit.knockback ?? baseKb) * bc.knockbackTaken, lift: (hit.lift || 0) * bc.knockbackTaken,
+    stun: hit.stun != null ? hit.stun * bc.stunTaken : undefined, knockdownChance: (hit.knockdownChance || 0) * bc.knockdownTaken,
+  };
 }
 
 export function knockDown(sim, t) {

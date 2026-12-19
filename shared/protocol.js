@@ -32,5 +32,6 @@ export const PHASE = {
 export const MODES = [
   { id: 'arena', name: 'Arena libre', desc: 'Todos contra todos en el mapa de prueba. Reapareces a los 3 s. Sin ganador.' },
   { id: 'equipos', name: 'Combate en equipos', desc: 'Equipos de 3 (se reparten solos). Sin fuego amigo. Gana el primer equipo en llegar a 15 KOs.', teams: true },
+  { id: 'jefe', name: 'Modo jefe', desc: 'Un jugador al azar es el jefe: más grande, con mucha más vida y más fuerza. Los demás tienen 3 vidas cada uno para derrotarlo. Si caen todos, gana el jefe.', teams: true, minPlayers: 2 },
   { id: 'bandera', name: 'Captura la bandera', desc: '2 equipos. Toma la bandera rival y llévala a tu base con la tuya en casa. Gana quien capture 3. Portándola no puedes volar, teletransportarte ni usar impulsos.', teams: true },
 ];

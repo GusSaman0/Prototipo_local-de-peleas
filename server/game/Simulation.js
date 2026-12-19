@@ -158,7 +158,7 @@ export class Simulation {
 
     if (b.ko) {
       p.drainEvents();
-      if ((b.respawnT -= dt) <= 0) this.respawn(b);
+      if (!b.out && (b.respawnT -= dt) <= 0) this.respawn(b);
       return;
     }
 
@@ -601,6 +601,8 @@ export class Simulation {
       if (b.charging > 0) e.ch = r(b.charging);
       if (b.action?.key) e.mv = b.action.key;
       if (b.team) e.tm = b.team;
+      if (b.boss) e.bs = this.cfg.boss.scale;
+      if (b.out) e.out = 1;
       if (b.identity) e.idn = b.identity;
       if (b.energy) e.en = Math.floor(b.energy.v);
       if (b.flag) e.fl = b.flag;

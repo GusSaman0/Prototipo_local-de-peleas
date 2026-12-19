@@ -72,6 +72,8 @@ function handle(m) {
       } else if (m.kind === 'flag') {
         const tn = room?.teams?.find((t) => t.id === m.team)?.name ?? m.team;
         ui.feed(m.what === 'take' ? `${who(m.target)} tomó la bandera ${tn}` : m.what === 'capture' ? `¡${who(m.target)} capturó! Punto para ${tn}` : m.what === 'drop' ? `${who(m.target)} soltó la bandera` : `La bandera ${tn} volvió a su base`);
+      } else if (m.kind === 'out') {
+        ui.feed(`${who(m.target)} se quedó sin vidas`);
       } else if (m.kind === 'identity') {
         ui.feed(`${who(m.target)} ahora es ${m.name}`);
       } else if (m.kind === 'autoEvade') {

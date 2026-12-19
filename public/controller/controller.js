@@ -99,6 +99,7 @@ function handle(m) {
       if (m.kind === 'win') showWin(m);
       if (m.kind === 'blocked' && m.target === creds?.playerId) flashNote('Con la bandera no puedes usar eso');
       if (m.kind === 'identity' && m.target === creds?.playerId) flashNote(m.name);
+      if (m.kind === 'lives' && m.target === creds?.playerId) flashNote(m.n ? `Te quedan ${m.n} ${m.n === 1 ? 'vida' : 'vidas'}` : 'Sin vidas: quedaste fuera');
       audio.onEvent(m, creds?.playerId, me?.characterId);
       break;
   }

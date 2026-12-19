@@ -66,6 +66,19 @@ export const config = {
     ],
     koToWin: 15,                   // combate en equipos: KOs del equipo para ganar
   },
+  // Modo jefe: un jugador (al azar) contra todos.
+  boss: {
+    teams: [{ id: 'jefe', name: 'Jefe', color: '#9d4edd' }, { id: 'heroes', name: 'Héroes', color: '#3a86ff' }],
+    hpBase: 1.5,                   // vida del jefe = vida del personaje × (hpBase + hpPerHero × héroes)
+    hpPerHero: 1.0,
+    damageMul: 1.5,                // daño que hace el jefe
+    knockbackTaken: 0.35,          // empuje que recibe (fracción)
+    stunTaken: 0.4,                // aturdimiento que recibe (fracción)
+    knockdownTaken: 0.2,           // probabilidad de derribo que recibe (fracción)
+    freezeTaken: 0.5,              // duración de congelado/enraizado que recibe (fracción)
+    scale: 1.4,                    // tamaño visual
+    heroLives: 3,                  // vidas de cada héroe; sin vidas queda fuera
+  },
   ctf: {
     capturesToWin: 3,
     returnTime: 10,                // s que una bandera tirada tarda en volver sola

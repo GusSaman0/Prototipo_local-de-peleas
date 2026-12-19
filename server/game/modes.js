@@ -3,12 +3,14 @@
 export function createMode(id, sim) {
   if (id === 'equipos') return new TeamFight(sim);
   if (id === 'bandera') return new CaptureFlag(sim);
+  if (id === 'jefe') return new BossFight(sim);
   return null;
 }
 
 // Reparte equipos en orden de llegada, siempre al equipo con menos jugadores.
 // teamCount: cuántos equipos (equipos: uno por cada 3 jugadores, mínimo 2; bandera: siempre 2).
 export function assignTeams(players, cfg, mode) {
+  if (mode === 'jefe') return assignBoss(players, cfg);
   const n = players.length;
   const count = mode === 'bandera' ? 2 : Math.min(cfg.teams.list.length, Math.max(2, Math.ceil(n / cfg.teams.size)));
   const teams = cfg.teams.list.slice(0, count);
@@ -112,6 +114,52 @@ class CaptureFlag extends TeamMode {
 
   snapshot() {
     return { ...super.snapshot(), fl: this.flags.map((f) => ({ t: f.team, x: r(f.x), y: r(f.y), z: r(f.z), c: f.carrier, d: f.dropped ? 1 : 0, hx: f.home.x, hz: f.home.z })) };
+  }
+}
+
+// Modo jefe: un jugador real al azar es el jefe (el muñeco nunca), los demás son héroes.
+function assignBoss(players, cfg) {
+  const real = players.filter((p) => !p.bot);
+  const boss = (real.length ? real : players)[Math.floor(Math.random() * (real.length || players.length))];
+  for (const p of players) p.team = p === boss ? 'jefe' : 'heroes';
+  return cfg.boss.teams.map((t) => ({ ...t }));
+}
+
+class BossFight extends TeamMode {
+  constructor(sim) {
+    super(sim);
+    this.lives = {};
+    this.ready = false;
+    this.bossId = null;
+  }
+  assign(b) {
+    if (!b.team) { b.team = 'heroes'; b.player.team = 'heroes'; }
+    if (b.team === 'jefe') { b.boss = true; this.bossId = b.id; }
+    else this.lives[b.id] = this.sim.cfg.boss.heroLives;
+  }
+  // Primer tick: la vida del jefe depende de cuántos héroes hay.
+  setup() {
+    const cfg = this.sim.cfg.boss, boss = this.sim.bodies.get(this.bossId);
+    const heroes = [...this.sim.bodies.values()].filter((b) => b.team === 'heroes').length;
+    if (boss) { boss.maxHp = Math.round(boss.ch.stats.vida * (cfg.hpBase + cfg.hpPerHero * Math.max(1, heroes))); boss.hp = boss.maxHp; }
+    this.ready = true;
+  }
+  step() {
+    if (!this.ready) this.setup();
+    if (!this.sim.bodies.has(this.bossId) && !this.winner) this.win('heroes');   // el jefe se fue
+  }
+  onKo(sim, t) {
+    if (t.boss) { this.win('heroes'); return; }
+    if (this.lives[t.id] == null) return;
+    this.lives[t.id] = Math.max(0, this.lives[t.id] - 1);
+    sim.emit({ kind: 'lives', target: t.id, n: this.lives[t.id] });
+    if (this.lives[t.id] === 0) { t.out = true; sim.emit({ kind: 'out', target: t.id }); }
+    const alive = [...sim.bodies.values()].some((b) => b.team === 'heroes' && !b.out && !b.hidden);
+    if (!alive) this.win('jefe');
+  }
+  snapshot() {
+    const boss = this.sim.bodies.get(this.bossId);
+    return { ...super.snapshot(), bo: this.bossId, bh: boss ? Math.ceil(boss.hp) : 0, bm: boss?.maxHp || 0, lv: this.lives };
   }
 }
 

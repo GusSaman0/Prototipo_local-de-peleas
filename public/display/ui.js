@@ -123,6 +123,8 @@ export class DisplayUI {
 
   renderScore(snapshotPlayers, infoById, mode = null) {
     // Modos por equipos: marcador del equipo arriba a la izquierda.
+    // Modo jefe: barra de vida del jefe y vidas de cada héroe.
+    if (mode?.bo !== undefined) return this.renderBoss(snapshotPlayers, infoById, mode);
     const teamHtml = mode && this.teams ? `<div class="teams">${this.teams.map((t) => `<span style="background:${t.color}">${esc(t.name)} ${mode.sc?.[t.id] ?? 0}</span>`).join('')}<small>${mode.fl ? 'capturas' : 'KOs'}</small></div>` : '';
     const rows = [...snapshotPlayers].sort((a, b) => b.k - a.k || a.d - b.d);
     const teamColor = (id) => this.teams?.find((t) => t.id === id)?.color;
@@ -130,6 +132,18 @@ export class DisplayUI {
       const p = infoById.get(s.id);
       return p ? `<div style="border-left-color:${teamColor(s.tm) || p.color}">${esc(p.name)} · ${s.k} KO${s.fl ? ' ⚑' : ''}</div>` : '';
     }).join('');
+  }
+
+  renderBoss(snapshotPlayers, infoById, mode) {
+    const boss = infoById.get(mode.bo);
+    const pct = mode.bm ? Math.max(0, Math.min(100, (mode.bh / mode.bm) * 100)) : 0;
+    const head = `<div class="boss"><b>JEFE · ${esc(boss?.name ?? '')}</b><i><u style="width:${pct}%"></u></i><small>${mode.bh}/${mode.bm}</small></div>`;
+    const rows = snapshotPlayers.filter((s) => s.id !== mode.bo).map((s) => {
+      const p = infoById.get(s.id);
+      const n = mode.lv?.[s.id] ?? 0;
+      return p ? `<div style="border-left-color:${p.color};${n ? '' : 'opacity:.45'}">${esc(p.name)} · ${'♥'.repeat(n) || 'fuera'}</div>` : '';
+    }).join('');
+    $('score').innerHTML = head + rows;
   }
 
   feed(text) {
