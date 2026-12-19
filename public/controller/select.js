@@ -70,6 +70,7 @@ export class CharacterSelect {
     if (me.characterId !== this.selectedId) this.show(me.characterId);
     for (const b of $('charList').querySelectorAll('.cbtn:not(.pending)')) {
       b.classList.toggle('sel', b.dataset.id === me.characterId);
+      if (b.dataset.id === me.characterId && me.characterId !== this.scrolledTo) { this.scrolledTo = me.characterId; b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }
       b.disabled = me.ready;
     }
     const btn = $('readyBtn');

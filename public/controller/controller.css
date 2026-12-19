@@ -35,8 +35,9 @@ h3 small { text-transform: none; letter-spacing: 0; }
 .preview { position: relative; flex: 1; background: var(--panel); min-height: 0; }
 .preview canvas { width: 100%; height: 100%; display: block; }
 .you { position: absolute; left: 8px; top: 6px; font-weight: 800; font-size: 13px; padding: 2px 8px; color: #14151f; }
-.char-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
-.cbtn { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; }
+.char-list { display: flex; flex-wrap: nowrap; gap: 10px; flex: 0 0 auto; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; padding: 2px 2px 6px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+.char-list::-webkit-scrollbar { height: 4px; } .char-list::-webkit-scrollbar-thumb { background: var(--panel2); }
+.cbtn { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; flex: 0 0 74px; width: 74px; text-align: center; line-height: 1.15; scroll-snap-align: start; touch-action: pan-x; }
 .cbtn .circle { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; font-weight: 800; color: #14151f; border: 4px solid transparent; }
 .cbtn.sel .circle { border-color: var(--text); }
 .cbtn:disabled { opacity: .5; }
@@ -44,7 +45,7 @@ h3 small { text-transform: none; letter-spacing: 0; }
 .stats { display: grid; grid-template-columns: auto 1fr auto; gap: 1px 8px; align-items: center; font-size: 11px; }
 .bar { height: 6px; background: var(--panel2); }
 .bar i { display: block; height: 100%; }
-.moves { flex: 1; display: flex; gap: 12px; font-size: 11px; overflow-y: auto; touch-action: pan-y; min-height: 0; }
+.moves { flex: 1; display: flex; gap: 12px; font-size: 11px; overflow-y: auto; touch-action: pan-y; min-height: 0; -webkit-overflow-scrolling: touch; }
 .moves > div { flex: 1; min-width: 0; }
 .moves ul { list-style: none; display: flex; flex-direction: column; gap: 3px; }
 .moves kbd { font: inherit; font-weight: 800; background: var(--panel2); padding: 0 4px; margin-right: 4px; }

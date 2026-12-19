@@ -112,6 +112,60 @@
         "color": "#52b788",
         "cooldown": 4
       }
+    },
+    "B+X": {
+      "ability": "grab",
+      "name": "Agarre",
+      "desc": "Agarra a un jugador, lo aprieta y lo avienta.",
+      "tipo": "golpe",
+      "anim": "mrf/empuje",
+      "params": {
+        "reach": 2.2,
+        "duration": 1.2,
+        "damage": 14,
+        "ticks": 3,
+        "line": false,
+        "carry": {
+          "moveFactor": 0.5,
+          "throwDamage": 8,
+          "throwKnockback": 16,
+          "knockdownChance": 0.6
+        },
+        "cooldown": 6
+      }
+    },
+    "X+X+B+X+Y": {
+      "ability": "grab",
+      "name": "Arma viviente",
+      "desc": "Toma a un jugador y lo usa como garrote 5 s: cada 0.6 s lo azota contra los que estén cerca. Al final lo avienta.",
+      "tipo": "golpe",
+      "anim": "cap/agachado",
+      "animPendiente": "Usar a un jugador como garrote (usa agachado de Cap)",
+      "final": true,
+      "fuerte": true,
+      "params": {
+        "reach": 2.4,
+        "duration": 5,
+        "damage": 6,
+        "ticks": 2,
+        "line": false,
+        "carry": {
+          "moveFactor": 0.65,
+          "throwDamage": 10,
+          "throwKnockback": 18,
+          "knockdownChance": 0.8
+        },
+        "weapon": {
+          "every": 0.6,
+          "radius": 2.6,
+          "damage": 11,
+          "knockback": 12,
+          "victimDamage": 3,
+          "knockdownChance": 0.3
+        },
+        "color": "#52b788",
+        "cooldown": 14
+      }
     }
   },
   "modelo": {

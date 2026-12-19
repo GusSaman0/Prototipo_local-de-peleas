@@ -42,6 +42,22 @@ export const grab = {
           applyHit(sim, b, t, { damage: params.carry.throwDamage ?? 6, dir: { ...b.face }, knockback: params.carry.throwKnockback ?? 14, lift: 5, interrupt: true, tipo: 'golpe', knockdownChance: params.carry.knockdownChance ?? 0.5 });
         }
       }
+      // Hulk final: usa al atrapado como arma; cada cierto tiempo lo azota contra los que estén cerca.
+      if (params.weapon) {
+        const w = params.weapon;
+        act.swing = (act.swing ?? w.every ?? 0.6) - dt;
+        if (act.swing <= 0) {
+          act.swing = w.every ?? 0.6;
+          for (const o of sim.bodies.values()) {
+            if (o === b || o === t || !isTargetable(o) || !isEnemy(sim, b, o)) continue;
+            const dx = o.x - t.x, dz = o.z - t.z, d = Math.hypot(dx, dz) || 1;
+            if (d - o.ch.radius > (w.radius ?? 2.4)) continue;
+            applyHit(sim, b, o, { damage: w.damage ?? 10, dir: { x: dx / d, z: dz / d }, knockback: w.knockback ?? 12, lift: 4, interrupt: true, tipo: 'golpe', heavy: true, knockdownChance: w.knockdownChance ?? 0.3 });
+          }
+          applyHit(sim, b, t, { damage: w.victimDamage ?? 3, knockback: 0, stun: 0.4, tipo: 'golpe' });
+          sim.spawnArea({ shape: 'shock', color: params.color || '#52b788', x: t.x, y: b.groundY, z: t.z, radius: w.radius ?? 2.4, linger: 0.25, owner: b.id });
+        }
+      }
       if (params.line !== false) b.webLine = { x: t.x, y: t.y + t.ch.height * 0.5, z: t.z, t: 0.05, color: params.line };
       const ticks = params.ticks ?? 4;
       const due = Math.floor((act.t / act.dur) * ticks);
