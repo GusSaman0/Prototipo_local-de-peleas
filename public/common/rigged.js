@@ -16,6 +16,28 @@ const cache = new Map();
 const texCache = new Map();
 const ONCE = new Set(['ko', 'down', 'dodge', 'back', 'punch', 'sweep', 'dive', 'air', 'cast', 'fly', 'ride', 'hurt', 'move']);
 export const TEXTURES = '/assets/characters/textures/';
+export const LIBRARY = '/assets/characters/base/base.glb';   // malla base + biblioteca de animaciones
+const retargeted = new Map();   // url del modelo -> clips con la cadera escalada a ese esqueleto
+
+// Clips de la biblioteca para un modelo con malla propia (Juggernaut, Gambito): mismos nombres de hueso,
+// solo cambia la altura de la cadera.
+function clipsFor(url, model, lib) {
+  if (url === LIBRARY || !lib) return model.animations;
+  if (retargeted.has(url)) return retargeted.get(url);
+  const hips = (root) => { let h = null; root.traverse((o) => { if (!h && o.isBone && /Hips$/.test(o.name)) h = o; }); return h; };
+  const hm = hips(model.scene), hl = hips(lib.scene);
+  const k = hm && hl && hl.position.y ? hm.position.y / hl.position.y : 1;
+  const name = hm ? hm.name : 'mixamorigHips';
+  const out = lib.animations.map((c) => {
+    const n = c.clone();
+    for (const t of n.tracks) {
+      if (t.name.endsWith('Hips.position')) { t.name = name + '.position'; for (let i = 0; i < t.values.length; i++) t.values[i] *= k; }
+    }
+    return n;
+  });
+  retargeted.set(url, out);
+  return out;
+}
 
 // Clip de la biblioteca a partir del nombre corto del JSON ("cap/lanzar" -> "cap_lanzar", "spi/golpe" -> "golpe").
 export const clipName = (a) => (!a ? null : a.startsWith('spi/') ? a.slice(4) : a.replace('/', '_'));
@@ -57,7 +79,7 @@ function loadTexture(id) {
 }
 
 export class RigAnimator {
-  constructor(gltf, modelo, height, ch = null) {
+  constructor(gltf, modelo, height, ch = null, lib = null) {
     this.modelo = modelo;
     this.ch = ch;
     this.root = SkeletonUtils.clone(gltf.scene);
@@ -76,7 +98,7 @@ export class RigAnimator {
     if (modelo.textura) this.setTexture(modelo.textura);
     for (const idt of Object.values(ch?.identities || {})) loadTexture(idt.textura);   // precarga
     this.mixer = new THREE.AnimationMixer(this.root);
-    this.clips = new Map(gltf.animations.map((c) => [c.name, c]));
+    this.clips = new Map(clipsFor(modelo.archivo, gltf, lib).map((c) => [c.name, c]));
     this.anims = { ...DEFAULTS, ...(STYLES[modelo.estilo] || STYLES.spi), ...(modelo.animaciones || {}) };
     this.moves = ch?.moves || {};
     this.current = null;

@@ -65,7 +65,7 @@
       "name": "Golpe con bastón",
       "desc": "Golpe largo con el bastón.",
       "tipo": "golpe",
-      "anim": "spi/golpe",
+      "anim": "gam/baston",
       "params": {
         "reachMul": 1.6
       }
@@ -75,7 +75,7 @@
       "name": "Combo acrobático",
       "desc": "Remate giratorio con el bastón.",
       "tipo": "golpe",
-      "anim": "bp/giro",
+      "anim": "gam/baston",
       "fuerte": true,
       "params": {
         "damageMul": 1.6,
@@ -108,7 +108,7 @@
       "name": "Carta explosiva",
       "desc": "Lanza una carta que explota al impactar.",
       "tipo": "proyectil",
-      "anim": "cap/lanzar",
+      "anim": "gam/cartas",
       "sonido": "carta",
       "params": {
         "speed": 18,
@@ -145,7 +145,7 @@
       "name": "Despliegue de cartas",
       "desc": "Lanza un abanico de 5 cartas explosivas.",
       "tipo": "proyectil",
-      "anim": "cap/lanzar",
+      "anim": "gam/cartas",
       "sonido": "carta",
       "params": {
         "count": 5,
@@ -197,17 +197,16 @@
     }
   },
   "modelo": {
-    "textura": "gambito",
+    "archivo": "/assets/characters/gambito/gambito.glb",
     "estilo": "bp",
+    "animaciones": {
+      "ko": "gam_ko"
+    },
     "extras": [
       {
         "tipo": "baston",
         "color": "#5a4632",
         "uno": true
-      },
-      {
-        "tipo": "gabardina",
-        "color": "#7a5230"
       }
     ]
   },

@@ -31,6 +31,20 @@ const LIB = {
     voltereta: 'Esquivar.fbx', golpePiso: 'Hard explote.fbx', recibir: 'hit.fbx', impulso: 'impulsarse.fbx',
   },
   'anims/mrf': { quieto: 'Idle.fbx', empuje: 'Empuje.fbx' },
+  'anims/jug': {
+    quieto: 'Extra Idle.fbx', derribo: 'B+A.fbx', cubrirse: 'Cubrirse.fbx', ko: 'Die.fbx', embestida: 'Embestida.fbx',
+    salto: 'Jump.fbx', lanzar: 'Lanzar.fbx', golpe: 'Punch.fbx', caminar: 'Walk.fbx',
+  },
+  'anims/gam': { ko: 'Die.fbx', baston: 'Golpe con palo.fbx', cartas: 'Lanzar cartas.fbx' },
+  'anims/cont': {
+    directo: 'Cross Punch.fbx', gancho: 'Hook.fbx', ganchoDer: 'Right Hook.fbx', codazo: 'Elbow Punching.fbx', codazo2: 'Illegal Elbow Punch.fbx',
+    recibirCabeza: 'Big Hit To Head.fbx', recibir: 'Hit Reaction.fbx', aturdido: 'Stunned.fbx', rafaga: 'Punching.fbx',
+    guardia: 'Fight Idle.fbx', guerrero: 'Warrior Idle.fbx', ninja: 'Ninja Idle.fbx', mareado: 'Dizzy Idle.fbx',
+    granSalto: 'Big Jump.fbx', saltoAtaque: 'Jump Attack.fbx', saltoMutante: 'Mutant Jumping.fbx', mortal: 'Stylish Flip.fbx',
+    esquivaAtras: 'Dodging Back.fbx', saltoArriba: 'Jumping Up.fbx', lanzarObjeto: 'Throw Object.fbx', granada: 'Grenade Throw.fbx',
+    frisbee: 'Frisbee Throw.fbx', hechizo2: 'Two Hand Spell Casting.fbx', hechizo: 'Magic Spell Casting.fbx', jalar: 'Pull Heavy Object Stop.fbx',
+    volar: 'Flying.fbx', flotar: 'Floating.fbx', patada: 'Soccer Pass.fbx', koVuelo: 'Flying Back Death.fbx', koAtras: 'Falling Back Death.fbx', koMutante: 'Mutant Dying.fbx',
+  },
 };
 const prefix = (dir) => (dir === 'spiderman' ? '' : dir.split('/').pop() + '_');
 

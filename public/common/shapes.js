@@ -2,7 +2,7 @@
 // Lo usan la pantalla principal y la vista previa del teléfono.
 import * as THREE from 'three';
 import { fitModel, tiledBoxGeometry, tiledMaterial } from './models.js';
-import { loadRig, RigAnimator } from './rigged.js';
+import { loadRig, RigAnimator, LIBRARY } from './rigged.js';
 
 const FX = {
   slow: 1, root: 2, down: 4, invuln: 8, dodge: 16, prep: 32, glide: 64, flash: 128, hidden: 256, smoke: 512, stun: 1024,
@@ -115,9 +115,9 @@ export function createCharacterModel(ch, playerColor = null) {
   const m = { ch, r, h, group, pivot, tilt, body, bodyMat, fist, board, cage, slowMark, ring, shieldG, hasShield, aura, cue, readyMark, kinetic, stunMark, yaw: 0, squash: 1, roll: 0, lean: 0, rig: null, ...extra, idn: null };
   // Modelo riggeado (GLB): reemplaza a la cápsula cuando termina de cargar.
   if (ch.modelo) {
-    loadRig(ch.modelo.archivo).then((gltf) => {
+    Promise.all([loadRig(ch.modelo.archivo), loadRig(LIBRARY)]).then(([gltf, lib]) => {
       if (m.disposed) return;
-      m.rig = new RigAnimator(gltf, ch.modelo, h, ch);
+      m.rig = new RigAnimator(gltf, ch.modelo, h, ch, lib);
       shieldG.visible = false; m.hasShield = false;   // el modelo trae su propio escudo (adorno)
       m.rig.root.rotation.y = Math.PI / 2;   // el modelo mira a +Z; el juego usa +X como "al frente"
       m.rig.material.transparent = true;
