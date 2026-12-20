@@ -49,7 +49,7 @@ export function updateObjects(sim, dt) {
         const d = Math.hypot(t.x - o.x, t.z - o.z);
         if (d > t.ch.radius + Math.max(o.type.w, o.type.d) / 2 || o.y > t.y + t.ch.height || o.y + o.type.h < t.y) continue;
         const n = Math.hypot(o.vx, o.vz) || 1;
-        applyHit(sim, sim.bodies.get(o.thrownBy), t, { damage: o.thrownDamage, dir: { x: o.vx / n, z: o.vz / n }, knockback: 7, lift: 3, knockdownChance: o.type.size === 'medium' ? 0.5 : 0.1, interrupt: true });
+        applyHit(sim, sim.bodies.get(o.thrownBy), t, { damage: o.thrownDamage, dir: { x: o.vx / n, z: o.vz / n }, knockback: o.thrownKb ?? 7, lift: 3, knockdownChance: o.thrownKb ? 0.7 : o.type.size === 'medium' ? 0.5 : 0.1, slam: o.thrownKb ? true : undefined, interrupt: true });
         o.vx *= 0.2; o.vz *= 0.2;
         o.thrownBy = null;
         sim.damageObject(o, 10, null);
@@ -145,6 +145,6 @@ export function updatePlates(sim) {
     if (pl.target) byTarget.set(pl.target, (byTarget.get(pl.target) || false) || active);
   }
   for (const o of sim.objects.values()) {
-    if (o.type.gate && byTarget.has(o.tag)) o.open = byTarget.get(o.tag);
+    if (o.type.gate && byTarget.has(o.tag) && !(o.forcedUntil > sim.time)) o.open = byTarget.get(o.tag);
   }
 }

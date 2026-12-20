@@ -59,6 +59,7 @@ export function moveBody(sim, b, dt) {
   const ph = sim.cfg.physics;
   b.x += b.vx * dt;
   b.z += b.vz * dt;
+  b.bump = false;   // chocó con algo fijo (para el daño por choque, "slam")
 
   for (const o of sim.objects.values()) {
     if (!isSolid(o)) continue;
@@ -73,16 +74,20 @@ export function moveBody(sim, b, dt) {
       b.x += push.x * (1 - share);
       b.z += push.z * (1 - share);
       o.moved = true;
+      if (share < 0.3) b.bump = true;
     } else {
       b.x += push.x;
       b.z += push.z;
+      b.bump = true;
     }
   }
 
   if (!b.gliding && !b.flight) b.vy = Math.max(ph.maxFallSpeed, b.vy + ph.gravity * dt);
   const prevY = b.y;
   b.y += b.vy * dt;
+  const bx = b.x, bz = b.z;
   clampToMap(sim, b, b.ch.radius);
+  if (bx !== b.x || bz !== b.z) b.bump = true;   // borde del mapa
 
   const g = groundAt(sim, b.x, b.z, b.ch.radius, Math.max(prevY, b.y));
   b.groundY = g;

@@ -70,6 +70,9 @@ export class Simulation {
       pushPower: 0,
     };
     b.pushPower = stat(this, b, 'pushPower');
+    const wc = this.cfg.weight;
+    b.weightClass = wc.classes[ch.peso || wc.guess(ch.stats)] ?? 2;
+    b.liftClass = wc.classes[ch.levanta || wc.defaultLift] ?? 2;
     this.mode?.assign?.(b);
     if (b.team) { const s = this.teamSpawn(b.team); if (s) { b.x = s.x; b.z = s.z; b.face = { x: s.x > 0 ? -1 : 1, z: 0 }; } }
     initPassive(this, b);
@@ -81,6 +84,7 @@ export class Simulation {
     if (!b) return;
     this.mode?.dropFrom?.(b);
     this.dropCarried(b);
+    this.releaseBody(b);
     if (b.gliding) this.endGlide(b);
     this.bodies.delete(id);
   }
@@ -111,7 +115,7 @@ export class Simulation {
     Object.assign(b, { x: s.x, y: 3, z: s.z, vx: 0, vy: 0, vz: 0, hp: b.maxHp, ko: false, action: null, flash: 0, webLine: null, guarding: false });
     b.status = freshStatus();
     b.status.invuln = 1.5;
-    b.flight = null; b.flag = null;
+    b.flight = null; b.flag = null; b.coverUsed = false; b.slam = null; b.heldBy = null; b.carryBody = null;
     if (b.identity) { b.identity = null; b.moves = b.ch.moves; b.input.setMoves(b.moves); }
     b.input.reset();
     this.emit({ kind: 'respawn', target: b.id });
@@ -151,7 +155,7 @@ export class Simulation {
     const wasHidden = b.hidden;
     b.hidden = !p.connected;
     if (b.hidden) {
-      if (!wasHidden) { this.dropCarried(b); cancelAction(this, b); b.input.reset(); }
+      if (!wasHidden) { this.dropCarried(b); this.releaseBody(b); cancelAction(this, b); b.input.reset(); }
       p.drainEvents();
       return;
     }
@@ -163,6 +167,18 @@ export class Simulation {
     }
 
     tickStatus(this, b, dt);
+    // Levantado por otro (Juggernaut): va sobre sus brazos y no actúa.
+    if (b.heldBy != null) {
+      const c = this.bodies.get(b.heldBy);
+      const still = c && !c.ko && !c.hidden && (c.carryBody?.id === b.id || c.action?.target === b.id);
+      if (!still) b.heldBy = null;
+      else {
+        b.x = c.x + c.face.x * 0.15; b.z = c.z + c.face.z * 0.15; b.y = c.y + c.ch.height * 0.8;
+        b.vx = b.vy = b.vz = 0; b.onGround = false; b.charging = 0;
+        p.drainEvents(); b.input.reset();
+        return;
+      }
+    }
     const s = b.status;
     const sc = this.cfg.status;
     const disabled = s.down > 0 || s.freeze > 0 || (s.root > 0 && sc.root.blocksAct);
@@ -205,12 +221,13 @@ export class Simulation {
       if (s.slow > 0) speed *= this.cfg.combat.slowFactor;
       if (s.haste > 0) speed *= b.hasteMul || 1.5;
       if (b.flight) speed *= b.flight.speedMul;
-      if (b.flag) speed *= this.cfg.ctf.carrierSpeed;
+      if (b.flag) speed *= b.weightClass >= 3 ? this.cfg.ctf.heavyCarrierSpeed : this.cfg.ctf.carrierSpeed;
       if (s.smoke > 0) speed *= 1 - s.smoke;
       if (b.charging > 0) speed *= 0.4;
       if (b.action?.moveFactor !== undefined) speed *= b.action.moveFactor;
       const carried = b.carry && this.objects.get(b.carry);
-      if (carried?.carryMode === 'carry') speed *= this.cfg.interact.carrySpeedFactor;
+      if (carried?.carryMode === 'carry') speed *= b.ch.interactParams.carrySpeed ?? this.cfg.interact.carrySpeedFactor;
+      if (b.carryBody) speed *= this.cfg.heavy.carryBody.moveFactor;
       if (carried?.carryMode === 'drag') speed *= this.cfg.interact.dragSpeedFactor;
       if (!canAct || rooted) speed = 0;
 
@@ -223,7 +240,57 @@ export class Simulation {
       if (canAct && mag > 0.2 && (!b.action || !b.action.keepFace && b.action.type !== 'punch')) b.face = { x: mx / mag, z: -my / mag };
     }
 
+    if (b.carryBody) {
+      b.carryBody.t += dt;
+      if (b.carryBody.t >= this.cfg.heavy.carryBody.maxTime) this.releaseBody(b);
+    }
+    const speedBefore = Math.hypot(b.vx, b.vz);
     moveBody(this, b, dt);
+    // Choque contra obstáculo después de un empujón fuerte (slam).
+    if (b.slam) {
+      b.slam.t -= dt;
+      if (b.bump && speedBefore >= this.cfg.heavy.slam.minSpeed) {
+        const sl = b.slam; b.slam = null;
+        applyHit(this, sl.by != null ? this.bodies.get(sl.by) : null, b, { damage: sl.damage, knockback: 0, stun: sl.stun, tipo: 'golpe', heavy: true, interrupt: true, unavoidable: true });
+        this.emit({ kind: 'slam', target: b.id, by: sl.by, x: b.x, z: b.z });
+      } else if (b.slam.t <= 0) b.slam = null;
+    }
+  }
+
+  // ---------- levantar jugadores ----------
+
+  // Suelta a quien b carga (por X, tiempo, derribo o KO). El soltado queda un instante invulnerable.
+  releaseBody(b) {
+    const free = (id) => {
+      const t = id != null && this.bodies.get(id);
+      if (!t || t.heldBy !== b.id) return;
+      t.heldBy = null;
+      t.x = b.x + b.face.x * (b.ch.radius + t.ch.radius + 0.2); t.z = b.z + b.face.z * (b.ch.radius + t.ch.radius + 0.2);
+      t.vy = 2;
+      t.status.invuln = Math.max(t.status.invuln, this.cfg.heavy.carryBody.escapeInvuln);
+    };
+    if (b.carryBody) { free(b.carryBody.id); b.carryBody = null; }
+    if (b.action?.type === 'lift') { free(b.action.target); b.action = null; }
+    if (b.heldBy != null) b.heldBy = null;
+  }
+
+  // B cargando a alguien: a un aliado lo lanza alto (para subir a techos); a un rival lo azota con daño.
+  throwBody(b) {
+    const cb = b.carryBody, c = this.cfg.heavy.carryBody;
+    const t = this.bodies.get(cb.id);
+    b.carryBody = null;
+    if (!t || t.heldBy !== b.id) return;
+    t.heldBy = null;
+    t.x = b.x + b.face.x * (b.ch.radius + t.ch.radius + 0.2); t.z = b.z + b.face.z * (b.ch.radius + t.ch.radius + 0.2); t.y = b.y + 1.2;
+    const ip = b.ch.interactParams.lanzarJugador || {};
+    if (cb.ally) {
+      t.vx = b.face.x * (ip.allyForward ?? c.allyThrowForward); t.vz = b.face.z * (ip.allyForward ?? c.allyThrowForward); t.vy = ip.allyUp ?? c.allyThrowUp;
+      t.status.invuln = Math.max(t.status.invuln, 0.6);
+      t.onGround = false;
+    } else {
+      applyHit(this, b, t, { damage: ip.damage ?? 18, dir: { ...b.face }, knockback: ip.knockback ?? c.throwSpeed, lift: 6, forceDown: true, slam: true, tipo: 'golpe', heavy: true, interrupt: true, unavoidable: true });
+    }
+    this.emit({ kind: 'throwBody', target: b.id, by: t.id, ally: cb.ally });
   }
 
   execute(b, cmd) {
@@ -249,6 +316,7 @@ export class Simulation {
       return;
     }
     if (cmd.key === 'B' && b.carry) { this.throwCarried(b); return; }
+    if (b.carryBody) { if (cmd.key === 'B') { this.throwBody(b); return; } this.releaseBody(b); }
 
     // Durante la voltereta, el siguiente movimiento se guarda y sale al terminar (Y›B de Black Panther).
     if (act?.type === 'dodge') { b.queued = { cmd, t: this.time }; return; }
@@ -297,7 +365,7 @@ export class Simulation {
     const o = this.objects.get(b.carry);
     if (!o) { b.carry = null; return; }
     const heavy = o.type.size !== 'small';
-    const speed = this.cfg.interact.throwSpeed * (heavy ? 0.65 : 1);
+    const speed = this.cfg.interact.throwSpeed * (heavy ? 0.65 : 1) * (b.ch.interactParams.throwSpeedMul ?? 1);
     this.dropCarried(b);
     o.vx = b.face.x * speed;
     o.vz = b.face.z * speed;
@@ -305,6 +373,7 @@ export class Simulation {
     o.y = Math.max(o.y, b.y + 0.6);
     o.thrownBy = b.id;
     o.thrownDamage = ((o.type.throwDamage || 6) + stat(this, b, 'damage') * 0.3) * (b.ch.interactParams.throwDamageMul ?? 1);
+    o.thrownKb = b.ch.interactParams.throwKnockback ?? null;
   }
 
   endGlide(b) {
@@ -456,12 +525,12 @@ export class Simulation {
   impact(p, target, obj = null) {
     const owner = this.bodies.get(p.owner);
     if (p.explodeRadius) {
-      explode(this, p.x, Math.max(p.y, 0.3), p.z, p.explodeRadius, p.damage, owner);
+      explode(this, p.x, Math.max(p.y, 0.3), p.z, p.explodeRadius, p.damage, owner, { sparesOwner: p.sparesOwner, effect: p.effect, categoria: p.categoria, knockdownChance: p.knockdownChance });
       return;
     }
     if (target) {
       const n = Math.hypot(p.vx, p.vz) || 1;
-      applyHit(this, owner, target, { damage: p.damage, dir: { x: p.vx / n, z: p.vz / n }, knockback: p.knockback ?? 1.5, effect: p.effect, stun: 0.12, tipo: p.tipo, heavy: p.heavy, from: { x: p.x - p.vx * 0.05, z: p.z - p.vz * 0.05 } });
+      applyHit(this, owner, target, { damage: p.damage, dir: { x: p.vx / n, z: p.vz / n }, knockback: p.knockback ?? 1.5, effect: p.effect, stun: 0.12, tipo: p.tipo, heavy: p.heavy, categoria: p.categoria, from: { x: p.x - p.vx * 0.05, z: p.z - p.vz * 0.05 } });
     } else if (obj) {
       this.damageObject(obj, p.damage, { x: p.vx * 0.2, z: p.vz * 0.2, y: 0 }, p.heavy);
     }
@@ -477,6 +546,7 @@ export class Simulation {
     const keep = [];
     for (const a of this.areas) {
       a.t += dt;
+      if (a.visualOnly) { if (a.t < a.linger) keep.push(a); continue; }
       if (a.shape === 'mine' || a.shape === 'mark') {
         if (a.attachTo) {
           const o = this.objects.get(a.attachTo);
@@ -593,9 +663,11 @@ export class Simulation {
       if (s.haste > 0) fx |= 1 << 22;
       if (s.autoEvade > 0) fx |= 1 << 23;
       if (s.invisible > 0) fx |= 1 << 24;
+      if (s.steel > 0) fx |= 1 << 25;
+      if (s.reflect > 0) fx |= 1 << 26;
       const e = {
         id: b.id, c: b.ch.id, x: r(b.x), y: r(b.y), z: r(b.z), a: r(Math.atan2(b.face.z, b.face.x)), gy: r(b.groundY),
-        hp: Math.ceil(b.hp), mhp: b.maxHp, st: b.ko ? 'ko' : b.action?.type || (b.onGround ? 'idle' : 'air'),
+        hp: Math.ceil(b.hp), mhp: b.maxHp, st: b.ko ? 'ko' : b.heldBy != null ? 'held' : b.action?.type || (b.carryBody ? 'carryBody' : b.onGround ? 'idle' : 'air'),
         at: b.action ? r(b.action.t) : 0, fx, k: b.kos, d: b.deaths,
       };
       if (b.charging > 0) e.ch = r(b.charging);
@@ -608,6 +680,8 @@ export class Simulation {
       if (b.flag) e.fl = b.flag;
       if (b.webLine?.color) e.lc = b.webLine.color;
       if (b.action?.type === 'dodge' && b.action.back) e.rb = 1;
+      if (b.action?.type === 'dodge' && b.action.slow) e.rs = 1;
+      if (b.form) e.fm = b.form;
       const kin = recentDamage(b);
       if (kin > 0) e.kc = r(Math.min(1, kin / 60));
       if (b.webLine) e.ln = [r(b.webLine.x), r(b.webLine.y), r(b.webLine.z)];

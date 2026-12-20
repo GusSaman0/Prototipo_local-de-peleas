@@ -13,7 +13,7 @@ export const config = {
     seqGap: 0.4,         // s máximo entre un botón y el siguiente de una secuencia ("A+B" = A y luego B)
     holdThreshold: 0.25, // s: soltar antes = golpe normal; mantener más = ataque cargado ("mantener B")
     holdMax: 1.0,        // s: carga máxima (se suelta sola)
-    maxBuffer: 8,        // pulsaciones recordadas
+    maxBuffer: 14,       // pulsaciones recordadas (el final de Deadpool es de 12 botones)
     // Si las últimas pulsaciones (más largas que un combo corto) son el inicio de un combo más largo, el corto NO
     // sale: así A›A›A›A›X›X (Tormenta) no dispara A›X a mitad y X›B›Y›B›Y (Ghost Rider) no dispara B›Y.
     longerComboWins: true,
@@ -37,7 +37,50 @@ export const config = {
     distance: (movilidad) => 3 * (0.7 + 0.06 * movilidad),   // m (Movilidad 5 = 3 m, 10 = 3.9 m)
     cooldown: (movilidad) => 1.5 * (1.3 - 0.06 * movilidad), // s (Movilidad 5 = 1.5 s, 10 = 1.05 s)
     groundOnly: true,
+    // Personajes muy lentos (Movilidad <= maxMovilidad): paso lateral corto en vez de voltereta y enfriamiento largo.
+    slow: { maxMovilidad: 4, distanceMul: 0.6, cooldownMul: 1.7, iframes: 0.22 },
   },
+
+  // Categorías de daño (además del tipo golpe/proyectil/area). Un personaje con la pasiva "inmunidad" ignora las que liste.
+  damageCategories: ['fisico', 'psiquico', 'fuego', 'electrico', 'explosivo'],
+
+  // Peso/tamaño para agarrar y lanzar jugadores. Cada JSON trae "peso" (si no, se deduce de vida y resistencia).
+  // Alguien puede levantar a otro si clase(objetivo) <= "levanta" del que agarra (Juggernaut levanta hasta "pesado").
+  weight: {
+    classes: { ligero: 1, medio: 2, pesado: 3, coloso: 4 },
+    guess: (stats) => (stats.vida >= 220 && stats.resistencia >= 9 ? 'coloso' : stats.vida >= 190 || stats.resistencia >= 8 ? 'pesado' : stats.vida <= 140 ? 'ligero' : 'medio'),
+    defaultLift: 'medio',          // si el JSON no dice "levanta"
+  },
+
+  // Fuerza bruta: embestidas que rompen cosas, choques contra obstáculos, cargar jugadores.
+  heavy: {
+    breakArmored: { types: ['pilar', 'poste', 'compuerta'], respawn: 30 },   // lo que solo rompe "rompeBlindados"
+    slam: { damage: 10, stun: 0.8, minSpeed: 5, window: 0.6 },              // empujado contra una pared/objeto
+    carryBody: { maxTime: 3, moveFactor: 0.8, throwSpeed: 14, allyThrowUp: 13, allyThrowForward: 7, escapeInvuln: 0.4 },
+    downTime: 1.2,                 // derribo forzado por defecto (s)
+  },
+
+  // Reflejo (La Mole Y+B): durante la ventana devuelve todo el daño recibido.
+  reflect: { window: 1.2, damageMul: 1.0, moveFactor: 0 },
+
+  // Explosivos de Deadpool y su autodestrucción. Reglas por modo.
+  explosive: {
+    maxActive: 2,                  // bombas colocadas a la vez por jugador
+    selfDestruct: {
+      perMode: {
+        arena: { respawnExtra: 0 },           // cuenta como muerte, no da KO a nadie
+        equipos: { respawnExtra: 1 },         // no da punto al rival (no hay asesino)
+        bandera: { respawnExtra: 2 },         // suelta la bandera; tarda 2 s más en volver
+        jefe: { respawnExtra: 0, bossCanUse: false },   // un héroe gasta una vida; el jefe no puede usarla
+      },
+    },
+  },
+
+  // Efecto que tapa la pantalla principal (final de Deadpool). Una vez por vida y con espera global entre usos.
+  screenCover: { duration: 4, globalGap: 25, oncePerLife: true, image: '/assets/fx/deadpool_pantalla.png' },
+
+  // Formas (Antorcha Humana): HUMANA en el piso, FUEGO al volar. Lo que cambia en fuego se define en su JSON.
+  forms: { announceChange: true },
 
   // Estados alterados. El teléfono del afectado muestra un aviso (hielo, fuego, raíces, lento).
   status: {
@@ -84,11 +127,15 @@ export const config = {
     returnTime: 10,                // s que una bandera tirada tarda en volver sola
     pickRadius: 1.2,
     carrierSpeed: 0.85,            // multiplica la velocidad de quien la porta
-    blockMovementAbilities: true,  // vuelo, teletransporte, sprint e impulsos bloqueados al portarla
+    blockMovementAbilities: true,
+    heavyCarrierSpeed: 0.75,       // pesos "pesado"/"coloso" con bandera (en vez de carrierSpeed)  // vuelo, teletransporte, sprint e impulsos bloqueados al portarla
     allowDodge: true,              // la voltereta (Y) sí se permite
     dropOnKnockdown: true,
     teleportDropsFlag: true,       // si un teletransporte automático (Nightcrawler A+Y) se activa, suelta la bandera
   },
+
+  // Regeneración por defecto (pasiva "regeneracion"; cada JSON puede cambiar perSec).
+  regen: { perSec: 3, pauseAfterHit: 0 },
 
   physics: {
     gravity: -32,

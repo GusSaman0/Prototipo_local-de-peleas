@@ -3,6 +3,21 @@ import * as THREE from 'three';
 
 const basic = (color, extra = {}) => new THREE.MeshBasicMaterial({ color, transparent: true, ...extra });
 
+// Texturas de Pablo para rayos y nubes (public/assets/fx). Fondo transparente.
+const texLoader = new THREE.TextureLoader();
+const FXTEX = {};
+const fxTex = (id) => FXTEX[id] ||= Object.assign(texLoader.load(`/assets/fx/${id}.png`), { colorSpace: THREE.SRGBColorSpace });
+// Nube: sprite que siempre mira a la cámara (humo, tormenta, teletransporte). color tiñe la nube.
+const cloudSprite = (color, opacity = 0.85) => new THREE.Sprite(new THREE.SpriteMaterial({ map: fxTex('nube'), color, transparent: true, opacity, depthWrite: false }));
+// Rayo: la imagen va en diagonal (~32°); se gira para que quede vertical.
+const BOLT_TILT = Math.PI / 2 - Math.atan2(375, 600);
+const boltSprite = (color = '#ffffff', len = 9) => {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fxTex('rayo'), color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, rotation: BOLT_TILT }));
+  const k = len / Math.hypot(600, 375);
+  sp.scale.set(600 * k, 375 * k, 1);
+  return sp;
+};
+
 export class Effects {
   constructor(scene) {
     this.scene = scene;
@@ -68,7 +83,8 @@ export class Effects {
       case 'smoke': {
         parts.puffs = [];
         for (let i = 0; i < 6; i++) {
-          const p = new THREE.Mesh(new THREE.IcosahedronGeometry(a.r * 0.45, 0), new THREE.MeshLambertMaterial({ color: a.c, flatShading: true, transparent: true, opacity: 0.75 }));
+          const p = cloudSprite(a.c, 0.75);
+          p.userData.size = a.r * 1.3;
           const ang = (i / 6) * Math.PI * 2;
           p.userData.base = new THREE.Vector3(Math.cos(ang) * a.r * 0.5, a.r * 0.35 + (i % 2) * 0.4, Math.sin(ang) * a.r * 0.5);
           parts.puffs.push(p); g.add(p);
@@ -105,7 +121,7 @@ export class Effects {
         parts.edge.rotation.x = -Math.PI / 2; parts.edge.position.y = 0.04;
         parts.bolts = [];
         for (let i = 0; i < 6; i++) {
-          const b = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.6, 0.06), basic('#ffffff'));
+          const b = boltSprite(a.c, 2.2);
           parts.bolts.push(b); g.add(b);
         }
         g.add(parts.floor, parts.edge);
@@ -157,11 +173,14 @@ export class Effects {
       }
       case 'boltHit': {  // rayo que cae del cielo
         parts.bolt = new THREE.Group();
+        const big = boltSprite(a.c || '#c77dff', 10);
+        big.position.y = 5;
+        parts.bolt.add(big);
         let y = 9, x = 0, z = 0;
         while (y > 0) {
           const ny = Math.max(0, y - 1.5), nx = (Math.random() - 0.5) * 0.8, nz = (Math.random() - 0.5) * 0.8;
           const len = Math.hypot(nx - x, ny - y, nz - z);
-          const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, len, 4), basic('#ffffff'));
+          const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, len, 4), basic('#ffffff', { opacity: 0.8 }));
           seg.position.set((x + nx) / 2, (y + ny) / 2, (z + nz) / 2);
           seg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(nx - x, ny - y, nz - z).normalize());
           parts.bolt.add(seg);
@@ -175,7 +194,7 @@ export class Effects {
       case 'storm': {    // nube oscura arriba + disco en el suelo
         parts.cloud = new THREE.Group();
         for (let i = 0; i < 9; i++) {
-          const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: '#3d405b', flatShading: true, transparent: true, opacity: 0.85 }));
+          const c = cloudSprite('#6b6f86', 0.9);
           const ang = (i / 9) * Math.PI * 2;
           c.userData.base = new THREE.Vector3(Math.cos(ang) * 0.6, 0, Math.sin(ang) * 0.6);
           parts.cloud.add(c);
@@ -191,7 +210,7 @@ export class Effects {
       case 'puff': {     // nube de humo del teletransporte
         parts.puffs = [];
         for (let i = 0; i < 5; i++) {
-          const p = new THREE.Mesh(new THREE.IcosahedronGeometry(0.35, 0), new THREE.MeshLambertMaterial({ color: a.c, flatShading: true, transparent: true, opacity: 0.85 }));
+          const p = cloudSprite(a.c, 0.85);
           const ang = (i / 5) * Math.PI * 2;
           p.userData.dir = new THREE.Vector3(Math.cos(ang), 0.6 + (i % 2) * 0.5, Math.sin(ang));
           parts.puffs.push(p); g.add(p);
@@ -222,7 +241,7 @@ export class Effects {
         break;
       case 'smoke':
         for (const [i, p] of P.puffs.entries()) {
-          const s = 0.7 + f * 0.6 + Math.sin(time * 2 + i) * 0.05;
+          const s = (0.7 + f * 0.6 + Math.sin(time * 2 + i) * 0.05) * (p.userData.size || 1);
           p.scale.setScalar(s);
           p.position.copy(p.userData.base).multiplyScalar(0.8 + f * 0.4);
           p.material.opacity = 0.75 * (1 - Math.max(0, f - 0.6) / 0.4);
@@ -244,8 +263,8 @@ export class Effects {
         for (const b of P.bolts) {
           if (Math.random() < 0.3) {
             const ang = Math.random() * Math.PI * 2, d = Math.random() * a.r * 0.9;
-            b.position.set(Math.cos(ang) * d, 0.8, Math.sin(ang) * d);
-            b.rotation.set((Math.random() - 0.5) * 0.8, 0, (Math.random() - 0.5) * 0.8);
+            b.position.set(Math.cos(ang) * d, 0.9, Math.sin(ang) * d);
+            b.material.rotation = BOLT_TILT + (Math.random() - 0.5) * 0.8;
           }
           b.visible = Math.random() < 0.6;
         }
@@ -279,8 +298,8 @@ export class Effects {
         const fade = f > 0.85 ? 1 - (f - 0.85) / 0.15 : 1;
         P.cloud.children.forEach((c, i) => {
           c.position.copy(c.userData.base).multiplyScalar(r);
-          c.scale.setScalar(r * 0.45 + Math.sin(time * 1.5 + i) * 0.2);
-          c.material.opacity = 0.85 * fade;
+          c.scale.setScalar(r * 1.1 + Math.sin(time * 1.5 + i) * 0.3);
+          c.material.opacity = 0.9 * fade;
         });
         P.cloud.rotation.y = time * 0.3;
         P.floor.material.opacity = (0.12 + 0.08 * Math.abs(Math.sin(time * 9))) * fade;
@@ -289,7 +308,7 @@ export class Effects {
       case 'puff':
         for (const p of P.puffs) {
           p.position.copy(p.userData.dir).multiplyScalar(0.3 + f * 0.9);
-          p.scale.setScalar(0.8 + f * 0.8);
+          p.scale.setScalar((0.8 + f * 0.8) * 0.9);
           p.material.opacity = 0.85 * (1 - f);
         }
         break;
@@ -381,4 +400,4 @@ export class Effects {
 }
 
 function lerp(a, b, t) { return a === undefined ? b : a + (b - a) * t; }
-function dispose(o) { o.traverse?.((x) => { x.geometry?.dispose(); x.material?.dispose(); }); }
+function dispose(o) { o.traverse?.((x) => { if (!x.isSprite) x.geometry?.dispose(); x.material?.dispose(); }); }

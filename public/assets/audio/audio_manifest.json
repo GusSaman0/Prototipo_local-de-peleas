@@ -1,6 +1,6 @@
 {
   "info": "Sonidos esperados. Coloca tus archivos con estos nombres en public/assets/audio/<carpeta>/. Si falta uno, el juego sigue sin ese sonido.",
-  "generado": "2026-12-20T04:33:13.978Z",
+  "generado": "2026-12-20T04:53:25.968Z",
   "voces": [
     "esfuerzo",
     "dano",
@@ -73,6 +73,82 @@
           {
             "archivo": "roar_01.mp3",
             "ruta": "/assets/audio/abominacion/roar_01.mp3",
+            "existe": false
+          }
+        ]
+      }
+    },
+    "antorcha-humana": {
+      "nombre": "La Antorcha Humana",
+      "voz": "Joven, segura, burlona.",
+      "eventos": {
+        "esfuerzo": [
+          {
+            "archivo": "effort_01.mp3",
+            "ruta": "/assets/audio/antorcha-humana/effort_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_02.mp3",
+            "ruta": "/assets/audio/antorcha-humana/effort_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_03.mp3",
+            "ruta": "/assets/audio/antorcha-humana/effort_03.mp3",
+            "existe": false
+          }
+        ],
+        "dano": [
+          {
+            "archivo": "hurt_01.mp3",
+            "ruta": "/assets/audio/antorcha-humana/hurt_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "hurt_02.mp3",
+            "ruta": "/assets/audio/antorcha-humana/hurt_02.mp3",
+            "existe": false
+          }
+        ],
+        "muerte": [
+          {
+            "archivo": "death_01.mp3",
+            "ruta": "/assets/audio/antorcha-humana/death_01.mp3",
+            "existe": false
+          }
+        ],
+        "habilidad": [
+          {
+            "archivo": "special_01.mp3",
+            "ruta": "/assets/audio/antorcha-humana/special_01.mp3",
+            "existe": false
+          }
+        ],
+        "final": [
+          {
+            "archivo": "final_01.mp3",
+            "ruta": "/assets/audio/antorcha-humana/final_01.mp3",
+            "existe": false
+          }
+        ],
+        "flamas": [
+          {
+            "archivo": "flames_01.mp3",
+            "ruta": "/assets/audio/antorcha-humana/flames_01.mp3",
+            "existe": false,
+            "texto": "¡Flamas, a mí!"
+          }
+        ],
+        "fuego": [
+          {
+            "archivo": "fire_01.mp3",
+            "ruta": "/assets/audio/antorcha-humana/fire_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "fire_02.mp3",
+            "ruta": "/assets/audio/antorcha-humana/fire_02.mp3",
             "existe": false
           }
         ]
@@ -204,6 +280,131 @@
             "ruta": "/assets/audio/capitan-america/phrase_01.mp3",
             "existe": false,
             "texto": "Podría hacer esto todo el día"
+          }
+        ]
+      }
+    },
+    "coloso": {
+      "nombre": "Coloso",
+      "voz": "Grave y tranquila. Por ahora solo esfuerzos y golpes.",
+      "eventos": {
+        "esfuerzo": [
+          {
+            "archivo": "effort_01.mp3",
+            "ruta": "/assets/audio/coloso/effort_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_02.mp3",
+            "ruta": "/assets/audio/coloso/effort_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_03.mp3",
+            "ruta": "/assets/audio/coloso/effort_03.mp3",
+            "existe": false
+          }
+        ],
+        "golpe": [
+          {
+            "archivo": "punch_01.mp3",
+            "ruta": "/assets/audio/coloso/punch_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "punch_02.mp3",
+            "ruta": "/assets/audio/coloso/punch_02.mp3",
+            "existe": false
+          }
+        ]
+      }
+    },
+    "deadpool": {
+      "nombre": "Deadpool",
+      "voz": "Aguda, rápida, burlona. Esfuerzos agudos.",
+      "eventos": {
+        "esfuerzo": [
+          {
+            "archivo": "effort_01.mp3",
+            "ruta": "/assets/audio/deadpool/effort_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_02.mp3",
+            "ruta": "/assets/audio/deadpool/effort_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_03.mp3",
+            "ruta": "/assets/audio/deadpool/effort_03.mp3",
+            "existe": false
+          }
+        ],
+        "dano": [
+          {
+            "archivo": "hurt_01.mp3",
+            "ruta": "/assets/audio/deadpool/hurt_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "hurt_02.mp3",
+            "ruta": "/assets/audio/deadpool/hurt_02.mp3",
+            "existe": false
+          }
+        ],
+        "muerte": [
+          {
+            "archivo": "death_phrase_01.mp3",
+            "ruta": "/assets/audio/deadpool/death_phrase_01.mp3",
+            "existe": false,
+            "texto": "Mátame, a fin de cuentas el juego me revivirá"
+          }
+        ],
+        "habilidad": [
+          {
+            "archivo": "special_01.mp3",
+            "ruta": "/assets/audio/deadpool/special_01.mp3",
+            "existe": false
+          }
+        ],
+        "final": [
+          {
+            "archivo": "final_01.mp3",
+            "ruta": "/assets/audio/deadpool/final_01.mp3",
+            "existe": false
+          }
+        ],
+        "risa": [
+          {
+            "archivo": "laugh_01.mp3",
+            "ruta": "/assets/audio/deadpool/laugh_01.mp3",
+            "existe": false
+          }
+        ],
+        "katanas": [
+          {
+            "archivo": "katana_01.mp3",
+            "ruta": "/assets/audio/deadpool/katana_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "katana_02.mp3",
+            "ruta": "/assets/audio/deadpool/katana_02.mp3",
+            "existe": false
+          }
+        ],
+        "disparo": [
+          {
+            "archivo": "shot_01.mp3",
+            "ruta": "/assets/audio/deadpool/shot_01.mp3",
+            "existe": false
+          }
+        ],
+        "pantalla": [
+          {
+            "archivo": "screen_01.mp3",
+            "ruta": "/assets/audio/deadpool/screen_01.mp3",
+            "existe": false
           }
         ]
       }
@@ -613,6 +814,117 @@
           {
             "archivo": "roar_01.mp3",
             "ruta": "/assets/audio/hulk/roar_01.mp3",
+            "existe": false
+          }
+        ]
+      }
+    },
+    "juggernaut": {
+      "nombre": "Juggernaut",
+      "voz": "Muy grave. Por ahora solo esfuerzos y golpes.",
+      "eventos": {
+        "esfuerzo": [
+          {
+            "archivo": "effort_01.mp3",
+            "ruta": "/assets/audio/juggernaut/effort_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_02.mp3",
+            "ruta": "/assets/audio/juggernaut/effort_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_03.mp3",
+            "ruta": "/assets/audio/juggernaut/effort_03.mp3",
+            "existe": false
+          }
+        ],
+        "golpe": [
+          {
+            "archivo": "punch_01.mp3",
+            "ruta": "/assets/audio/juggernaut/punch_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "punch_02.mp3",
+            "ruta": "/assets/audio/juggernaut/punch_02.mp3",
+            "existe": false
+          }
+        ]
+      }
+    },
+    "la-mole": {
+      "nombre": "La Mole",
+      "voz": "Grave, ronca, con acento de barrio.",
+      "eventos": {
+        "esfuerzo": [
+          {
+            "archivo": "effort_01.mp3",
+            "ruta": "/assets/audio/la-mole/effort_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_02.mp3",
+            "ruta": "/assets/audio/la-mole/effort_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_03.mp3",
+            "ruta": "/assets/audio/la-mole/effort_03.mp3",
+            "existe": false
+          }
+        ],
+        "dano": [
+          {
+            "archivo": "hurt_01.mp3",
+            "ruta": "/assets/audio/la-mole/hurt_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "hurt_02.mp3",
+            "ruta": "/assets/audio/la-mole/hurt_02.mp3",
+            "existe": false
+          }
+        ],
+        "muerte": [
+          {
+            "archivo": "death_01.mp3",
+            "ruta": "/assets/audio/la-mole/death_01.mp3",
+            "existe": false
+          }
+        ],
+        "habilidad": [
+          {
+            "archivo": "special_01.mp3",
+            "ruta": "/assets/audio/la-mole/special_01.mp3",
+            "existe": false
+          }
+        ],
+        "final": [
+          {
+            "archivo": "final_01.mp3",
+            "ruta": "/assets/audio/la-mole/final_01.mp3",
+            "existe": false
+          }
+        ],
+        "frase": [
+          {
+            "archivo": "phrase_01.mp3",
+            "ruta": "/assets/audio/la-mole/phrase_01.mp3",
+            "existe": false,
+            "texto": "¡Es hora de pelear!"
+          }
+        ],
+        "golpe": [
+          {
+            "archivo": "punch_01.mp3",
+            "ruta": "/assets/audio/la-mole/punch_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "punch_02.mp3",
+            "ruta": "/assets/audio/la-mole/punch_02.mp3",
             "existe": false
           }
         ]
@@ -1263,8 +1575,36 @@
         "ruta": "/assets/audio/generic/victory_01.mp3",
         "existe": false
       }
+    ],
+    "romper": [
+      {
+        "archivo": "break_01.mp3",
+        "ruta": "/assets/audio/generic/break_01.mp3",
+        "existe": false
+      }
+    ],
+    "reflejo": [
+      {
+        "archivo": "reflect_01.mp3",
+        "ruta": "/assets/audio/generic/reflect_01.mp3",
+        "existe": false
+      }
+    ],
+    "metal": [
+      {
+        "archivo": "metal_01.mp3",
+        "ruta": "/assets/audio/generic/metal_01.mp3",
+        "existe": false
+      }
+    ],
+    "mecha": [
+      {
+        "archivo": "fuse_01.mp3",
+        "ruta": "/assets/audio/generic/fuse_01.mp3",
+        "existe": false
+      }
     ]
   },
-  "faltan": 187,
-  "total": 187
+  "faltan": 236,
+  "total": 236
 }

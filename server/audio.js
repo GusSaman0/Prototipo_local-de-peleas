@@ -22,6 +22,10 @@ export const GENERIC_SOUNDS = {
   bandera_tomada: ['flag_take_01.mp3'],
   bandera_captura: ['flag_capture_01.mp3'],
   victoria: ['victory_01.mp3'],
+  romper: ['break_01.mp3'],
+  reflejo: ['reflect_01.mp3'],
+  metal: ['metal_01.mp3'],
+  mecha: ['fuse_01.mp3'],
 };
 
 export function buildAudioManifest(characters) {

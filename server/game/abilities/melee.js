@@ -5,7 +5,7 @@ import { isEnemy } from '../teams.js';
 // Golpea a todo lo que esté frente a b dentro del alcance. Devuelve cuántos jugadores golpeó.
 export function meleeHit(sim, b, act, o) {
   const { reach, arc = 0.35, damage, knockback, lift = 2, yMin = -0.6, yMax = 1.4, knockdownChance = 0, onlyGrounded = false,
-    tipo = 'golpe', heavy = false, basic = false, effect = null, stun, interrupt = false } = o;
+    tipo = 'golpe', heavy = false, basic = false, effect = null, stun, interrupt = false, forceDown, downTime, slam } = o;
   let n = 0;
   for (const t of sim.bodies.values()) {
     if (t === b || act.hit.has(t.id) || !isTargetable(t) || !isEnemy(sim, b, t)) continue;
@@ -17,7 +17,7 @@ export function meleeHit(sim, b, act, o) {
     if (d - t.ch.radius > b.ch.radius + reach) continue;
     if (d > 0.01 && (dx * b.face.x + dz * b.face.z) / d < arc) continue;
     act.hit.add(t.id);
-    if (applyHit(sim, b, t, { damage, dir: b.face, knockback, lift, knockdownChance, tipo, heavy, basic, effect, stun, interrupt })) n++;
+    if (applyHit(sim, b, t, { damage, dir: b.face, knockback, lift, knockdownChance, tipo, heavy, basic, effect, stun, interrupt, forceDown, downTime, slam })) n++;
   }
   // Objetos y edificios frente al golpe.
   for (const ob of sim.objects.values()) {

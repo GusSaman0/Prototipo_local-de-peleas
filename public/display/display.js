@@ -78,6 +78,18 @@ function handle(m) {
         ui.feed(`${who(m.target)} ahora es ${m.name}`);
       } else if (m.kind === 'autoEvade') {
         ui.feed(`${who(m.target)} esquivó a ${who(m.by)}`);
+      } else if (m.kind === 'screenCover') {
+        showCover(m, who(m.by));
+      } else if (m.kind === 'selfDestruct') {
+        ui.feed(`${who(m.target)} se hizo explotar`);
+      } else if (m.kind === 'reflect') {
+        ui.feed(`${who(m.target)} le devolvió el golpe a ${who(m.by)}`);
+      } else if (m.kind === 'throwBody') {
+        ui.feed(m.ally ? `${who(m.target)} lanzó a ${who(m.by)} por los aires` : `${who(m.target)} azotó a ${who(m.by)}`);
+      } else if (m.kind === 'immune') {
+        ui.feed(`${who(m.target)} es inmune a eso`);
+      } else if (m.kind === 'form' && m.form === 'fuego') {
+        ui.feed(`${who(m.target)}: ¡Flamas, a mí!`);
       } else if (m.kind === 'drain') {
         ui.feed(`${who(m.by)} absorbió ${m.n} HP de ${who(m.target)}`);
       }
@@ -95,3 +107,16 @@ window.addEventListener('keydown', (e) => {
     if (!focused) socket.send({ t: MSG.MODE, mode: 'arena', dummy: ui.dummy() });
   }
 });
+
+// Final de Deadpool: imagen configurable que tapa la pantalla. Si no existe el archivo, queda el fondo de franjas.
+let coverTimer = 0;
+function showCover(m, name) {
+  const el = document.getElementById('cover'), img = document.getElementById('coverImg');
+  img.classList.remove('missing');
+  img.onerror = () => img.classList.add('missing');
+  img.src = m.image;
+  document.getElementById('coverText').textContent = m.text || name;
+  el.classList.add('on');
+  clearTimeout(coverTimer);
+  coverTimer = setTimeout(() => el.classList.remove('on'), (m.duration || 4) * 1000);
+}

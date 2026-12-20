@@ -42,7 +42,7 @@ export const charge = {
       const n = meleeHit(sim, b, act, {
         reach: stat(sim, b, 'reach') * (params.reachMul ?? 1.2), damage: act.dmg,
         knockback: (params.knockback ?? 12) * (0.6 + 0.4 * act.c), lift: 4, knockdownChance: params.knockdownChance ?? 0.3 * act.c,
-        tipo: params.tipo ?? 'golpe', heavy: true, stun: params.stun, effect: params.effect, interrupt: !!params.stun,
+        tipo: params.tipo ?? 'golpe', heavy: true, stun: params.stun, effect: params.effect, interrupt: !!params.stun || !!params.slam, slam: params.slam,
       });
       if (n && params.recoil && !act.recoiled) { act.recoiled = true; b.vx -= b.face.x * params.recoil; b.vz -= b.face.z * params.recoil; }
     }

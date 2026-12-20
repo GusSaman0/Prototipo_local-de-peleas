@@ -13,11 +13,14 @@ export function tryDodge(sim, b) {
   const dir = m > 0.3 ? { x: mx / m, z: -my / m } : { x: -b.face.x, z: -b.face.z };
   if (b.action) cancelAction(sim, b);
   const dur = cfg.duration;
-  b.status.dodge = cfg.iframes;
-  b.dodgeCd = cfg.cooldown(mov);
+  // Muy lentos (Juggernaut, Coloso): paso corto con enfriamiento largo (config.dodge.slow).
+  const slow = cfg.slow && mov <= cfg.slow.maxMovilidad ? cfg.slow : null;
+  b.status.dodge = slow ? slow.iframes : cfg.iframes;
+  b.dodgeCd = cfg.cooldown(mov) * (slow ? slow.cooldownMul : 1);
+  const dist = cfg.distance(mov) * (slow ? slow.distanceMul : 1);
   // Dirección relativa a la cara: el render elige voltereta al frente / atrás / de lado.
   const rel = dir.x * b.face.x + dir.z * b.face.z;
-  b.action = { type: 'dodge', t: 0, dir, speed: cfg.distance(mov) / dur, dur, lockMove: true, keepFace: true, noCancel: true, back: rel < -0.3 };
+  b.action = { type: 'dodge', t: 0, dir, speed: dist / dur, dur, lockMove: true, keepFace: true, noCancel: true, back: rel < -0.3, slow: !!slow };
   sim.emit({ kind: 'dodgeRoll', target: b.id });
   return true;
 }

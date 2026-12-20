@@ -86,6 +86,8 @@ function validate(c, file) {
     modelo: modelo(c, file),
     icono: icono(c, file),
     pasiva,
+    peso: c.peso || null,          // ligero | medio | pesado | coloso (config.weight)
+    levanta: c.levanta || null,    // clase máxima que puede levantar
     moves,
   };
 }

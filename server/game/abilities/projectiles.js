@@ -36,7 +36,7 @@ export const projectile = {
       x: b.x + dir.x * (b.ch.radius + 0.3), y: y0, z: b.z + dir.z * (b.ch.radius + 0.3),
       vx: dir.x * speed, vy: 0, vz: dir.z * speed,
       maxDist: range, traveled: 0, arc: !!params.arc,
-      damage: params.damage ?? 0, explodeRadius: params.explodeRadius ?? 0, effect: params.effect || null,
+      damage: params.damage ?? 0, explodeRadius: params.explodeRadius ?? 0, effect: params.effect || null, categoria: params.categoria, size: params.size,
       knockback: params.knockback ?? 1.5, tipo: params.arc ? 'area' : (params.tipo ?? 'proyectil'), heavy: !!params.heavy,
       bounces: params.bounces ?? 0, bounceRange: params.bounceRange ?? 8, returns: !!params.returns, hitIds: new Set(),
       speed,

@@ -4,6 +4,7 @@
 
 // Tono de "voz" por personaje (Hz): define el gruñido de esfuerzo, daño y muerte. null = sin voz.
 const PITCH = {
+  juggernaut: 62, coloso: 78, 'la-mole': 70, 'antorcha-humana': 150, deadpool: 175,
   hulk: 68, abominacion: 74, 'ghost-rider': 82, wolverine: 92, 'red-skull': 98, 'black-panther': 96,
   'capitan-america': 118, 'mr-fantastico': 124, spiderman: 140, 'duende-verde': 158, electro: 172,
   nightcrawler: 150, gambito: 128, rogue: 225, tormenta: 210, 'moon-knight': null,
@@ -94,6 +95,11 @@ export class Synth {
       case 'carta': this.hiss(out, { dur: 0.06, vol: 0.35, filter: 'highpass', f0: 3000 }); this.tone(out, { type: 'triangle', f0: 900, f1: 1400, dur: 0.15, vol: 0.12, at: 0.03 }); return true;
       case 'electricidad': for (let i = 0; i < 4; i++) this.tone(out, { type: 'square', f0: 90 + Math.random() * 220, f1: 60 + Math.random() * 400, dur: 0.07, vol: 0.12, at: i * 0.05 }); this.hiss(out, { dur: 0.25, vol: 0.2, filter: 'highpass', f0: 3500 }); return true;
       case 'viento': this.hiss(out, { dur: 1, vol: 0.3, filter: 'bandpass', f0: 300, f1: 900, q: 0.8, a: 0.3 }); return true;
+      case 'romper': this.tone(out, { f0: 140, f1: 45, dur: 0.4, vol: 0.55 }); for (let i = 0; i < 6; i++) this.hiss(out, { dur: 0.08, vol: 0.3, filter: 'bandpass', f0: 600 + Math.random() * 1800, q: 2, at: 0.05 + Math.random() * 0.35 }); return true;
+      case 'reflejo': this.tone(out, { type: 'triangle', f0: 400, f1: 1400, dur: 0.18, vol: 0.18 }); this.tone(out, { type: 'triangle', f0: 1400, f1: 500, dur: 0.18, vol: 0.14, at: 0.12 }); return true;
+      case 'metal': case 'acero': [220, 331, 497].forEach((f, i) => this.tone(out, { type: 'triangle', f0: f, f1: f * 0.98, dur: 0.9, vol: 0.12, at: i * 0.02 })); return true;
+      case 'mecha': case 'pantalla': this.hiss(out, { dur: 0.6, vol: 0.25, filter: 'highpass', f0: 3000, a: 0.02 }); return true;
+      case 'flamas': this.hiss(out, { dur: 0.9, vol: 0.4, f0: 400, f1: 2400, a: 0.1 }); this.tone(out, { f0: 90, f1: 140, dur: 0.8, vol: 0.25 }); return true;
       case 'motor': { const o = this.tone(out, { type: 'sawtooth', f0: 55, f1: 75, dur: 1.4, vol: 0.25, a: 0.05 }); const l = this.ctx.createOscillator(), lg = this.ctx.createGain(); l.frequency.value = 22; lg.gain.value = 12; l.connect(lg).connect(o.frequency); l.start(); l.stop(this.ctx.currentTime + 1.5); return true; }
       default: return this.play(owner, 'habilidad', out);   // cualquier otro evento propio: sonido de habilidad
     }

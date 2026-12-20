@@ -6,10 +6,13 @@
 import { distToBox } from './physics.js';
 import { stat } from './combat.js';
 import { createObject, toggleGates } from './objects.js';
+import { isEnemy } from './teams.js';
+import { canLift } from './abilities/heavy.js';
 
 export function interact(sim, b) {
   const cfg = sim.cfg.interact;
   if (b.carry) { sim.dropCarried(b, true); return; }
+  if (b.carryBody) { sim.releaseBody(b); return; }
   const can = new Set(b.ch.interact);
 
   // Levantar a un jugador derribado cercano.
@@ -21,6 +24,25 @@ export function interact(sim, b) {
         sim.emit({ kind: 'lift', target: t.id, by: b.id });
         return;
       }
+    }
+  }
+
+  // Fuerza bruta: levantar a un jugador cercano (aliado o rival) si su peso lo permite. B lo lanza, X lo suelta.
+  if (can.has('lanzarJugadores')) {
+    let pick = null;
+    for (const t of sim.bodies.values()) {
+      if (t === b || t.hidden || t.ko || t.heldBy != null || t.status.invuln > 0 || t.status.dodge > 0 || !canLift(b, t)) continue;
+      const dx = t.x - b.x, dz = t.z - b.z, d = Math.hypot(dx, dz) || 0.01;
+      if (d > b.ch.radius + t.ch.radius + cfg.range || (dx * b.face.x + dz * b.face.z) / d < 0.2) continue;
+      if (!pick || d < pick.d) pick = { t, d };
+    }
+    if (pick) {
+      const t = pick.t;
+      b.carryBody = { id: t.id, t: 0, ally: !isEnemy(sim, b, t) };
+      t.heldBy = b.id;
+      cancelOf(sim, t);
+      sim.emit({ kind: 'liftBody', target: b.id, by: t.id });
+      return;
     }
   }
 
@@ -40,6 +62,7 @@ export function interact(sim, b) {
     else if (t.glider && o.owner === b.id) prio = 7;
     else if (t.plate && can.has('plate') && b.hasShield) prio = 6;
     else if (t.terminal && can.has('terminal')) prio = 5;
+    else if (t.gate && can.has('fuerzaBruta')) prio = 5;
     else if (t.size === 'medium' && t.reactsToAbilities && can.has('overload')) prio = 4;
     else if (t.grab && can.has('grab')) prio = 3;
     else if ((t.size === 'medium' || t.size === 'large') && !t.gate && !t.plate && can.has('climb') && t.h <= 5) prio = 2;
@@ -57,9 +80,10 @@ export function interact(sim, b) {
     } else if (best.prio === 8) carry(b, o, 'over');
     else if (best.prio === 7) { sim.objects.delete(o.uid); b.hasGlider = true; }
     else if (best.prio === 6) placeShield(sim, b, o);
+    else if (best.prio === 5 && t.gate) { o.open = !o.open; o.forcedUntil = sim.time + (b.ch.interactParams.forceTime ?? 10); sim.emit({ kind: 'force', uid: o.uid, by: b.id }); }   // compuerta a la fuerza
     else if (best.prio === 5) { toggleGates(sim, o.target); sim.emit({ kind: 'terminal', uid: o.uid, by: b.id }); }
     else if (best.prio === 4) overload(sim, b, o);
-    else if (best.prio === 3) carry(b, o, stat(sim, b, 'pushPower') >= t.weight ? 'carry' : 'drag');
+    else if (best.prio === 3) carry(b, o, b.ch.interactParams.levantaPesado || stat(sim, b, 'pushPower') >= t.weight ? 'carry' : 'drag');
     else if (best.prio === 2) climb(sim, b, o);
     return;
   }
@@ -237,3 +261,11 @@ export const zipAction = {
     return false;
   },
 };
+
+function cancelOf(sim, t) {
+  if (t.action?.onCancel) t.action.onCancel(sim, t);
+  t.action = null; t.guarding = false;
+  if (t.flight) { t.flight = null; sim.emit({ kind: 'land', target: t.id }); }
+  sim.dropCarried(t);
+  t.input.cancelHold?.();
+}

@@ -23,6 +23,15 @@ export function applyHit(sim, att, t, hitIn) {
   // Fuego amigo desactivado en modos por equipos.
   if (att && att !== t && sameTeam(sim, att, t) && !sim.cfg.teams.friendlyFire) return false;
 
+  // Inmunidad por categoría de daño (Juggernaut: psíquico).
+  if (hit.categoria && t.immune?.has(hit.categoria)) { sim.emit({ kind: 'immune', target: t.id, by: att?.id ?? null, cat: hit.categoria }); return false; }
+  // Reflejo (La Mole Y+B): no recibe nada y quien le pegó recibe el golpe.
+  if (t.status.reflect > 0 && att && att !== t && !hit.isCounter && !hit.dot) {
+    const d = dirTo(t, att);
+    sim.emit({ kind: 'reflect', target: t.id, by: att.id });
+    applyHit(sim, t, att, { damage: (hit.damage || 0) * (t.reflectMul ?? 1), dir: d, knockback: Math.max(6, hit.knockback ?? cb.knockback), lift: 2, tipo: tipo, isCounter: true, interrupt: true, unavoidable: true });
+    return false;
+  }
   // Nightcrawler A+Y: al detectar un ataque cercano desaparece y reaparece a un lado (consume la esquiva).
   if (t.status.autoEvade > 0 && att && att !== t && !hit.unavoidable) {
     t.status.autoEvade = 0;
@@ -58,6 +67,11 @@ export function applyHit(sim, att, t, hitIn) {
   // Modo jefe: el jefe pega más fuerte y casi no se deja mover ni aturdir.
   if (att?.boss && att !== t) hit = { ...hit, damage: (hit.damage || 0) * sim.cfg.boss.damageMul };
   if (t.boss) hit = bossIncoming(sim.cfg.boss, hit, cb.knockback);
+  // Piel de acero (Coloso final): indestructible, no se mueve ni se aturde.
+  if (t.status.steel > 0) {
+    sim.emit({ kind: 'block', target: t.id, by: att?.id ?? null });
+    hit = { ...hit, damage: 0, knockback: 0, lift: 0, stun: 0, effect: null, knockdownChance: 0, forceDown: false, slam: false };
+  }
 
   // 3) Guardia frontal
   if (t.guarding) {
@@ -83,6 +97,7 @@ export function applyHit(sim, att, t, hitIn) {
   let dmg = (hit.damage || 0) * (1 - resist);
   if (t.status.dr > 0 && !hit.trueDamage) dmg *= 1 - (t.drAmount || 0);
   dmg = hit.damage > 0 ? Math.max(1, Math.round(dmg)) : 0;
+  if (t.status.steel > 0) dmg = 0;
   if (dmg > 0 && t.status.barrier > 0 && t.barrierHp > 0) {
     const absorbed = Math.min(t.barrierHp, dmg);
     t.barrierHp -= absorbed;
@@ -112,8 +127,10 @@ export function applyHit(sim, att, t, hitIn) {
     t.vx = hit.dir.x * kb;
     t.vz = hit.dir.z * kb;
     if (hit.lift) t.vy = Math.max(t.vy, hit.lift);
+    // Empujado contra una pared u objeto: daño extra al chocar (config.heavy.slam).
+    if (hit.slam) { const sl = sim.cfg.heavy.slam; t.slam = { t: sl.window, by: att?.id ?? null, damage: hit.slam.damage ?? sl.damage, stun: hit.slam.stun ?? sl.stun }; }
   }
-  t.status.stun = Math.max(t.status.stun, hit.stun ?? cb.hitStun * (t.boss ? sim.cfg.boss.stunTaken : 1));
+  if (!(t.status.steel > 0)) t.status.stun = Math.max(t.status.stun, hit.stun ?? cb.hitStun * (t.boss ? sim.cfg.boss.stunTaken : 1));
 
   const e = hit.effect || {};
   if (e.slow) setStatus(sim, t, 'slow', e.slow);
@@ -121,7 +138,8 @@ export function applyHit(sim, att, t, hitIn) {
   if (e.freeze) { setStatus(sim, t, 'freeze', e.freeze); t.vx = t.vz = 0; }
   if (e.burn) { setStatus(sim, t, 'burn', e.burn); t.burnBy = att?.id ?? null; }
   const kdChance = (hit.knockdownChance || 0) * (1 - resist);
-  if (kdChance > 0 && Math.random() < kdChance) knockDown(sim, t);
+  if (hit.forceDown && !(t.status.steel > 0)) knockDown(sim, t, (hit.downTime ?? sim.cfg.heavy.downTime) * (t.boss ? sim.cfg.boss.knockdownTaken * 2 : 1));
+  else if (kdChance > 0 && Math.random() < kdChance) knockDown(sim, t);
 
   const interrupts = hit.interrupt;
   if (interrupts) { t.input.cancelHold(); if (t.guarding) t.guarding = false; }
@@ -143,8 +161,9 @@ function bossIncoming(bc, hit, baseKb) {
   };
 }
 
-export function knockDown(sim, t) {
-  t.status.down = sim.cfg.combat.knockdownTime;
+export function knockDown(sim, t, time = null) {
+  t.status.down = Math.max(t.status.down, time ?? sim.cfg.combat.knockdownTime);
+  sim.releaseBody?.(t);
   if (t.flight) endFlight(sim, t);
   sim.mode?.onKnockdown?.(sim, t);
   cancelAction(sim, t);
@@ -167,6 +186,8 @@ export function ko(sim, t, att) {
   t.vx = t.vz = 0;
   cancelAction(sim, t);
   sim.dropCarried(t);
+  sim.releaseBody?.(t);
+  t.slam = null;
   t.status = freshStatus();
   t.damageLog = [];
   t.flight = null;
@@ -176,7 +197,7 @@ export function ko(sim, t, att) {
   sim.mode?.onKo?.(sim, t, att);
 }
 
-const TIMED = ['stun', 'slow', 'root', 'down', 'invuln', 'dr', 'evade', 'counter', 'cue', 'dodge', 'freeze', 'burn', 'haste', 'barrier', 'autoEvade', 'invisible'];
+const TIMED = ['stun', 'slow', 'root', 'down', 'invuln', 'dr', 'evade', 'counter', 'cue', 'dodge', 'freeze', 'burn', 'haste', 'barrier', 'autoEvade', 'invisible', 'steel', 'reflect'];
 
 export function freshStatus() {
   const s = { smoke: 0 };
@@ -270,6 +291,7 @@ export function explode(sim, x, y, z, radius, damage, owner, opts = {}) {
     applyHit(sim, owner, t, {
       damage: damage * fall, dir: { x: dx / n, z: dz / n }, knockback: opts.knockback ?? 9, lift: 7,
       knockdownChance: opts.knockdownChance ?? 0.35, interrupt: true, tipo: 'area', heavy: true, from: { x, z },
+      effect: opts.effect, categoria: opts.categoria ?? 'explosivo',
     });
   }
   for (const o of sim.objects.values()) {

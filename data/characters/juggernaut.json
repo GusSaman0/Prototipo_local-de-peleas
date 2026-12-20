@@ -1,0 +1,191 @@
+{
+  "id": "juggernaut",
+  "name": "Juggernaut",
+  "color": "#8c2f1e",
+  "radius": 0.7,
+  "height": 2.35,
+  "stats": {
+    "vida": 280,
+    "fuerza": 10,
+    "velocidad": 4,
+    "resistencia": 10,
+    "movilidad": 3,
+    "alcance": 5
+  },
+  "peso": "coloso",
+  "levanta": "pesado",
+  "pasiva": {
+    "id": "inmunidad",
+    "name": "Mente blindada",
+    "desc": "Su casco lo vuelve inmune a todo ataque psíquico.",
+    "params": {
+      "categorias": [
+        "psiquico"
+      ]
+    }
+  },
+  "interact": [
+    "grab",
+    "pickup",
+    "lanzarJugadores",
+    "fuerzaBruta"
+  ],
+  "interactParams": {
+    "levantaPesado": true,
+    "carrySpeed": 0.92,
+    "throwDamageMul": 1.8,
+    "throwKnockback": 15,
+    "throwSpeedMul": 1.25,
+    "forceTime": 10,
+    "lanzarJugador": {
+      "damage": 20,
+      "knockback": 15,
+      "allyUp": 13,
+      "allyForward": 7
+    }
+  },
+  "interactDesc": [
+    "Levantar piedras, cajas y barriles sin casi frenarse; B los lanza con mucho daño y empuje",
+    "Levantar a un jugador (aliado o rival que no sea más pesado que 'pesado'): B lo lanza (al aliado lo sube alto), X lo suelta",
+    "Forzar compuertas blindadas con las manos (X)",
+    "Su embestida rompe edificios, pilares, postes y compuertas"
+  ],
+  "voz": "Muy grave. Por ahora solo esfuerzos y golpes.",
+  "sonidos": {
+    "esfuerzo": [
+      "effort_01.mp3",
+      "effort_02.mp3",
+      "effort_03.mp3"
+    ],
+    "golpe": [
+      "punch_01.mp3",
+      "punch_02.mp3"
+    ]
+  },
+  "moves": {
+    "B": {
+      "ability": "punch",
+      "name": "Puñetazo",
+      "desc": "Golpe pesado.",
+      "tipo": "golpe",
+      "anim": "jug/golpe",
+      "params": {
+        "damageMul": 1.05,
+        "knockback": 7
+      }
+    },
+    "B+X": {
+      "ability": "rush",
+      "name": "Embestida",
+      "desc": "Carga al frente 0.8 s. Golpea y empuja; rompe muros, pilares, postes y compuertas.",
+      "tipo": "golpe",
+      "anim": "jug/embestida",
+      "sonido": "golpe",
+      "fuerte": true,
+      "params": {
+        "castTime": 0.15,
+        "speed": 11,
+        "duration": 0.8,
+        "damage": 18,
+        "knockback": 14,
+        "lift": 4,
+        "stun": 0.5,
+        "slam": true,
+        "objectDamage": 200,
+        "breakArmored": true,
+        "cooldown": 5
+      }
+    },
+    "B+A": {
+      "ability": "strike",
+      "name": "Pisotón",
+      "desc": "Golpe al piso que derriba a todos los cercanos (radio 3 m).",
+      "tipo": "area",
+      "anim": "jug/derribo",
+      "fuerte": true,
+      "params": {
+        "around": true,
+        "windup": 0.3,
+        "radius": 3,
+        "damage": 10,
+        "knockback": 6,
+        "forceDown": true,
+        "downTime": 1.2,
+        "color": "#c1121f",
+        "cooldown": 5
+      }
+    },
+    "A+B": {
+      "ability": "throwPlayer",
+      "name": "Lanzar jugador",
+      "desc": "Levanta al rival de enfrente y lo avienta (derriba; si choca con algo, daño extra). Si pesa demasiado, solo lo empuja.",
+      "tipo": "golpe",
+      "anim": "jug/lanzar",
+      "fuerte": true,
+      "params": {
+        "reach": 1.6,
+        "liftTime": 0.55,
+        "damage": 16,
+        "knockback": 15,
+        "lift": 6,
+        "shoveDamage": 8,
+        "shoveKnockback": 9,
+        "cooldown": 6
+      }
+    },
+    "mantener B": {
+      "ability": "charge",
+      "name": "Golpe al suelo",
+      "desc": "Mantén B: azota el suelo y daña en área (más carga, más radio).",
+      "tipo": "area",
+      "anim": "bp/golpePiso",
+      "fuerte": true,
+      "params": {
+        "mode": "wave",
+        "minDamage": 12,
+        "maxDamage": 26,
+        "radius": 3.5,
+        "knockback": 12,
+        "color": "#c1121f",
+        "cooldown": 1.5
+      }
+    },
+    "B+B+X+A+B": {
+      "ability": "rush",
+      "name": "Imparable",
+      "desc": "Corre 2 s en línea recta arrastrando a todos los que alcance; al final quedan aturdidos 1.2 s. Rompe todo a su paso.",
+      "tipo": "golpe",
+      "anim": "jug/embestida",
+      "final": true,
+      "fuerte": true,
+      "sonido": "golpe",
+      "params": {
+        "castTime": 0.3,
+        "speed": 12,
+        "duration": 2,
+        "damage": 12,
+        "carryPlayers": true,
+        "endDamage": 10,
+        "endStun": 1.2,
+        "knockback": 10,
+        "objectDamage": 400,
+        "breakArmored": true,
+        "noCancel": true,
+        "cooldown": 16
+      }
+    }
+  },
+  "modelo": {
+    "archivo": "/assets/characters/juggernaut/juggernaut.glb",
+    "estilo": "cap",
+    "animaciones": {
+      "idle": "jug_quieto",
+      "run": "jug_caminar",
+      "air": "jug_salto",
+      "ko": "jug_ko",
+      "dodge": "cont_esquivaAtras",
+      "back": "cont_esquivaAtras"
+    }
+  },
+  "icono": "/assets/icons/juggernaut.png"
+}

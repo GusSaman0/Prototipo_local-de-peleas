@@ -49,6 +49,8 @@ const DEFAULTS = {
   guard: 'cap_guardia', elastic: 'mrf_empuje', brace: 'cap_guardia', counter: 'cap_guardia', grab: 'disparo', drain: 'mrf_empuje',
   leap: 'bp_saltoAtaque', teleport: 'bp_voltereta', blink: 'bp_giro', charge: 'bp_impulso', glide: 'cap_agachado',
   bombRun: 'correr', dance: 'cap_combo', flat: 'caida', move: 'golpe',
+  rush: 'jug_embestida', strike: 'cont_directo', flurry: 'cont_rafaga', lift: 'jug_lanzar', reflect: 'cont_guardia', fuse: 'cont_mareado',
+  held: 'cont_aturdido', carryBody: 'cap_quieto', slowDodge: 'cont_esquivaAtras',
 };
 const STYLES = {
   spi: { idle: 'quieto', run: 'correr', air: 'salto' },
@@ -128,6 +130,7 @@ export class RigAnimator {
     if (st === 'ko') state = 'ko';
     else if (flags.down) state = 'down';
     else if (st === 'ride') state = 'ride';
+    else if (st === 'dodge' && s.rs) state = 'slowDodge';   // pesados: paso corto en vez de voltereta
     else if (st && st !== 'idle' && st !== 'air') {
       const anim = s.mv && this.moves[s.mv]?.anim;
       if (anim && this.clips.has(clipName(anim))) { state = 'mv:' + s.mv; clip = clipName(anim); }

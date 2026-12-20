@@ -3,12 +3,6 @@
   "mostrar": true,
   "pendientes": [
     {
-      "id": "coloso",
-      "name": "Coloso",
-      "notas": "",
-      "icono": "/assets/icons/coloso.png"
-    },
-    {
       "id": "electra",
       "name": "Electra",
       "notas": "",
@@ -19,18 +13,6 @@
       "name": "Cíclope",
       "notas": "",
       "icono": "/assets/icons/ciclope.png"
-    },
-    {
-      "id": "la-mole",
-      "name": "La Mole",
-      "notas": "Frase: \"es hora de pelear\".",
-      "icono": "/assets/icons/la-mole.png"
-    },
-    {
-      "id": "antorcha-humana",
-      "name": "La Antorcha Humana",
-      "notas": "Traje muy parecido al de Mr. Fantástico pero rubio. En el piso se ve normal; al elevarse dice \"flamas a mí\" y se cubre de fuego por completo.",
-      "icono": "/assets/icons/antorcha-humana.png"
     },
     {
       "id": "magneto",
@@ -49,18 +31,6 @@
       "name": "Jean Grey",
       "notas": "",
       "icono": "/assets/icons/jean-grey.png"
-    },
-    {
-      "id": "juggernaut",
-      "name": "Juggernaut",
-      "notas": "",
-      "icono": "/assets/icons/juggernaut.png"
-    },
-    {
-      "id": "deadpool",
-      "name": "Deadpool",
-      "notas": "Voz aguda. Frase: \"mátame, a fin de cuentas el juego me revivirá\".",
-      "icono": "/assets/icons/deadpool.png"
     },
     {
       "id": "rhino",

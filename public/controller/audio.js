@@ -146,6 +146,15 @@ export class PhoneAudio {
         break;
       case 'flag': if (e.what === 'take' || e.what === 'capture') this.play('generic', e.what === 'take' ? 'bandera_tomada' : 'bandera_captura'); break;
       case 'win': this.play('generic', 'victoria'); break;
+      // Fase 6
+      case 'form': if (mine && e.form === 'fuego') this.play(charId, 'flamas') || this.play(charId, 'habilidad'); break;
+      case 'slam': if (mine || byMe) this.play('generic', 'impacto_fuerte'); break;
+      case 'smash': if (mine) this.play('generic', 'romper'); break;
+      case 'reflect': if (mine || byMe) this.play('generic', 'reflejo'); break;
+      case 'steel': if (mine) this.play(charId, 'acero') || this.play('generic', 'metal'); break;
+      case 'fuse': if (mine) this.play(charId, 'mecha') || this.play('generic', 'mecha'); break;
+      case 'screenCover': if (mine) this.play(charId, 'pantalla') || this.play(charId, 'risa'); break;
+      case 'liftBody': case 'throwBody': if (mine) this.play(charId, 'esfuerzo'); break;
     }
   }
 }

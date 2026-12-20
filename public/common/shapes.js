@@ -8,6 +8,7 @@ const FX = {
   slow: 1, root: 2, down: 4, invuln: 8, dodge: 16, prep: 32, glide: 64, flash: 128, hidden: 256, smoke: 512, stun: 1024,
   guard: 2048, dr: 4096, evade: 8192, counter: 16384, cue: 32768, ready: 65536, noShield: 131072,
   freeze: 1 << 18, burn: 1 << 19, barrier: 1 << 20, fly: 1 << 21, haste: 1 << 22, autoEvade: 1 << 23, invisible: 1 << 24,
+  steel: 1 << 25, reflect: 1 << 26,
 };
 export { FX };
 
@@ -273,7 +274,7 @@ function poseStatusFx(m, s, time, fx) {
   }
   if (m.crown) { m.crown.visible = !!s.bs && s.st !== 'ko'; m.crown.rotation.y = time * 0.8; }
   m.ice.visible = !!(fx & FX.freeze);
-  m.fire.visible = !!(fx & FX.burn) || s.st === 'fireDash' || s.st === 'ride';
+  m.fire.visible = !!(fx & FX.burn) || s.st === 'fireDash' || s.st === 'ride' || s.fm === 'fuego';
   if (m.fire.visible) m.fire.children.forEach((f, i) => {
     const b = f.userData.base, k = (time * 3 + i * 0.37) % 1;
     f.position.set(b.x, b.y + k * 0.6, b.z);
@@ -312,7 +313,13 @@ function poseRigged(m, s, time, dt, fx) {
   if (fx & FX.flash) { mat.emissive.set('#ffffff'); mat.emissiveIntensity = 0.6; }
   else if (charge) { mat.emissive.set('#ffffff'); mat.emissiveIntensity = charge * (0.3 + 0.3 * Math.sin(time * (8 + charge * 20))); }
   else if (fx & FX.counter) { mat.emissive.set('#ffffff'); mat.emissiveIntensity = 0.2 + 0.1 * Math.sin(time * 18); }
+  else if (fx & FX.steel) { mat.emissive.set('#5f86b0'); mat.emissiveIntensity = 0.12 + 0.1 * Math.max(0, Math.sin(time * 6)); }        // Coloso indestructible
+  else if (fx & FX.reflect) { mat.emissive.set('#ffb347'); mat.emissiveIntensity = 0.35 + 0.25 * Math.abs(Math.sin(time * 14)); }   // La Mole reflejando
+  else if (s.fm === 'fuego') { mat.emissive.set('#ff5a00'); mat.emissiveIntensity = 0.8 + 0.2 * Math.sin(time * 20); }    // Antorcha en llamas
   else { mat.emissive.set('#000000'); mat.emissiveIntensity = 0; }
+  // Acero: el material se vuelve metálico mientras dure.
+  const steel = !!(fx & FX.steel);
+  if (m.steelOn !== steel) { m.steelOn = steel; mat.metalness = steel ? 0.3 : 0; mat.roughness = steel ? 0.3 : 0.8; mat.color.set(steel ? '#dfe8f2' : '#ffffff'); mat.needsUpdate = true; }
   m.fist.visible = false;
   m.board.visible = !!(fx & FX.glide);
   m.cage.visible = !!(fx & FX.root);

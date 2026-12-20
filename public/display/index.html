@@ -104,7 +104,15 @@
     .btn.primary { background: var(--accent); color: #14151f; }
     .hint { color: var(--muted); font-size: 14px; }
     #conn { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); color: #ef476f; font-weight: 700; display: none; }
-  </style>
+    /* Final de Deadpool: tapa toda la pantalla unos segundos (si falta la imagen se ve este fondo). */
+  #cover { position: absolute; inset: 0; display: none; z-index: 30; align-items: center; justify-content: center; flex-direction: column;
+    background: repeating-linear-gradient(45deg, #b5121b 0 60px, #111 60px 120px); animation: coverIn .25s ease-out; }
+  #cover.on { display: flex; }
+  #cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #cover img.missing { display: none; }
+  #coverText { position: relative; font: 900 min(9vw, 120px)/1 system-ui, sans-serif; color: #fff; text-shadow: 0 6px 0 #000, 0 0 30px #000; text-align: center; padding: 0 4vw; }
+  @keyframes coverIn { from { transform: scale(1.15); opacity: 0; } to { transform: none; opacity: 1; } }
+</style>
 </head>
 <body>
   <section id="lobby" class="screen">
@@ -142,6 +150,7 @@
     <div id="plates"></div>
     <div id="score"></div>
     <div id="feed"></div>
+    <div id="cover"><img id="coverImg" alt="" /><div id="coverText"></div></div>
     <img id="miniQr" alt="QR" />
     <button id="pauseBtn" title="Pausa (P)">II</button>
     <div id="winner"><h1 id="winTitle">¡Victoria!</h1><button class="btn primary" id="winLobbyBtn">Volver a selección</button></div>

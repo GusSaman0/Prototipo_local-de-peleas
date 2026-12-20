@@ -122,7 +122,7 @@ public/
 - **Suelo** (`data/maps/*.json`): `"suelo": { "base": "tierra", "metros": 4, "zonas": [ { "tipo": "carretera", "x": 0, "z": 0, "w": 40, "d": 5 } ] }`. Cada tipo es `public/assets/terrain/<tipo>.jpg`; las zonas se dibujan en orden, una encima de otra.
 - El servidor avisa al arrancar si falta algún archivo.
 
-### Personajes con modelo (los 16)
+### Personajes con modelo (los 21)
 - Todos comparten **una malla y un UV** (los OBJ de Pablo) y **una biblioteca de animaciones**: `public/assets/characters/base/base.glb` (36 clips: Spiderman sin prefijo, `cap_*`, `bp_*`, `mrf_*`).
 - En cada JSON: `"modelo": { "textura": "<id>", "estilo": "spi|cap|bp|mrf", "extras": [...] }`. La textura es `public/assets/characters/textures/<id>.png`; `estilo` elige quieto/correr/salto; `extras` agrega piezas de pocos polígonos pegadas a los huesos: `escudo` (Cap), `capa` (Moon Knight, Tormenta), `cola` (Nightcrawler), `baston` (Mr. Knight; `"uno": true` = uno largo, Gambito), `flamas` (Ghost Rider), `garras` (Wolverine), `pinchos` (Abominación), `gabardina` (Gambito). `"ancho"` ensancha el modelo (Hulk 1.3, Abominación 1.22). `"solo"`/`"sin": "<identidad>"` los muestra u oculta según la identidad.
 - Cada movimiento puede llevar `"anim": "cap/lanzar"` (clip de la biblioteca). Si falta, se usa la del tipo de acción (golpe, barrida, voltereta…). `"animPendiente"` documenta qué animación propia falta y cuál la sustituye.
@@ -160,7 +160,25 @@ Copia un JSON de `data/characters/`, cambia `id`, `name`, `color`, `stats` y en 
 - Los demás son **héroes** con 3 vidas cada uno; sin vidas quedan fuera (su teléfono avisa cuántas les quedan). Ganan si derrotan al jefe; el jefe gana si caen todos.
 - Arriba a la izquierda: barra de vida del jefe y corazones de cada héroe. Todo en `server/config.js` → `boss`.
 
+## Fase 6: Juggernaut, Coloso, La Mole, Antorcha Humana y Deadpool
+- **Fichas** en `data/characters/` (una por personaje). Lógica propia en `server/game/special/<personaje>.js`; lo reutilizable en `server/game/abilities/heavy.js` y `combat.js`.
+- **Sistemas genéricos nuevos:**
+  - `rush` (embestida en línea recta): `breakArmored` rompe pilares, postes y compuertas; `objectDamage` daña edificios; `carryPlayers` arrastra rivales y los aturde al final.
+  - `strike` (golpe con `forceDown`/`downTime`, `around` = alrededor), `flurry` (ráfaga de N golpes) y `throwPlayer` (levanta y avienta).
+  - `slam`: empujado contra pared u objeto = daño y aturdimiento extra.
+  - Peso: `"peso"` (ligero/medio/pesado/coloso) y `"levanta"` en el JSON, reglas en `config.weight`.
+  - Interacciones (X): `lanzarJugadores` (B lanza, X suelta; al aliado lo sube alto), `fuerzaBruta` (abre compuertas) e `interactParams.levantaPesado`.
+  - Estados `steel` (indestructible) y `reflect` (devuelve el daño).
+  - Pasivas `inmunidad` (categorías de daño, `config.damageCategories`, incluye `psiquico`), `regeneracion`, `formaFuego` y `cuerpoDeAcero`.
+  - `rain` (lluvia de proyectiles), `placeBomb` (máximo en config), `selfDestruct` (reglas por modo en `config.explosive`) y `screenCover` (imagen que tapa la pantalla, `config.screenCover`).
+- **Esquiva de los lentos** (Movilidad ≤ 4): paso corto (60 % de distancia) con 1.7 veces de espera (`config.dodge.slow`).
+- **Bandera:** los pesados con bandera van a 75 % (`ctf.heavyCarrierSpeed`). Las embestidas cuentan como movimiento especial, así que no se usan con bandera.
+- **Modelos propios:** `node tools/rig/bake-model.mjs <fbx con piel> <textura> <salida.glb>`. Así se hicieron Juggernaut y el Gambito nuevo. Reusan las animaciones de `base.glb`, que ahora tiene más de 70 clips: `jug_*`, `gam_*` y `cont_*` del zip de Pablo.
+- **FX:** `public/assets/fx/rayo.png` y `nube.png` (de Pablo, con fondo quitado) en relámpagos, zona eléctrica, tormenta, humo y teletransporte.
+- **Texturas:** se pintan con luz suave, ruido de tela, piel, roca o metal, costuras entre colores y sin ojos.
+- **Final de Deadpool:** la imagen va en `public/assets/fx/deadpool_pantalla.png`. Si falta, sale un fondo de franjas con el texto.
+
 ## Fuera de esta fase
-Modo coliseo, mapas elaborados, voces y efectos de audio, animaciones propias de los personajes nuevos y los 24 de "Próximamente".
+Modo coliseo, mapas elaborados, voces y efectos de audio, animaciones propias de los personajes nuevos y los 15 de "Próximamente".
 
 > Nota: los personajes, iconos y texturas son de Marvel. Sirven para el prototipo privado; hay que reemplazarlos antes de publicar o vender el juego.

@@ -43,7 +43,7 @@ const server = http.createServer(app);
 attachNetwork(server, room);
 
 server.listen(config.port, '0.0.0.0', () => {
-  console.log('\n  Juego de peleas – prototipo Fase 5');
+  console.log('\n  Juego de peleas – prototipo Fase 6');
   console.log(`  Pantalla principal:  http://localhost:${config.port}/`);
   console.log(`  Unirse (teléfono):   ${room.joinUrl}`);
   console.log(`  Audio: ${audioManifest.total - audioManifest.faltan}/${audioManifest.total} archivos (lista en public/assets/audio/audio_manifest.json)`);

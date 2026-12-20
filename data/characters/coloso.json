@@ -1,0 +1,181 @@
+{
+  "id": "coloso",
+  "name": "Coloso",
+  "color": "#9aa5b1",
+  "radius": 0.62,
+  "height": 2.3,
+  "stats": {
+    "vida": 220,
+    "fuerza": 9,
+    "velocidad": 5,
+    "resistencia": 10,
+    "movilidad": 4,
+    "alcance": 5
+  },
+  "peso": "coloso",
+  "levanta": "pesado",
+  "pasiva": {
+    "id": "cuerpoDeAcero",
+    "name": "Cuerpo de acero",
+    "desc": "Mientras está en forma indestructible (su final) pega 20 % más fuerte y empuja 30 % más.",
+    "params": {
+      "steelDamageMul": 1.2,
+      "steelKnockbackMul": 1.3
+    }
+  },
+  "interact": [
+    "grab",
+    "pickup"
+  ],
+  "interactParams": {
+    "levantaPesado": true,
+    "carrySpeed": 0.85,
+    "throwDamageMul": 1.4
+  },
+  "interactDesc": [
+    "Cargar cajas y barriles sin arrastrarlos y lanzarlos (B)"
+  ],
+  "voz": "Grave y tranquila. Por ahora solo esfuerzos y golpes.",
+  "sonidos": {
+    "esfuerzo": [
+      "effort_01.mp3",
+      "effort_02.mp3",
+      "effort_03.mp3"
+    ],
+    "golpe": [
+      "punch_01.mp3",
+      "punch_02.mp3"
+    ]
+  },
+  "moves": {
+    "B": {
+      "ability": "punch",
+      "name": "Puñetazo de acero",
+      "desc": "Golpe pesado.",
+      "tipo": "golpe",
+      "anim": "cont/directo",
+      "params": {
+        "damageMul": 1.05,
+        "knockback": 6
+      }
+    },
+    "B+X": {
+      "ability": "rush",
+      "name": "Empujón",
+      "desc": "Avanza empujando; si el rival choca con una pared u objeto recibe daño extra.",
+      "tipo": "golpe",
+      "anim": "mrf/empuje",
+      "fuerte": true,
+      "params": {
+        "castTime": 0.1,
+        "speed": 10,
+        "duration": 0.45,
+        "damage": 10,
+        "knockback": 17,
+        "lift": 1,
+        "stun": 0.4,
+        "slam": {
+          "damage": 14,
+          "stun": 1
+        },
+        "objectDamage": 60,
+        "cooldown": 4
+      }
+    },
+    "B+A": {
+      "ability": "strike",
+      "name": "Desbalance",
+      "desc": "Golpe al piso que desbalancea y derriba a los cercanos.",
+      "tipo": "area",
+      "anim": "cont/codazo2",
+      "fuerte": true,
+      "params": {
+        "around": true,
+        "windup": 0.25,
+        "radius": 2.6,
+        "damage": 8,
+        "knockback": 7,
+        "forceDown": true,
+        "downTime": 1,
+        "color": "#adb5bd",
+        "cooldown": 5
+      }
+    },
+    "A+B": {
+      "ability": "strike",
+      "name": "Derribo fuerte",
+      "desc": "Tacleada al frente que tumba al rival (1.6 s en el suelo).",
+      "tipo": "golpe",
+      "anim": "cont/gancho",
+      "fuerte": true,
+      "params": {
+        "windup": 0.18,
+        "damage": 18,
+        "knockback": 9,
+        "forceDown": true,
+        "downTime": 1.6,
+        "reachMul": 1.3,
+        "cooldown": 5
+      }
+    },
+    "A+A": {
+      "ability": "diveStrike",
+      "name": "Salto fuerte",
+      "desc": "Salto muy alto; al caer sacude el piso.",
+      "tipo": "area",
+      "anim": "cont/granSalto",
+      "fuerte": true,
+      "params": {
+        "jump": 13,
+        "forward": 4,
+        "damage": 8,
+        "radius": 2.4,
+        "knockback": 8,
+        "knockdown": 0.3,
+        "color": "#adb5bd",
+        "cooldown": 4
+      }
+    },
+    "mantener B": {
+      "ability": "charge",
+      "name": "Golpe fuerte",
+      "desc": "Mantén B: puñetazo enorme (14 a 30).",
+      "tipo": "golpe",
+      "anim": "cont/ganchoDer",
+      "fuerte": true,
+      "params": {
+        "mode": "melee",
+        "minDamage": 14,
+        "maxDamage": 30,
+        "knockback": 14,
+        "stun": 0.6,
+        "knockdownChance": 0.3,
+        "cooldown": 1.2
+      }
+    },
+    "B+A+B+X+X": {
+      "ability": "ironSkin",
+      "name": "Indestructible",
+      "desc": "5 s de acero puro: no recibe daño, empuje ni aturdimiento. Brilla metálico.",
+      "tipo": "area",
+      "anim": "cont/guerrero",
+      "final": true,
+      "fuerte": true,
+      "params": {
+        "duration": 5,
+        "castTime": 0.4,
+        "cooldown": 18
+      }
+    }
+  },
+  "modelo": {
+    "textura": "coloso",
+    "estilo": "cap",
+    "ancho": 1.25,
+    "animaciones": {
+      "dodge": "cont_esquivaAtras",
+      "back": "cont_esquivaAtras"
+    }
+  },
+  "icono": "/assets/icons/coloso.png"
+}
