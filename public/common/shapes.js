@@ -437,6 +437,6 @@ export function disposeModel(m) {
   m.disposed = true;
   m.group.traverse((o) => {
     o.geometry?.dispose();
-    o.material?.dispose();
+    for (const mt of [].concat(o.material || [])) mt.dispose?.();   // el escudo de Cap usa varios materiales
   });
 }
