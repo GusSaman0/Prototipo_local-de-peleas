@@ -51,14 +51,14 @@
       "name": "Golpe",
       "desc": "Golpe pesado.",
       "tipo": "golpe",
-      "anim": "spi/golpe"
+      "anim": "abo/golpe"
     },
     "mantener B": {
       "ability": "charge",
       "name": "Puñetazo pesado",
       "desc": "Mantén B: mucho daño y puede derribar.",
       "tipo": "golpe",
-      "anim": "cap/patada",
+      "anim": "abo/golpe",
       "fuerte": true,
       "params": {
         "mode": "melee",
@@ -88,7 +88,7 @@
       "name": "Rugido",
       "desc": "Rugido expansivo: interrumpe habilidades y aturde un momento.",
       "tipo": "area",
-      "anim": "cap/guardia",
+      "anim": "abo/rugido",
       "sonido": "rugido",
       "params": {
         "radius": 4.5,
@@ -107,7 +107,7 @@
       "name": "Embestida dirigida",
       "desc": "Embiste hacia el jugador más cercano.",
       "tipo": "golpe",
-      "anim": "bp/impulso",
+      "anim": "abo/embestida",
       "params": {
         "toTarget": true,
         "range": 9,
@@ -137,7 +137,7 @@
       "name": "Inmovilizar",
       "desc": "Agarra y deja inmóvil a un jugador 2 s.",
       "tipo": "golpe",
-      "anim": "mrf/empuje",
+      "anim": "abo/golpe",
       "params": {
         "damage": 6,
         "knockback": 0,
@@ -150,14 +150,16 @@
     }
   },
   "modelo": {
-    "textura": "abominacion",
     "estilo": "cap",
-    "extras": [
-      {
-        "tipo": "pinchos"
-      }
-    ],
-    "ancho": 1.22
+    "extras": [],
+    "archivo": "/assets/characters/abominacion/abominacion.glb",
+    "animaciones": {
+      "idle": "abo_quieto",
+      "run": "abo_caminar",
+      "select": "abo_seleccion",
+      "rush": "abo_embestida",
+      "dash": "abo_embestida"
+    }
   },
   "icono": "/assets/icons/abominacion.png"
 }

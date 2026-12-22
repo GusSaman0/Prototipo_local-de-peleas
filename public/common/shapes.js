@@ -2,7 +2,7 @@
 // Lo usan la pantalla principal y la vista previa del teléfono.
 import * as THREE from 'three';
 import { fitModel, tiledBoxGeometry, tiledMaterial } from './models.js';
-import { loadRig, RigAnimator, LIBRARY } from './rigged.js';
+import { loadRig, RigAnimator, LIBRARY, fireTexture } from './rigged.js';
 
 const FX = {
   slow: 1, root: 2, down: 4, invuln: 8, dodge: 16, prep: 32, glide: 64, flash: 128, hidden: 256, smoke: 512, stun: 1024,
@@ -215,11 +215,12 @@ function buildStatusFx(ch, r, h, group, pivot) {
   const ice = new THREE.Mesh(new THREE.BoxGeometry(r * 2.6, h * 1.1, r * 2.6), new THREE.MeshLambertMaterial({ color: '#a8e6ff', transparent: true, opacity: 0.45, flatShading: true }));
   ice.position.y = h * 0.55; ice.visible = false; group.add(ice);
 
+  // Fuego: sprites con la textura de Pablo (public/assets/fx/fuego.png), mezcla normal (se ve bien en fondo claro y oscuro).
   const fire = new THREE.Group();
-  for (let i = 0; i < 7; i++) {
-    const f = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.6, 5), mb(i % 2 ? '#ff7b00' : '#ffd60a', { opacity: 0.85 }));
-    const a = (i / 7) * Math.PI * 2;
-    f.userData.base = { x: Math.cos(a) * r * 0.9, z: Math.sin(a) * r * 0.9, y: 0.3 + (i % 3) * h * 0.25 };
+  for (let i = 0; i < 9; i++) {
+    const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTexture(), transparent: true, depthWrite: false }));
+    const a = (i / 9) * Math.PI * 2;
+    f.userData.base = { x: Math.cos(a) * r * 0.75, z: Math.sin(a) * r * 0.75, y: 0.25 + (i % 3) * h * 0.28, s: h * (0.42 + (i % 2) * 0.12) };
     fire.add(f);
   }
   fire.visible = false; group.add(fire);
@@ -278,8 +279,9 @@ function poseStatusFx(m, s, time, fx) {
   if (m.fire.visible) m.fire.children.forEach((f, i) => {
     const b = f.userData.base, k = (time * 3 + i * 0.37) % 1;
     f.position.set(b.x, b.y + k * 0.6, b.z);
-    f.scale.setScalar(1 - k * 0.7);
-    f.material.opacity = 0.9 * (1 - k);
+    f.scale.set(b.s * (1 - k * 0.5), b.s * 1.1 * (1 - k * 0.4), 1);
+    f.material.rotation = Math.sin(time * 2 + i) * 0.15;
+    f.material.opacity = 0.85 * Math.sin(Math.PI * Math.min(1, k * 1.25 + 0.05));
   });
   m.barrier.visible = !!(fx & FX.barrier);
   if (m.barrier.visible) { m.barrier.rotation.y = time * 2; m.barrier.material.opacity = 0.45 + 0.25 * Math.abs(Math.sin(time * 12)); m.barrier.material.color.set(m.ch.color); }

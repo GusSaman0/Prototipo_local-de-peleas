@@ -8,6 +8,11 @@
 //   node tools/rig/bake-model.mjs --out <salida.glb> --obj <obj> --rig <fbx de Mixamo sin malla> --tex <textura>
 //        (solo OBJ: se riggea por código con el esqueleto de ese FBX, como Spiderman)
 //   --color <#hex>  sin textura (color plano)
+//   --rotate 180    si el modelo queda de espaldas
+//   --bones bip     esqueleto Biped de 3ds Max (Bip001_*): se renombra a mixamorig*, se reacomoda como Mixamo y el juego
+//                   reajusta las animaciones de la biblioteca a su postura de reposo (userData.retarget)
+//   --anim <nombre>=<fbx>  animación propia que se guarda dentro del GLB (para esqueletos que no son de Mixamo)
+//   Con varias mallas con piel, --tex <material>=<textura> asigna cada textura por nombre de material.
 // Ej.: node tools/rig/bake-model.mjs --out public/assets/characters/juggernaut/juggernaut.glb \
 //        --fbx assets-src/modelos/juggernaut/Embestida.fbx --tex "assets-src/modelos/juggernaut/Juggernaut textura.jpeg"
 import { createRequire } from 'node:module';
@@ -23,13 +28,14 @@ const opt = { tex: [] };
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) {
   const k = argv[i].replace(/^--/, ''), v = argv[++i];
-  if (k === 'tex') opt.tex.push(v); else opt[k] = v;
+  if (k === 'tex') opt.tex.push(v); else if (k === 'anim') (opt.anim ??= []).push(v); else opt[k] = v;
 }
 if (!opt.out || !(opt.fbx || opt.obj)) { console.log('uso: node tools/rig/bake-model.mjs --out <glb> --fbx <fbx> [--obj <obj>] [--rig <fbx>] [--tex <img> | --tex mat=<img> ...] [--color #hex] [--rotate 180]'); process.exit(1); }
 const files = {};
 const reg = (p) => { const abs = path.resolve(p); const key = '/f/' + Object.keys(files).length; files[key] = abs; return key; };
 const spec = {
-  fbx: opt.fbx && reg(opt.fbx), obj: opt.obj && reg(opt.obj), rig: opt.rig && reg(opt.rig), color: opt.color || null, rotate: Number(opt.rotate || 0),
+  fbx: opt.fbx && reg(opt.fbx), obj: opt.obj && reg(opt.obj), rig: opt.rig && reg(opt.rig), color: opt.color || null, rotate: Number(opt.rotate || 0), bones: opt.bones || null,
+  anims: (opt.anim || []).map((a) => { const [n, fl] = a.split(/=(.+)/); return { name: n, url: reg(fl) }; }),
   tex: opt.tex.map((t) => { const m = t.match(/^([^=]+)=(.+)$/); return m && !fs.existsSync(t) ? { mat: m[1], url: reg(m[2]) } : { mat: null, url: reg(t) }; }),
   name: path.basename(opt.out, '.glb'),
 };
@@ -52,6 +58,58 @@ const b64 = await p.evaluate(async (spec) => {
   const { OBJLoader } = await import('three/addons/loaders/OBJLoader.js');
   const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
   const loadImg = (url) => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('falta ' + url)); im.src = url; });
+
+  // ---- Biped de 3ds Max -> nombres y jerarquía de Mixamo ----
+  const BIP = { Pelvis: 'Hips', Spine: 'Spine', Spine1: 'Spine1', Spine2: 'Spine2', Neck: 'Neck', Head: 'Head' };
+  for (const [sd, md] of [['L', 'Left'], ['R', 'Right']]) {
+    Object.assign(BIP, { [`${sd}_Clavicle`]: `${md}Shoulder`, [`${sd}_UpperArm`]: `${md}Arm`, [`${sd}_Forearm`]: `${md}ForeArm`, [`${sd}_Hand`]: `${md}Hand`,
+      [`${sd}_Thigh`]: `${md}UpLeg`, [`${sd}_Calf`]: `${md}Leg`, [`${sd}_Foot`]: `${md}Foot`, [`${sd}_Toe0`]: `${md}ToeBase` });
+    ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'].forEach((fn, i) => { BIP[`${sd}_Finger${i}`] = `${md}Hand${fn}1`; BIP[`${sd}_Finger${i}1`] = `${md}Hand${fn}2`; });
+  }
+  const PARENT = { LeftUpLeg: 'Hips', RightUpLeg: 'Hips', LeftShoulder: 'Spine2', RightShoulder: 'Spine2' };   // padre como en Mixamo
+  // Devuelve [{bone, orig, parentOrig}] y deja el esqueleto con nombres mixamorig*.
+  function prepareBip(root, meshes) {
+    // Nodos repetidos con el mismo nombre (identidad): se quitan y sus hijos pasan al de afuera.
+    const dups = []; root.traverse((o) => { if (o.isBone && o.parent?.isBone && o.parent.name === o.name) dups.push(o); });
+    for (const d of dups.reverse()) {
+      const up = d.parent; for (const c of [...d.children]) up.attach(c);
+      up.remove(d);
+      for (const m of meshes) m.skeleton.bones = m.skeleton.bones.map((b) => (b === d ? up : b));
+    }
+    const byOrig = {}; root.traverse((o) => { if (o.isBone && o.name.startsWith('Bip001_') && !byOrig[o.name]) byOrig[o.name] = o; });
+    for (const [k, v] of Object.entries(BIP)) if (byOrig['Bip001_' + k]) { byOrig['Bip001_' + k].userData.orig = 'Bip001_' + k; byOrig['Bip001_' + k].name = 'mixamorig' + v; }
+    root.traverse((o) => { if (o.isBone && !o.userData.orig) o.userData.orig = o.name; });
+    for (const [c, pa] of Object.entries(PARENT)) { const cb = root.getObjectByName('mixamorig' + c), pb = root.getObjectByName('mixamorig' + pa); if (cb && pb) pb.attach(cb); }
+    for (const m of meshes) for (const b of m.skeleton.bones) if (!b.userData.orig) b.userData.orig = b.name;
+    console.log('esqueleto Biped -> Mixamo:', Object.keys(byOrig).length, 'huesos, repetidos quitados', dups.length);
+  }
+  // Animación propia: se reproduce en su FBX original y se reescribe para la jerarquía final (Hips en espacio de escena).
+  async function ownClip(a, scene) {
+    const src = await new FBXLoader().loadAsync(a.url);
+    const clip = src.animations[0];
+    const mixer = new THREE.AnimationMixer(src); mixer.clipAction(clip).play();
+    const byName = {}; src.traverse((o) => { if (!byName[o.name]) byName[o.name] = o; });
+    const bones = []; scene.traverse((o) => { if (o.isBone && byName[o.userData.orig || o.name]) bones.push(o); });
+    const fps = 30, n = Math.max(2, Math.round(clip.duration * fps) + 1), times = new Float32Array(n);
+    const q = {}, pos = new Float32Array(n * 3);
+    for (const b of bones) q[b.name] = new Float32Array(n * 4);
+    const pw = new THREE.Matrix4(), lm = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
+    for (let i = 0; i < n; i++) {
+      const t = Math.min(clip.duration, i / fps); times[i] = t;
+      mixer.setTime(t); src.updateMatrixWorld(true);
+      for (const b of bones) {
+        const w = byName[b.userData.orig || b.name].matrixWorld;
+        if (b.parent === scene || !b.parent?.isBone) { lm.copy(w); lm.decompose(P, Q, S); pos.set([P.x, P.y, P.z], i * 3); }
+        else { const po = byName[b.parent.userData.orig || b.parent.name]; pw.copy(po.matrixWorld).invert(); lm.multiplyMatrices(pw, w); lm.decompose(P, Q, S); }
+        q[b.name].set([Q.x, Q.y, Q.z, Q.w], i * 4);
+      }
+    }
+    const tracks = bones.map((b) => new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', times, q[b.name]));
+    const hips = bones.find((b) => /Hips$/.test(b.name));
+    if (hips) tracks.push(new THREE.VectorKeyframeTrack(hips.name + '.position', times, pos));
+    console.log('animación propia', a.name, clip.duration.toFixed(2) + 's', bones.length, 'huesos');
+    return new THREE.AnimationClip(a.name, clip.duration, tracks);
+  }
 
   // ---- textura: una sola, o atlas de varias (una celda por material del OBJ) ----
   let tex = null, cells = null;
@@ -90,13 +148,13 @@ const b64 = await p.evaluate(async (spec) => {
     });
   }
   // UV de cada triángulo -> su celda del atlas (las UV fuera de 0..1 se envuelven por triángulo).
-  const toAtlas = (geo) => {
+  const toAtlas = (geo, forced) => {
     if (!cells) return;
     const uv = geo.attributes.uv; let miss = 0;
     const first = Object.values(cells)[0];
     for (let i = 0; i < uv.count; i += 3) {
       const cu = (uv.getX(i) + uv.getX(i + 1) + uv.getX(i + 2)) / 3, cv = (uv.getY(i) + uv.getY(i + 1) + uv.getY(i + 2)) / 3;
-      let c = cells[matOfUv?.get(uvKey(cu, cv))];
+      let c = cells[forced ?? matOfUv?.get(uvKey(cu, cv))];
       if (!c) { miss++; c = first; }
       const fu = Math.floor(cu), fv = Math.floor(cv);
       for (let k = 0; k < 3; k++) {
@@ -113,7 +171,11 @@ const b64 = await p.evaluate(async (spec) => {
     // los huesos. Se aplana: Hips cuelga directo de la escena con su transformación mundial y la malla se hornea en mundo.
     const root = await new FBXLoader().loadAsync(spec.fbx);
     const meshes = []; let hips = null;
-    root.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); else if (o.isMesh) o.visible = false; if (o.isBone && /Hips$/.test(o.name) && !hips) hips = o; });
+    root.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); else if (o.isMesh) o.visible = false; });
+    for (const m of meshes) m.skeleton.pose();
+    root.updateMatrixWorld(true);
+    if (spec.bones === 'bip') prepareBip(root, meshes);
+    root.traverse((o) => { if (o.isBone && /Hips$/.test(o.name) && !hips) hips = o; });
     for (const m of meshes) m.skeleton.pose();
     root.updateMatrixWorld(true);
     scene = new THREE.Group(); scene.name = spec.name;
@@ -121,7 +183,8 @@ const b64 = await p.evaluate(async (spec) => {
     scene.add(hips); hw.decompose(hips.position, hips.quaternion, hips.scale);
     for (const m of meshes) {
       m.geometry.applyMatrix4(m.matrixWorld);
-      if (cells) { m.geometry = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry; toAtlas(m.geometry); }
+      const mm = [].concat(m.material)[0]?.name;
+      if (cells) { m.geometry = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry; toAtlas(m.geometry, objRoot ? undefined : (cells[mm] ? mm : undefined)); }
       m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1);
       scene.add(m);
     }
@@ -141,7 +204,10 @@ const b64 = await p.evaluate(async (spec) => {
   }
   // --rotate 180: para modelos que quedan de espaldas (se revisa a ojo; los huesos no siempre lo delatan).
   if (spec.rotate) scene.rotation.y += spec.rotate * Math.PI / 180;
-  const glb = await new GLTFExporter().parseAsync(scene, { binary: true, animations: [], onlyVisible: true, maxTextureSize: 2048 });
+  const clips = [];
+  for (const a of spec.anims) clips.push(await ownClip(a, scene));
+  if (spec.bones === 'bip') scene.userData.retarget = true;
+  const glb = await new GLTFExporter().parseAsync(scene, { binary: true, animations: clips, onlyVisible: true, maxTextureSize: 2048 });
   const bytes = new Uint8Array(glb); let s = '';
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s);

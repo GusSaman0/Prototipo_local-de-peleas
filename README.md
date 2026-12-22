@@ -178,7 +178,8 @@ Copia un JSON de `data/characters/`, cambia `id`, `name`, `color`, `stats` y en 
   - FBX + OBJ con varios materiales: `--fbx <fbx> --obj <obj> --tex mat=<img> ...`. Arma un atlas de texturas.
   - Solo OBJ: `--obj <obj> --rig <fbx sin malla> --tex <img>`. Riggea por código.
   - `--color #hex` sin textura; `--rotate 180` si el modelo queda de espaldas.
-  Con esto se hicieron Juggernaut, Gambito, Wolverine, Duende Verde, Antorcha, Black Panther y Capitán América (fuentes en `assets-src/modelos/`). `base.glb` tiene 130 clips con prefijo por personaje: `jug_ gam_ cont_ bpn_ capn_ col_ gob_ tor_ wol_`. Faltan texturas de Pablo: Black Panther (1102_d.png, va en negro liso), Coloso (7802_d.png, sigue el modelo anterior) y la cara del Duende Verde.
+  - Esqueleto Biped de 3ds Max (Abominación): `--bones bip` lo renombra a Mixamo y el juego reajusta las animaciones de la biblioteca a su postura; sus animaciones propias van dentro del GLB con `--anim abo_golpe=<fbx>`.
+  Con esto se hicieron Abominación, Juggernaut, Gambito, Wolverine, Duende Verde, Antorcha, Black Panther y Capitán América (fuentes en `assets-src/modelos/`). `base.glb` tiene 130 clips con prefijo por personaje: `jug_ gam_ cont_ bpn_ capn_ col_ gob_ tor_ wol_`. El fuego del cuerpo y de la cabeza usa `public/assets/fx/fuego.png` (de Pablo, fondo quitado). Faltan texturas de Pablo: Black Panther (1102_d.png, va en negro liso), Coloso (7802_d.png, sigue el modelo anterior) y la cara del Duende Verde.
 - **FX:** `public/assets/fx/rayo.png` y `nube.png` (de Pablo, con fondo quitado) en relámpagos, zona eléctrica, tormenta, humo y teletransporte.
 - **Texturas:** se pintan con luz suave, ruido de tela, piel, roca o metal, costuras entre colores y sin ojos.
 - **Final de Deadpool:** la imagen va en `public/assets/fx/deadpool_pantalla.png`. Si falta, sale un fondo de franjas con el texto.

@@ -20,7 +20,21 @@ export const LIBRARY = '/assets/characters/base/base.glb';   // malla base + bib
 const retargeted = new Map();   // url del modelo -> clips con la cadera escalada a ese esqueleto
 
 // Clips de la biblioteca para un modelo con malla propia (Juggernaut, Gambito): mismos nombres de hueso,
-// solo cambia la altura de la cadera.
+// solo cambia la altura de la cadera. Si el esqueleto tiene otra postura de reposo (Biped de Abominación,
+// userData.retarget), cada rotación se pasa a sus ejes: q' = (Rt_padre⁻¹·Rs_padre) · q · (Rs⁻¹·Rt), con R = rotación
+// mundial de reposo de cada hueso. Las animaciones propias del GLB se agregan tal cual.
+function restWorld(scene) {
+  scene.updateMatrixWorld(true);
+  const inv = scene.matrixWorld.clone().invert(), out = {};
+  const m = new THREE.Matrix4(), p = new THREE.Vector3(), s = new THREE.Vector3();
+  scene.traverse((o) => {
+    if (!o.isBone) return;
+    const q = new THREE.Quaternion(); m.multiplyMatrices(inv, o.matrixWorld).decompose(p, q, s);
+    const pq = new THREE.Quaternion(); if (o.parent) { m.multiplyMatrices(inv, o.parent.matrixWorld).decompose(p, pq, s); }
+    out[o.name] = { w: q, pw: pq };
+  });
+  return out;
+}
 function clipsFor(url, model, lib) {
   if (url === LIBRARY || !lib) return model.animations;
   if (retargeted.has(url)) return retargeted.get(url);
@@ -28,13 +42,34 @@ function clipsFor(url, model, lib) {
   const hm = hips(model.scene), hl = hips(lib.scene);
   const k = hm && hl && hl.position.y ? hm.position.y / hl.position.y : 1;
   const name = hm ? hm.name : 'mixamorigHips';
+  let rt = false; model.scene.traverse((o) => { if (o.userData?.retarget) rt = true; });
+  const S = rt && restWorld(lib.scene), T = rt && restWorld(model.scene);
+  const a = new THREE.Quaternion(), b = new THREE.Quaternion(), q = new THREE.Quaternion(), v = new THREE.Vector3();
   const out = lib.animations.map((c) => {
     const n = c.clone();
-    for (const t of n.tracks) {
+    n.tracks = n.tracks.filter((t) => {
+      const [bone, prop] = t.name.split('.');
+      if (rt) {
+        const s = S[bone], tg = T[bone];
+        if (!s || !tg) return false;   // huesos que el modelo no tiene
+        a.copy(tg.pw).invert().multiply(s.pw);           // Rt_padre⁻¹·Rs_padre
+        if (prop === 'quaternion') {
+          b.copy(s.w).invert().multiply(tg.w);           // Rs⁻¹·Rt
+          for (let i = 0; i < t.values.length; i += 4) {
+            q.fromArray(t.values, i); q.premultiply(a).multiply(b).toArray(t.values, i);
+          }
+        } else if (prop === 'position' && /Hips$/.test(bone)) {
+          for (let i = 0; i < t.values.length; i += 3) { v.fromArray(t.values, i).multiplyScalar(k).applyQuaternion(a).toArray(t.values, i); }
+          t.name = name + '.position';
+        } else return false;
+        return true;
+      }
       if (t.name.endsWith('Hips.position')) { t.name = name + '.position'; for (let i = 0; i < t.values.length; i++) t.values[i] *= k; }
-    }
+      return true;
+    });
     return n;
   });
+  out.push(...model.animations);
   retargeted.set(url, out);
   return out;
 }
@@ -64,6 +99,13 @@ const SPEEDS = {
   bp_voltereta: 3.6, cap_recibir: 2.2, cap_salto: 1.1, cap_ko: 1.3, bp_salto: 1.6,
 };
 const ACTION_TIME = 0.7;   // duración típica de una acción: los clips de movimientos se ajustan a ella
+
+// Textura de fuego de Pablo (llamas del cuerpo y de la cabeza).
+let fireTex = null;
+export function fireTexture() {
+  if (!fireTex) { fireTex = new THREE.TextureLoader().load('/assets/fx/fuego.png'); fireTex.colorSpace = THREE.SRGBColorSpace; }
+  return fireTex;
+}
 
 export function loadRig(url) {
   if (!cache.has(url)) cache.set(url, new GLTFLoader().loadAsync(url));
@@ -263,15 +305,17 @@ function buildExtras(rig, list) {
     } else if (e.tipo === 'flamas') {
       bone = rig.bones.Head;
       obj = new THREE.Group();
+      // Cabeza en llamas: sprites con la textura de fuego de Pablo.
       const cones = [];
-      for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * Math.PI * 2;
-        const c = new THREE.Mesh(new THREE.ConeGeometry(u * 0.03, u * 0.12, 4), new THREE.MeshBasicMaterial({ color: i % 2 ? '#ffb000' : '#ff5a00', transparent: true, opacity: 0.9 }));
-        c.position.set(Math.cos(a) * u * 0.035, u * 0.11, Math.sin(a) * u * 0.035 - u * 0.01);
+      for (let i = 0; i < 4; i++) {
+        const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTexture(), transparent: true, depthWrite: false }));
+        const a = (i / 4) * Math.PI * 2;
+        c.position.set(Math.cos(a) * u * 0.02, u * 0.08, Math.sin(a) * u * 0.02);
+        c.userData.s = u * (0.2 + (i % 2) * 0.05);
         obj.add(c); cones.push(c);
       }
       let t = 0;
-      out.flames = { tick: (dt) => { t += dt; cones.forEach((c, i) => { c.scale.y = 0.8 + 0.45 * Math.abs(Math.sin(t * 9 + i * 1.7)); }); } };
+      out.flames = { tick: (dt) => { t += dt; cones.forEach((c, i) => { const k = 0.85 + 0.25 * Math.abs(Math.sin(t * 7 + i * 1.7)); c.scale.set(c.userData.s, c.userData.s * k * 1.15, 1); c.material.rotation = Math.sin(t * 3 + i) * 0.2; }); } };
     }
     if (!obj || !bone) continue;
     bone.add(obj);
