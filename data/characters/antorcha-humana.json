@@ -68,14 +68,14 @@
       "name": "Golpe",
       "desc": "Golpe rápido (en fuego quema).",
       "tipo": "golpe",
-      "anim": "cont/directo"
+      "anim": "tor/directo"
     },
     "B+X": {
       "ability": "projectile",
       "name": "Bola de fuego",
       "desc": "Lanza una bola de fuego que quema.",
       "tipo": "proyectil",
-      "anim": "cont/hechizo",
+      "anim": "tor/disparo",
       "sonido": "fuego",
       "params": {
         "speed": 20,
@@ -115,7 +115,7 @@
       "name": "¡Flamas, a mí!",
       "desc": "Se eleva y vuela 4 s en forma de fuego; al aterrizar vuelve a forma humana.",
       "tipo": "golpe",
-      "anim": "cont/volar",
+      "anim": "tor/volar",
       "params": {
         "duration": 4,
         "cooldown": 7
@@ -126,7 +126,7 @@
       "name": "Patada",
       "desc": "Patada que empuja.",
       "tipo": "golpe",
-      "anim": "cont/patada",
+      "anim": "tor/patada",
       "params": {
         "damageMul": 1.2,
         "knockback": 9,
@@ -158,11 +158,14 @@
     }
   },
   "modelo": {
-    "textura": "antorcha-humana",
     "estilo": "spi",
     "animaciones": {
-      "fly": "cont_volar"
-    }
+      "idle": "tor_quieto",
+      "fly": "tor_volar",
+      "ko": "tor_ko",
+      "select": "tor_seleccion"
+    },
+    "archivo": "/assets/characters/antorcha-humana/antorcha-humana.glb"
   },
   "icono": "/assets/icons/antorcha-humana.png"
 }

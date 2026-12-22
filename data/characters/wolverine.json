@@ -69,7 +69,7 @@
       "name": "Garras",
       "desc": "Zarpazo rápido.",
       "tipo": "golpe",
-      "anim": "spi/golpe",
+      "anim": "wol/tajo",
       "sonido": "garras"
     },
     "mantener B": {
@@ -77,7 +77,7 @@
       "name": "Zarpazo fuerte",
       "desc": "Mantén B para cargar: más daño y puede derribar.",
       "tipo": "golpe",
-      "anim": "cap/patada",
+      "anim": "wol/combo",
       "fuerte": true,
       "sonido": "garras",
       "params": {
@@ -94,7 +94,7 @@
       "name": "Caída salvaje",
       "desc": "Salta y cae sobre un jugador empujándolo.",
       "tipo": "area",
-      "anim": "bp/saltoAtaque",
+      "anim": "wol/saltoAtaque",
       "fuerte": true,
       "params": {
         "jump": 8,
@@ -112,7 +112,7 @@
       "name": "Llevárselo",
       "desc": "Agarra a un jugador, lo lleva cargando unos pasos y lo avienta.",
       "tipo": "golpe",
-      "anim": "mrf/empuje",
+      "anim": "wol/lanzar",
       "params": {
         "reach": 2.4,
         "duration": 1.4,
@@ -147,8 +147,7 @@
       "name": "Salto feral",
       "desc": "Mantén A: salta lejos o se impulsa hacia el objeto más cercano.",
       "tipo": "golpe",
-      "anim": "bp/saltoAtaque",
-      "animPendiente": "Impulso de pared (usa salto de ataque de Black Panther)",
+      "anim": "wol/saltoAtaque",
       "params": {
         "toObject": true,
         "range": 8,
@@ -177,13 +176,22 @@
     }
   },
   "modelo": {
-    "textura": "wolverine",
     "estilo": "bp",
     "extras": [
       {
         "tipo": "garras"
       }
-    ]
+    ],
+    "archivo": "/assets/characters/wolverine/wolverine.glb",
+    "animaciones": {
+      "idle": "wol_quieto",
+      "run": "wol_correr",
+      "ko": "wol_ko",
+      "hurt": "wol_recibir",
+      "select": "wol_seleccion",
+      "dodge": "wol_esquivar",
+      "back": "wol_esquivar"
+    }
   },
   "icono": "/assets/icons/wolverine.png"
 }

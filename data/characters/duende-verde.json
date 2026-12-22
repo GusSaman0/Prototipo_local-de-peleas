@@ -31,13 +31,13 @@
       "name": "Golpe",
       "desc": "Golpe rápido.",
       "tipo": "golpe",
-      "anim": "spi/golpe"
+      "anim": "gob/golpe"
     },
     "A+B": {
       "ability": "projectile",
       "name": "Bomba",
       "desc": "Daño en área pequeña.",
-      "anim": "cap/lanzar",
+      "anim": "gob/lanzar",
       "params": {
         "speed": 13,
         "range": 9,
@@ -55,7 +55,7 @@
       "ability": "glider",
       "name": "Planeador",
       "desc": "Vuela unos segundos.",
-      "anim": "cap/agachado",
+      "anim": "gob/planear",
       "params": {
         "duration": 3,
         "speed": 10,
@@ -69,7 +69,7 @@
       "name": "Bomba de humo",
       "desc": "Nube de humo en su lugar: ralentiza y oculta.",
       "tipo": "area",
-      "anim": "cap/lanzar",
+      "anim": "gob/lanzar",
       "params": {
         "radius": 2.6,
         "damage": 0,
@@ -87,7 +87,7 @@
       "ability": "dash",
       "name": "Embestida",
       "desc": "Carga hacia delante.",
-      "anim": "bp/impulso",
+      "anim": "gob/zarpazo",
       "params": {
         "distance": 7,
         "duration": 0.38,
@@ -102,7 +102,7 @@
       "ability": "mine",
       "name": "Bomba de suelo",
       "desc": "Explota tras un tiempo. Se pega a barriles.",
-      "anim": "cap/lanzar",
+      "anim": "gob/lanzar",
       "params": {
         "fuse": 2.5,
         "radius": 2.6,
@@ -120,7 +120,7 @@
       "tipo": "area",
       "final": true,
       "fuerte": true,
-      "anim": "cap/agachado",
+      "anim": "gob/planear",
       "params": {
         "distance": 10,
         "speed": 12,
@@ -144,8 +144,16 @@
     }
   },
   "modelo": {
-    "textura": "duende-verde",
-    "estilo": "spi"
+    "estilo": "spi",
+    "archivo": "/assets/characters/duende-verde/duende-verde.glb",
+    "animaciones": {
+      "idle": "gob_quieto",
+      "run": "gob_correr",
+      "air": "gob_salto",
+      "hurt": "gob_recibir",
+      "select": "gob_seleccion",
+      "glide": "gob_planear"
+    }
   },
   "icono": "/assets/icons/duende-verde.png",
   "sonidos": {

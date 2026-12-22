@@ -16,6 +16,8 @@ const R = path.join(ROOT, 'node_modules/three') + '/';
 
 // Biblioteca: carpeta en assets-src -> { clip del juego: archivo }. La primera carpeta da el esqueleto y la malla.
 // Los clips de spiderman/ no llevan prefijo; los demás llevan "<carpeta>_".
+// Prefijo corto de los clips de cada carpeta (si no, el nombre de la carpeta).
+const PREFIX = { 'modelos/black-panther': 'bpn', 'modelos/capitan-america': 'capn', 'modelos/coloso': 'col', 'modelos/duende-verde': 'gob', 'modelos/antorcha-humana': 'tor', 'modelos/wolverine': 'wol' };
 const LIB = {
   spiderman: {
     quieto: 'Idle.fbx', salto: 'A.fbx', guardia: 'Y.fbx', golpe: 'B.fbx', picada: 'B+X.fbx', barrida: 'B+Y.fbx',
@@ -45,6 +47,32 @@ const LIB = {
     frisbee: 'Frisbee Throw.fbx', hechizo2: 'Two Hand Spell Casting.fbx', hechizo: 'Magic Spell Casting.fbx', jalar: 'Pull Heavy Object Stop.fbx',
     volar: 'Flying.fbx', flotar: 'Floating.fbx', patada: 'Soccer Pass.fbx', koVuelo: 'Flying Back Death.fbx', koAtras: 'Falling Back Death.fbx', koMutante: 'Mutant Dying.fbx',
   },
+  // Modelos mejorados de Pablo (Personajes mejorados.zip): sus animaciones de Mixamo.
+  'modelos/black-panther': {
+    quieto: 'Ninja Idle.fbx', correr: 'Run (1).fbx', explosion: 'Explosion.fbx', patadaVoladora: 'Flying Kick.fbx',
+    recibir: 'Hit To Body.fbx', caer: 'Jumping Down.fbx', tajo: 'Stable Sword Inward Slash.fbx',
+  },
+  'modelos/capitan-america': {
+    quieto: 'Idle.fbx', correr: 'Running.fbx', salto: 'Running Jump.fbx', lanzar: 'Frisbee Throw.fbx', tajo: 'Stable Sword Inward Slash.fbx',
+    ko: 'Dying.fbx', ko2: 'Standing Death Left 01.fbx', recibir: 'Stomach Hit.fbx',
+  },
+  'modelos/coloso': {
+    quieto: 'Breathing Idle.fbx', seleccion: 'Character choice.fbx', ko: 'Dying Backwards.fbx', salto: 'Mutant Jumping.fbx',
+    empujar: 'Push Stop.fbx', correr: 'Running.fbx',
+  },
+  'modelos/duende-verde': {
+    quieto: 'Idle.fbx', seleccion: 'Character choice idle.fbx', correr: 'Running.fbx', salto: 'Jumping Up.fbx', lanzar: 'Goalie Throw.fbx',
+    risa: 'Laughing.fbx', planear: 'Planear.fbx', golpe: 'Standing Torch Melee Attack 03.fbx', recibir: 'Stomach Hit.fbx', zarpazo: 'Zombie Attack.fbx',
+  },
+  'modelos/antorcha-humana': {
+    quieto: 'Neutral Idle.fbx', seleccion: 'Character Choice.fbx', directo: 'Cross Punch.fbx', volar: 'Flying.fbx', disparo: 'Gunplay.fbx',
+    barrida: 'Sweep Fall.fbx', ko: 'Sword And Shield Death.fbx', patada: 'Zombie Kicking.fbx',
+  },
+  'modelos/wolverine': {
+    quieto: 'Crouch Idle.fbx', seleccion: 'Idle character choice.fbx', correr: 'Standard Run (2).fbx', ko: 'Die.fbx', esquivar: 'Esquivar.fbx',
+    caer: 'Fall.fbx', grito: 'Grito Idle.fbx', recibir: 'Rib Hit.fbx', tajo: 'Standing Melee Attack Horizontal.fbx',
+    combo: 'Standing Melee Combo Attack Ver. 3.fbx', saltoAtaque: 'Standing Melee Run Jump Attack.fbx', lanzar: 'Throw In.fbx',
+  },
 };
 const prefix = (dir) => (dir === 'spiderman' ? '' : dir.split('/').pop() + '_');
 
@@ -60,7 +88,7 @@ await p.route('http://x/**', (route) => {
   route.fulfill({ contentType: f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream', body: fs.readFileSync(f) });
 });
 await p.goto('http://x/');
-const b64 = await p.evaluate(async (LIB) => {
+const b64 = await p.evaluate(async ({ LIB, PREFIX }) => {
   const THREE = await import('three');
   const { OBJLoader } = await import('three/addons/loaders/OBJLoader.js');
   const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
@@ -99,7 +127,7 @@ const b64 = await p.evaluate(async (LIB) => {
           for (let i = 0; i < t.values.length; i += 3) { t.values[i] = x0; t.values[i + 1] = Math.min(t.values[i + 1], yMax); t.values[i + 2] = z0; }
         }
       }
-      c.name = (dir === 'spiderman' ? '' : dir.split('/').pop() + '_') + name;
+      c.name = (dir === 'spiderman' ? '' : (PREFIX[dir] || dir.split('/').pop()) + '_') + name;
       clips.push(c);
     }
   }
@@ -109,7 +137,7 @@ const b64 = await p.evaluate(async (LIB) => {
   const bytes = new Uint8Array(glb); let s = '';
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s);
-}, LIB);
+}, { LIB, PREFIX });
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, Buffer.from(b64, 'base64'));
 console.log('escrito', OUT, fs.statSync(OUT).size, 'bytes');

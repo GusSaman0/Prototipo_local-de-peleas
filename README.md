@@ -173,7 +173,12 @@ Copia un JSON de `data/characters/`, cambia `id`, `name`, `color`, `stats` y en 
   - `rain` (lluvia de proyectiles), `placeBomb` (máximo en config), `selfDestruct` (reglas por modo en `config.explosive`) y `screenCover` (imagen que tapa la pantalla, `config.screenCover`).
 - **Esquiva de los lentos** (Movilidad ≤ 4): paso corto (60 % de distancia) con 1.7 veces de espera (`config.dodge.slow`).
 - **Bandera:** los pesados con bandera van a 75 % (`ctf.heavyCarrierSpeed`). Las embestidas cuentan como movimiento especial, así que no se usan con bandera.
-- **Modelos propios:** `node tools/rig/bake-model.mjs <fbx con piel> <textura> <salida.glb>`. Así se hicieron Juggernaut y el Gambito nuevo. Reusan las animaciones de `base.glb`, que ahora tiene más de 70 clips: `jug_*`, `gam_*` y `cont_*` del zip de Pablo.
+- **Modelos propios:** `tools/rig/bake-model.mjs` convierte los FBX de Mixamo a GLB. Formas de uso:
+  - FBX con piel: `--out <glb> --fbx <fbx> --tex <img>`.
+  - FBX + OBJ con varios materiales: `--fbx <fbx> --obj <obj> --tex mat=<img> ...`. Arma un atlas de texturas.
+  - Solo OBJ: `--obj <obj> --rig <fbx sin malla> --tex <img>`. Riggea por código.
+  - `--color #hex` sin textura; `--rotate 180` si el modelo queda de espaldas.
+  Con esto se hicieron Juggernaut, Gambito, Wolverine, Duende Verde, Antorcha, Black Panther y Capitán América (fuentes en `assets-src/modelos/`). `base.glb` tiene 130 clips con prefijo por personaje: `jug_ gam_ cont_ bpn_ capn_ col_ gob_ tor_ wol_`. Faltan texturas de Pablo: Black Panther (1102_d.png, va en negro liso), Coloso (7802_d.png, sigue el modelo anterior) y la cara del Duende Verde.
 - **FX:** `public/assets/fx/rayo.png` y `nube.png` (de Pablo, con fondo quitado) en relámpagos, zona eléctrica, tormenta, humo y teletransporte.
 - **Texturas:** se pintan con luz suave, ruido de tela, piel, roca o metal, costuras entre colores y sin ojos.
 - **Final de Deadpool:** la imagen va en `public/assets/fx/deadpool_pantalla.png`. Si falta, sale un fondo de franjas con el texto.

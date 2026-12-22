@@ -319,7 +319,7 @@ function poseRigged(m, s, time, dt, fx) {
   else { mat.emissive.set('#000000'); mat.emissiveIntensity = 0; }
   // Acero: el material se vuelve metálico mientras dure.
   const steel = !!(fx & FX.steel);
-  if (m.steelOn !== steel) { m.steelOn = steel; mat.metalness = steel ? 0.3 : 0; mat.roughness = steel ? 0.3 : 0.8; mat.color.set(steel ? '#dfe8f2' : '#ffffff'); mat.needsUpdate = true; }
+  if (m.steelOn !== steel) { m.steelOn = steel; mat.metalness = steel ? 0.3 : 0; mat.roughness = steel ? 0.3 : 0.8; m.baseColor ??= mat.color.clone(); if (steel) mat.color.set('#dfe8f2'); else mat.color.copy(m.baseColor); mat.needsUpdate = true; }
   m.fist.visible = false;
   m.board.visible = !!(fx & FX.glide);
   m.cage.visible = !!(fx & FX.root);

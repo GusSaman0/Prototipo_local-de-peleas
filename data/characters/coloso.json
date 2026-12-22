@@ -64,7 +64,7 @@
       "name": "Empujón",
       "desc": "Avanza empujando; si el rival choca con una pared u objeto recibe daño extra.",
       "tipo": "golpe",
-      "anim": "mrf/empuje",
+      "anim": "col/empujar",
       "fuerte": true,
       "params": {
         "castTime": 0.1,
@@ -123,7 +123,7 @@
       "name": "Salto fuerte",
       "desc": "Salto muy alto; al caer sacude el piso.",
       "tipo": "area",
-      "anim": "cont/granSalto",
+      "anim": "col/salto",
       "fuerte": true,
       "params": {
         "jump": 13,
@@ -174,7 +174,11 @@
     "ancho": 1.25,
     "animaciones": {
       "dodge": "cont_esquivaAtras",
-      "back": "cont_esquivaAtras"
+      "back": "cont_esquivaAtras",
+      "idle": "col_quieto",
+      "run": "col_correr",
+      "ko": "col_ko",
+      "select": "col_seleccion"
     }
   },
   "icono": "/assets/icons/coloso.png"

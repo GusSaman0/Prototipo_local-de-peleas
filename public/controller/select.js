@@ -127,6 +127,13 @@ export class CharacterSelect {
 
     // Demo en bucle: gira, golpea, esquiva, salta.
     const t = this.clock.elapsedTime;
+    // Si el personaje trae su animación de selección ("Character choice" de Pablo), se muestra esa en bucle.
+    if (this.model.rig?.clips.has(this.model.rig.anims.select)) {
+      poseCharacter(this.model, { a: -Math.PI / 2 + Math.sin(t * 0.4) * 0.5, st: 'select', at: 0, fx: 0, y: 0, gy: 0, moving: false }, t, dt);
+      this.model.group.position.y = 0;
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
     const cycle = t % 4;
     const st = cycle > 1.5 && cycle < 1.8 ? 'punch' : cycle > 2.4 && cycle < 2.7 ? 'dodge' : 'idle';
     const rollT = cycle > 2.4 && cycle < 2.7 ? cycle - 2.4 : -1;

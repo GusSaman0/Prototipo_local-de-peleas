@@ -130,6 +130,7 @@ export class RigAnimator {
     if (st === 'ko') state = 'ko';
     else if (flags.down) state = 'down';
     else if (st === 'ride') state = 'ride';
+    else if (st === 'select') state = this.clips.has(this.anims.select) ? 'select' : 'idle';   // pose de selección (teléfono)
     else if (st === 'dodge' && s.rs) state = 'slowDodge';   // pesados: paso corto en vez de voltereta
     else if (st && st !== 'idle' && st !== 'air') {
       const anim = s.mv && this.moves[s.mv]?.anim;
@@ -184,7 +185,7 @@ function hangCape(cape, root) {
 }
 
 // Acciones del servidor (todo lo que no es un estado de movimiento).
-const ACTION = (st) => !['idle', 'run', 'air', 'ko', 'down', 'fly', 'hurt'].includes(st);
+const ACTION = (st) => !['idle', 'run', 'air', 'ko', 'down', 'fly', 'hurt', 'select'].includes(st);
 
 // ---------- adornos de pocos polígonos pegados a los huesos ----------
 // Medidas en fracciones de la altura del modelo (u). Ejes de hueso Mixamo: +Y a lo largo del hueso, +Z al frente.

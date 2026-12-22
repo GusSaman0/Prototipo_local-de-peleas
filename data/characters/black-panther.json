@@ -48,7 +48,7 @@
       "desc": "El último golpe empuja.",
       "tipo": "golpe",
       "fuerte": true,
-      "anim": "bp/giro",
+      "anim": "bpn/tajo",
       "params": {
         "damageMul": 1.5,
         "knockback": 12,
@@ -79,7 +79,7 @@
       "desc": "Salta y golpea el piso empujando.",
       "tipo": "area",
       "fuerte": true,
-      "anim": "bp/saltoAtaque",
+      "anim": "bpn/patadaVoladora",
       "params": {
         "jump": 9,
         "forward": 3,
@@ -97,7 +97,7 @@
       "desc": "Más fuerte cuanto más daño recibió (últimos 4 s).",
       "tipo": "area",
       "fuerte": true,
-      "anim": "bp/golpePiso",
+      "anim": "bpn/explosion",
       "params": {
         "radius": 3,
         "damage": 8,
@@ -142,8 +142,13 @@
     }
   },
   "modelo": {
-    "textura": "black-panther",
-    "estilo": "bp"
+    "estilo": "bp",
+    "archivo": "/assets/characters/black-panther/black-panther.glb",
+    "animaciones": {
+      "idle": "bpn_quieto",
+      "run": "bpn_correr",
+      "hurt": "bpn_recibir"
+    }
   },
   "icono": "/assets/icons/black-panther.png",
   "sonidos": {

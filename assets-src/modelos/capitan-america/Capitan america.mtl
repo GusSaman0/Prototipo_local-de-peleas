@@ -1,0 +1,13 @@
+# Blender 4.2.0 MTL File: 'None'
+# www.blender.org
+
+newmtl 0802
+Ns 200.000000
+Ka 1.000000 1.000000 1.000000
+Ni 1.500000
+d 1.000000
+illum 3
+map_Kd C:/0701_realistic_d.png
+map_Ks C:/0701_realistic_s.png
+map_Ke C:/0701_realistic_g.png
+map_Bump -bm 1.000000 C:/0701_realistic_n.png
