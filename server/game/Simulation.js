@@ -301,8 +301,10 @@ export class Simulation {
     if (seat) {
       const n = awayFrom(seat.o);
       b.face = { x: n.x, z: n.z };
-      b.x = n.cx + n.x * (b.ch.radius + 0.02); b.z = n.cz + n.z * (b.ch.radius + 0.02);   // pegado al objeto, de espaldas
-      b.rest = { k: 2 };
+      // De espaldas al objeto: la animación sube y deja la cadera ~0.9 m atrás, sobre el borde del objeto.
+      const gap = Math.max(b.ch.radius + 0.02, 0.6);
+      b.x = n.cx + n.x * gap; b.z = n.cz + n.z * gap;
+      b.rest = { k: 2, h: seat.o.type.h };
     } else if (wall) {
       const n = awayFrom(wall.o);
       b.face = { x: n.x, z: n.z };
@@ -799,6 +801,7 @@ export class Simulation {
       if (b.action?.key) e.mv = b.action.key;
       if (b.stickOn) e.in = 1;
       if (b.rest?.k) e.es = b.rest.k;   // 1 recargado en la pared, 2 sentado
+      if (b.rest?.h) e.eh = r(b.rest.h);   // altura del asiento
       if (b.team) e.tm = b.team;
       if (b.boss) e.bs = this.cfg.boss.scale;
       if (b.out) e.out = 1;

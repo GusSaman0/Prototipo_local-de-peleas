@@ -98,7 +98,8 @@ const SPEEDS = {
   golpe: 2.4, barrida: 2.5, picada: 1.6, caida: 2, salto: 1.2, disparo: 2, columpio: 1.4, ko: 1.6, guardia: 1.5,
   bp_voltereta: 3.6, cap_recibir: 2.2, cap_salto: 1.1, cap_ko: 1.3, bp_salto: 1.6,
 };
-const ACTION_TIME = 0.7;   // duración típica de una acción: los clips de movimientos se ajustan a ella
+const ACTION_TIME = 0.7;
+const RECENTER = new Set(['held', 'tied', 'spun', 'down', 'ko', 'hurt']);   // duración típica de una acción: los clips de movimientos se ajustan a ella
 
 // Textura de fuego de Pablo (llamas del cuerpo y de la cabeza).
 let fireTex = null;
@@ -132,6 +133,7 @@ export class RigAnimator {
     const s = height / Math.max(0.01, this.unit);
     this.root.scale.setScalar(s);
     this.root.position.y = -box.min.y * s;
+    this.baseY = this.root.position.y; this.baseScale = this.root.scale.y;
     if (modelo.ancho) { this.root.scale.x *= modelo.ancho; this.root.scale.z *= modelo.ancho; }   // Hulk/Abominación más corpulentos
     this.bones = {};
     this.root.traverse((o) => {
@@ -201,7 +203,7 @@ export class RigAnimator {
     const A = this.anims, st = s.st;
     const has = (n) => n && this.clips.has(n);
     const t = this.v2 ||= { idleT: 0, runT: 0, stopT: -1, prev: null, tail: null, hitT: 0, sitT: 0 };
-    let key, clip, once = false;
+    let key, clip, once = false, sitOff = 0;
     if (flags.flash) t.hitT = 0.35; else t.hitT = Math.max(0, t.hitT - dt);
     // Final de una habilidad con [inicio, bucle, final]: el final se ve al terminar la acción.
     if (t.prevMove && (!s.mv || s.mv !== t.prevMove.key) && t.prevMove.end && has(clipName(t.prevMove.end))) t.tail = { clip: clipName(t.prevMove.end), left: Math.min(0.9, this.clips.get(clipName(t.prevMove.end)).duration) };
@@ -247,9 +249,13 @@ export class RigAnimator {
     else if (s.es === 2 && has(A.sit)) {   // espera: se sube y se sienta (inicio y luego bucle)
       const d = this.clips.get(A.sit).duration / this.speedOf(A.sit);
       if (t.sitT < d || !has(A.sitLoop)) { key = 'sit'; clip = A.sit; once = true; } else { key = 'sitLoop'; clip = A.sitLoop; }
+      // La animación se sienta a ~1.9 m (escala del personaje): se baja o sube a la altura del objeto, poco a poco mientras sube.
+      const seatAt = (this.modelo.alturaAsiento ?? 1.9) * (this.root.scale.y / this.baseScale);
+      sitOff = ((s.eh ?? seatAt) - seatAt) * Math.min(1, t.sitT / Math.max(0.1, d));
     }
     else { key = 'idle'; clip = A.idle; }   // sin frenón ni pose de espera larga: al soltar, idle de inmediato
     t.sitT = s.es === 2 ? (t.sitT || 0) + dt : 0;
+    this.root.position.y = this.baseY + sitOff;   // (recenter puede subirlo después)
     // Relojes: tiempo corriendo (para el frenón) y tiempo quieto (para la pose de espera larga).
     t.runT = key === 'run' ? t.runT + dt : key === 'stop' ? 0 : key === 'walk' ? 0 : t.runT * (key === 'idle' ? 0 : 1);
     if (t.stopT > 0) t.stopT -= dt;
@@ -262,6 +268,23 @@ export class RigAnimator {
     if (this.current && key === 'wall') this.current.timeScale = moving ? 1 : 0;
     if (this.extras.flames) this.extras.flames.tick(dt);
     if (!flags.freeze) this.mixer.update(dt);
+    // Animaciones de víctima (agarrado, atado, derribado…) traen el cuerpo desplazado o bajo el piso
+    // (son de pareja con el atacante): se centran sobre el aro y se suben si algo queda bajo el piso.
+    this.root.position.x = 0; this.root.position.z = 0;
+    if (RECENTER.has(key)) this.recenter();
+  }
+
+  recenter() {
+    const hips = this.bones.Hips, par = this.root.parent;
+    if (!hips || !par) return;
+    this.root.updateMatrixWorld(true);
+    const v = this.tmpV ||= new THREE.Vector3();
+    par.worldToLocal(hips.getWorldPosition(v));
+    this.root.position.x -= v.x; this.root.position.z -= v.z;
+    this.root.updateMatrixWorld(true);
+    let minY = Infinity;
+    for (const b of Object.values(this.bones)) { par.worldToLocal(b.getWorldPosition(v)); if (v.y < minY) minY = v.y; }
+    if (Number.isFinite(minY)) this.root.position.y -= minY;   // lo más bajo del cuerpo queda en el piso (ni hundido ni flotando)
   }
 
   playV2(key, name, once) {

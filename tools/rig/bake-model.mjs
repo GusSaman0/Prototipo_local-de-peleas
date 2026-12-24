@@ -104,7 +104,8 @@ const b64 = await p.evaluate(async (spec) => {
       mixer.setTime(t); src.updateMatrixWorld(true);
       for (const b of bones) {
         const w = byName[b.userData.orig || b.name].matrixWorld;
-        if (b.parent === scene || !b.parent?.isBone) { lm.copy(w); lm.decompose(P, Q, S); pos.set([P.x, P.y, P.z], i * 3); }
+        // Huesos sueltos (p. ej. Bip01_Ponytail1Nub de Wolverine) también cuelgan de la escena: la posición es solo de la cadera.
+        if (b.parent === scene || !b.parent?.isBone) { lm.copy(w); lm.decompose(P, Q, S); if (/Hips$/.test(b.name)) pos.set([P.x, P.y, P.z], i * 3); }
         else { const po = byName[b.parent.userData.orig || b.parent.name]; pw.copy(po.matrixWorld).invert(); lm.multiplyMatrices(pw, w); lm.decompose(P, Q, S); }
         q[b.name].set([Q.x, Q.y, Q.z, Q.w], i * 4);
       }
