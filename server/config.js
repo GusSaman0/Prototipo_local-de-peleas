@@ -1,6 +1,7 @@
 // Constantes del servidor y del juego. Ajusta aquí el "feel" sin tocar la lógica.
 export const config = {
-  port: Number(process.env.PORT) || 3000,
+  port: process.env.PORT || 3000,                // número, o ruta de socket en algunos hostings
+  publicUrl: process.env.PUBLIC_URL || null,     // URL pública (https://dominio) si el juego se publica en internet
   hostIp: process.env.HOST_IP || null,          // fuerza la IP del QR si la detección falla
   minPlayers: Number(process.env.MIN_PLAYERS) || 1,   // 1 = se puede probar solo (con muñeco de práctica)
   maxPlayers: 12,

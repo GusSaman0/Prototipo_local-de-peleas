@@ -23,33 +23,43 @@ app.use('/vendor/three-addons', express.static(path.join(ROOT, 'node_modules', '
 app.get('/', (_req, res) => res.redirect('/display/'));
 app.get('/play', (req, res) => res.redirect(`/controller/${req.url.slice(5)}`));
 
+// QR: PUBLIC_URL (p. ej. https://mi-dominio.com) si se publica en internet; si no, la IP de la red local.
+// Sin PUBLIC_URL, al abrir la pantalla desde un dominio el QR se arma con ese dominio (ver Room.usePublicHost).
 const ip = config.hostIp || lanIp();
-const joinUrl = `http://${ip}:${config.port}/controller/`;
+const joinUrl = config.publicUrl ? `${config.publicUrl.replace(/\/+$/, '')}/controller/` : `http://${ip}:${config.port}/controller/`;
 
-const objectTypes = loadObjectTypes();
-const characters = loadCharacters();
-const audioManifest = buildAudioManifest(characters.characters);
-const room = new Room({
-  characters,
-  objectTypes,
-  map: loadMap(config.map, objectTypes),
-  config,
-  joinUrl,
-  qr: (url) => QRCode.toDataURL(url, { margin: 1, width: 360, color: { dark: '#000000', light: '#ffffff' } }),
-});
-await room.init();
+// Sin "await" de nivel superior: algunos hostings (Passenger/LiteSpeed de Hostinger) cargan el archivo con require().
+main().catch((e) => { console.error(e); process.exit(1); });
 
-const server = http.createServer(app);
-attachNetwork(server, room);
+async function main() {
+  const objectTypes = loadObjectTypes();
+  const characters = loadCharacters();
+  const audioManifest = buildAudioManifest(characters.characters);
+  const room = new Room({
+    characters,
+    objectTypes,
+    map: loadMap(config.map, objectTypes),
+    config,
+    joinUrl,
+    qr: (url) => QRCode.toDataURL(url, { margin: 1, width: 360, color: { dark: '#000000', light: '#ffffff' } }),
+  });
+  await room.init();
 
-server.listen(config.port, '0.0.0.0', () => {
-  console.log('\n  Juego de peleas – prototipo Fase 6');
-  console.log(`  Pantalla principal:  http://localhost:${config.port}/`);
-  console.log(`  Unirse (teléfono):   ${room.joinUrl}`);
-  console.log(`  Audio: ${audioManifest.total - audioManifest.faltan}/${audioManifest.total} archivos (lista en public/assets/audio/audio_manifest.json)`);
-  console.log(`  Sala: ${room.code}   Mín. jugadores: ${config.minPlayers}\n`);
-  if (ip === 'localhost') console.log('  ⚠ No se detectó IP de red local. Usa HOST_IP=192.168.x.x npm start\n');
-});
+  const server = http.createServer(app);
+  attachNetwork(server, room);
+
+  // PORT puede ser un número o (en Passenger) la ruta de un socket: entonces se escucha sin host.
+  const onListen = () => {
+    console.log('\n  Juego de peleas – prototipo Fase 7');
+    console.log(`  Pantalla principal:  http://localhost:${config.port}/`);
+    console.log(`  Unirse (teléfono):   ${room.joinUrl}`);
+    console.log(`  Audio: ${audioManifest.total - audioManifest.faltan}/${audioManifest.total} archivos (lista en public/assets/audio/audio_manifest.json)`);
+    console.log(`  Sala: ${room.code}   Mín. jugadores: ${config.minPlayers}\n`);
+    if (ip === 'localhost' && !config.publicUrl) console.log('  ⚠ No se detectó IP de red local. Usa HOST_IP=192.168.x.x npm start\n');
+  };
+  if (/^\d+$/.test(String(config.port))) server.listen(Number(config.port), '0.0.0.0', onListen);
+  else server.listen(config.port, onListen);
+}
 
 // Elige la IPv4 privada más probable (WiFi/Ethernet), evitando adaptadores virtuales.
 function lanIp() {

@@ -8,7 +8,7 @@ const PING_MS = 4000;
 export function attachNetwork(server, room) {
   const wss = new WebSocketServer({ server, path: '/ws', maxPayload: MAX_MSG_BYTES });
 
-  wss.on('connection', (ws) => {
+  wss.on('connection', (ws, req) => {
     ws.isAlive = true;
     ws.on('pong', () => { ws.isAlive = true; });
 
@@ -24,7 +24,7 @@ export function attachNetwork(server, room) {
         if (m.t !== MSG.HELLO) return;
         if (m.role === 'display') {
           role = 'display';
-          room.addDisplay(ws);
+          room.usePublicHost(req).catch(() => {}).finally(() => room.addDisplay(ws));
         } else if (m.role === 'controller') {
           const res = room.joinController(ws, m);
           if (res.error) return ws.send(JSON.stringify({ t: MSG.ERROR, code: res.error, message: res.message }));

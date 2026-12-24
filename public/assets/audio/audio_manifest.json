@@ -1,6 +1,6 @@
 {
   "info": "Sonidos esperados. Coloca tus archivos con estos nombres en public/assets/audio/<carpeta>/. Si falta uno, el juego sigue sin ese sonido.",
-  "generado": "2026-12-24T06:30:34.419Z",
+  "generado": "2026-12-24T07:16:02.616Z",
   "voces": [
     "esfuerzo",
     "dano",

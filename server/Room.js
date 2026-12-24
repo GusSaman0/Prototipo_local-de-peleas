@@ -30,6 +30,19 @@ export class Room {
     this.nextId = 1;
   }
 
+  // Publicado en un dominio (no IP ni localhost) y sin PUBLIC_URL/HOST_IP: el QR usa ese dominio, con https si el
+  // proxy lo indica. En la red local no cambia nada.
+  async usePublicHost(req) {
+    if (this.cfg.publicUrl || this.cfg.hostIp || this.publicHost) return;
+    const host = String(req?.headers?.['x-forwarded-host'] || req?.headers?.host || '').split(',')[0].trim();
+    const name = host.replace(/:\d+$/, '');
+    if (!name || name === 'localhost' || /^[\d.]+$/.test(name) || name.includes(':') || !name.includes('.')) return;
+    const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || (req.socket?.encrypted ? 'https' : 'http');
+    this.publicHost = host;
+    this.joinUrl = `${proto}://${host}/controller/?room=${this.code}`;
+    this.qrDataUrl = await this.qr(this.joinUrl);
+  }
+
   async init() {
     this.qrDataUrl = await this.qr(this.joinUrl);
     this.startLoop();

@@ -197,3 +197,9 @@ Modo coliseo, mapas elaborados, voces y efectos de audio, animaciones propias de
 - Solo **Spiderman, Hulk y Nightcrawler** son jugables (`"jugable": false` en los demás: se ven en gris, "No jugable"). Sus versiones anteriores quedan como `*-clasico.json` ocultas, solo para pruebas.
 - Modelos con esqueleto Biped (Bip01) y todas sus animaciones dentro del GLB: `node tools/rig/bake-model.mjs --out <glb> --fbx <fbx> --bones bip --anims-self spm --rotate -90 --tex ...`. Animaciones de estado en `modelo.animaciones` (idle, idleLong, run, walk, stop, jump, doubleJump, guard, guardHit, charge, hurt, spun, tied, held, down, ko, select, ready, start).
 - Habilidades nuevas en `server/game/abilities/v2.js`: blinkStrike, teleGrab, skyLaunch, swing, burst, shove.
+
+## Publicar en internet
+
+- El servidor arranca sin `await` de nivel superior (se puede cargar con `require()`, como hace Passenger/LiteSpeed) y acepta `PORT` como número o como ruta de socket.
+- QR: con `PUBLIC_URL=https://mi-dominio.com` el QR usa ese dominio. Sin ella, si la pantalla se abre desde un dominio, el QR toma ese dominio (y https si el proxy lo indica); en la red local sigue usando la IP.
+- **Requisito:** el hosting debe aceptar WebSockets entrantes (`/ws`). Los planes Web y Cloud de Hostinger no los aceptan; hace falta un VPS u otro servicio con Node y WebSockets.
