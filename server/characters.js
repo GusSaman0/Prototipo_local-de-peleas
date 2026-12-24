@@ -115,9 +115,10 @@ function buildMoves(raw, fail, requireB = true) {
     const tipo = m.tipo || 'golpe';
     if (!config.attackTypes[tipo]) fail(`tipo "${tipo}" inválido en ${rawKey} (usa ${Object.keys(config.attackTypes).join(', ')})`);
     const label = key.includes('hold:') || key.includes(':') || key.startsWith('spin+') ? keyLabel(key) : key;
+    const label2 = m.alMantener && /:move$/.test(key) ? 'Mantener ' + label : label;
     const params = { ...(m.params || {}), tipo, heavy: !!m.fuerte, interrupt: !!m.interrumpe, usaCarga: !!m.usaCarga };
     moves[key] = {
-      key, label, atHold: !!m.alMantener, ability: m.ability, name: m.name || m.ability, desc: m.desc || '', tipo, final: !!m.final, params,
+      key, label: label2, atHold: !!m.alMantener, ability: m.ability, name: m.name || m.ability, desc: m.desc || '', tipo, final: !!m.final, params,
       anim: m.anim || null, anims: Array.isArray(m.anims) ? m.anims : null, animSeq: Array.isArray(m.animSeq) ? m.animSeq : null, animPendiente: m.animPendiente || null, sonido: m.sonido || null, usaCarga: !!m.usaCarga,
       cooldown: params.cooldown ?? null,
     };

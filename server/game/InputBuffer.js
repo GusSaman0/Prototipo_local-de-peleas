@@ -13,7 +13,7 @@ const BTNS = 'ABXY';
 export function canonicalKey(raw) {
   const s = String(raw).trim().toUpperCase();
   // Controles 2: el mismo botón cambia según el contexto ("X en movimiento" = con la palanca, "X cerca" = rival cerca).
-  const ctx = s.match(/^([ABXY])\s+(EN MOVIMIENTO|MOVIENDO|CORRIENDO|CERCA)$/);
+  const ctx = s.match(/^(?:MANTENER\s+)?([ABXY])\s+(EN MOVIMIENTO|MOVIENDO|CORRIENDO|CERCA)$/);
   if (ctx) return `${ctx[1]}:${ctx[2] === 'CERCA' ? 'near' : 'move'}`;
   const hold = s.match(/^(MANTENER|HOLD)[\s:]*([ABXY])$/);
   if (hold) return `hold:${hold[2]}`;
@@ -83,6 +83,7 @@ export class InputBuffer {
     const cmds = [];
     if (this.v2 && this.spinThen?.size) this.trackSpin(now, stick);
     this.stickMoving = !!stick && Math.hypot(stick.mx, stick.my) > 0.3;
+    this.nowT = now;
     for (const ev of events) {
       if (ev.down) { this.onDown(ev, cmds); this.down[ev.btn] = ev.t; }
       else { this.down[ev.btn] = null; this.onUp(ev, cmds); }
@@ -276,7 +277,13 @@ export class InputBuffer {
   // Acción simple de cada botón. late = sale al soltar un "mantener" corto (A y X ya actuaron al apretar).
   simpleV2(btn, cmds, late) {
     if (btn === 'A') { if (!late) cmds.push({ type: 'jump' }); return; }
-    if (btn === 'X') { if (!late) cmds.push({ type: 'guard', moving: this.stickMoving }); return; }
+    if (btn === 'X') {
+      if (late) return;
+      // "mantener X en movimiento" (impulso de Spiderman): sale al cumplir el tiempo con X apretada y moviéndose.
+      if (this.moves['X:move']?.atHold && this.stickMoving) { this.xMoveHold = { t: this.nowT ?? 0 }; return; }
+      cmds.push({ type: 'guard', moving: this.stickMoving });
+      return;
+    }
     if (btn === 'B') { cmds.push({ type: 'move', key: 'B' }); return; }
     if (btn === 'Y') cmds.push(this.moves.Y ? { type: 'move', key: 'Y' } : { type: 'interact' });
   }
@@ -290,6 +297,10 @@ export class InputBuffer {
 
   updateV2(now, held, stick, cmds) {
     const th = this.cfg.holdThreshold;
+    if (this.xMoveHold) {
+      if (!held?.X) this.xMoveHold = null;
+      else if (now - this.xMoveHold.t >= th) { this.xMoveHold = null; cmds.push({ type: 'move', key: 'X:move' }); }
+    }
     const moving = stick && Math.hypot(stick.mx, stick.my) > 0.3;
     if (this.pending && now - this.pending.t >= th) {
       const p = this.pending; this.pending = null;
@@ -319,5 +330,5 @@ export class InputBuffer {
     }
   }
 
-  reset() { this.seq = []; this.consumed.clear(); this.holding = null; this.down = {}; this.pending = null; this.walking = false; this.free = { acc: 0, last: null, t: 0 }; }
+  reset() { this.seq = []; this.consumed.clear(); this.holding = null; this.down = {}; this.pending = null; this.walking = false; this.free = { acc: 0, last: null, t: 0 }; this.xMoveHold = null; }
 }

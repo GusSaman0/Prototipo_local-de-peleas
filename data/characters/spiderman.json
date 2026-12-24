@@ -168,10 +168,10 @@
         "cooldown": 8
       }
     },
-    "X en movimiento": {
+    "mantener X en movimiento": {
       "ability": "rush",
       "name": "Impulso",
-      "desc": "X mientras te mueves: toma impulso y se lanza.",
+      "desc": "Mantén X mientras te mueves: toma impulso y se lanza.",
       "tipo": "golpe",
       "animSeq": [
         "spm/power_4",
@@ -185,7 +185,8 @@
         "damage": 13,
         "knockback": 12,
         "cooldown": 5
-      }
+      },
+      "alMantener": true
     },
     "mantener Y": {
       "ability": "grab",
