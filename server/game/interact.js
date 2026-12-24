@@ -46,6 +46,9 @@ export function interact(sim, b) {
     }
   }
 
+  // Nightcrawler: se teletransporta a la cima de un poste (círculo blanco) cercano hacia donde mira.
+  if (can.has('teleSubir') && teleClimb(sim, b)) return;
+
   let best = null;
   for (const o of sim.objects.values()) {
     if (o.dead || o.carriedBy) continue;
@@ -268,4 +271,34 @@ function cancelOf(sim, t) {
   if (t.flight) { t.flight = null; sim.emit({ kind: 'land', target: t.id }); }
   sim.dropCarried(t);
   t.input.cancelHold?.();
+}
+
+// Teletransporte a la cima de un objeto con marca de enganche (círculo blanco): el más cercano hacia donde mira
+// (o hacia la palanca), hasta teleSubirRange metros.
+function teleClimb(sim, b) {
+  const range = b.ch.interactParams.teleSubirRange ?? sim.cfg.interact.teleClimbRange ?? 8;
+  const dir = (() => { const { mx, my } = b.player?.input || {}; const m = Math.hypot(mx || 0, my || 0); return m > 0.3 ? { x: mx / m, z: -my / m } : b.face; })();
+  let best = null;
+  for (const o of sim.objects.values()) {
+    if (o.dead || o.carriedBy || !o.type.grapple) continue;
+    const top = o.y + o.type.h;
+    if (b.y >= top - 0.3 && Math.hypot(o.x - b.x, o.z - b.z) < 1) continue;   // ya está arriba de este
+    const dx = o.x - b.x, dz = o.z - b.z, d = Math.hypot(dx, dz) || 0.01;
+    if (d > range) continue;
+    const dot = (dx * dir.x + dz * dir.z) / d;
+    if (dot < 0.3 && d > 2) continue;
+    const score = d * (2 - dot);
+    if (!best || score < best.score) best = { o, score, top };
+  }
+  if (!best) return false;
+  const x0 = b.x, z0 = b.z, y0 = b.y, o = best.o;
+  if (b.flag && sim.cfg.ctf.teleportDropsFlag) sim.mode?.dropFrom?.(b);
+  b.x = o.x; b.z = o.z; b.y = best.top; b.vx = b.vz = 0; b.vy = 0;
+  b.status.invisible = 0.12;
+  b.action = { type: 'teleport', t: 0, dur: 0.2, lockMove: true };
+  const color = b.ch.color || '#3a0ca3';
+  sim.spawnArea({ shape: 'puff', color, x: x0, y: y0, z: z0, radius: 0.9, linger: 0.5, owner: b.id });
+  sim.spawnArea({ shape: 'puff', color, x: b.x, y: b.y, z: b.z, radius: 0.9, linger: 0.5, owner: b.id });
+  sim.emit({ kind: 'teleport', target: b.id, x0, z0, x: b.x, z: b.z });
+  return true;
 }

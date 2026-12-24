@@ -1,5 +1,4 @@
-// Personajes con modelo (GLB riggeado). Todos comparten la malla base y la biblioteca de animaciones
-// (public/assets/characters/base/base.glb); cada personaje solo cambia textura, estilo y adornos.
+// Personajes con modelo (GLB riggeado) con sus propias animaciones dentro del GLB.
 //   "modelo": {
 //     "textura": "<id>"              -> /assets/characters/textures/<id>.png (UV compartido)
 //     "estilo": "spi" | "cap" | "bp" | "mrf"   -> juego de animaciones base (quieto, correr, salto)
@@ -16,7 +15,8 @@ const cache = new Map();
 const texCache = new Map();
 const ONCE = new Set(['ko', 'down', 'dodge', 'back', 'punch', 'sweep', 'dive', 'air', 'cast', 'fly', 'ride', 'hurt', 'move']);
 export const TEXTURES = '/assets/characters/textures/';
-export const LIBRARY = '/assets/characters/base/base.glb';   // malla base + biblioteca de animaciones
+// Biblioteca de animaciones opcional ("modelo.biblioteca": GLB con clips para reajustar a este esqueleto).
+export const LIBRARY = null;
 const retargeted = new Map();   // url del modelo -> clips con la cadera escalada a ese esqueleto
 
 // Clips de la biblioteca para un modelo con malla propia (Juggernaut, Gambito): mismos nombres de hueso,
@@ -238,9 +238,7 @@ export class RigAnimator {
     else if (flags.prep && has(A.charge)) { key = 'charge'; clip = A.charge; }
     else if (t.tail) { key = 'tail:' + t.tail.clip; clip = t.tail.clip; once = true; t.tail.left -= dt; if (t.tail.left <= 0) t.tail = null; }
     else if (moving) { key = s.wk ? 'walk' : 'run'; clip = s.wk && has(A.walk) ? A.walk : A.run; }
-    else if (t.runT > 0.45 && has(A.stop)) { t.stopT = this.clips.get(A.stop).duration * 0.8; key = 'stop'; clip = A.stop; once = true; }
-    else if (t.stopT > 0) { key = 'stop'; clip = A.stop; once = true; }
-    else { key = t.idleT > 9 && has(A.idleLong) ? 'idleLong' : 'idle'; clip = key === 'idleLong' ? A.idleLong : A.idle; }
+    else { key = 'idle'; clip = A.idle; }   // sin frenón ni pose de espera larga: al soltar, idle de inmediato
     // Relojes: tiempo corriendo (para el frenón) y tiempo quieto (para la pose de espera larga).
     t.runT = key === 'run' ? t.runT + dt : key === 'stop' ? 0 : key === 'walk' ? 0 : t.runT * (key === 'idle' ? 0 : 1);
     if (t.stopT > 0) t.stopT -= dt;
@@ -263,7 +261,7 @@ export class RigAnimator {
     next.timeScale = this.modelo.velocidades?.[name] ?? 1;
     if (once) { next.setLoop(THREE.LoopOnce, 1); next.clampWhenFinished = true; } else next.setLoop(THREE.LoopRepeat, Infinity);
     next.enabled = true; next.setEffectiveWeight(1); next.play();
-    if (this.current && this.current !== next) this.current.crossFadeTo(next, key.startsWith('mv:') ? 0.06 : 0.14, false);
+    if (this.current && this.current !== next) this.current.crossFadeTo(next, key.startsWith('mv:') || key === 'idle' ? 0.06 : 0.12, false);
     this.current = next;
   }
 

@@ -59,12 +59,14 @@ export const teleport = {
   start(sim, b, params) {
     const x0 = b.x, z0 = b.z;
     if (params.toTarget) {
-      const best = pickTarget(sim, b, (params.range ?? 8) * stat(sim, b, 'range'), 0.2);
+      // behind: aparece a la espalda del rival más cercano (en cualquier dirección) y lo patea (Nightcrawler X cerca).
+      const best = pickTarget(sim, b, (params.range ?? 8) * stat(sim, b, 'range'), params.behind ? -1.01 : 0.2);
       if (!best) return false;
       const t = best.t;
       const gap = b.ch.radius + t.ch.radius + 0.25;
-      b.face = { ...best.dir };
-      sim.teleport(b, best.dir, Math.max(0, best.d - gap));
+      sim.teleport(b, best.dir, params.behind ? best.d + gap : Math.max(0, best.d - gap));
+      const fx = t.x - b.x, fz = t.z - b.z, fl = Math.hypot(fx, fz);
+      b.face = params.behind && fl > 0.01 ? { x: fx / fl, z: fz / fl } : { ...best.dir };
       b.action = { type: 'teleport', t: 0, dur: 0.45, lockMove: true, hit: new Set(), kick: true };
     } else {
       const dir = stickDir(b) || { ...b.face };

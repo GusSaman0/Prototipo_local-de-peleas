@@ -15,12 +15,13 @@
     "defensa": 7
   },
   "interact": [
+    "teleSubir",
     "pickup",
-    "climb",
-    "vault"
+    "climb"
   ],
   "interactDesc": [
-    "Y: dash teletransportándose"
+    "Y: teletransportarse arriba de un poste (círculo blanco)",
+    "X quieto sin rival cerca: guardia"
   ],
   "moves": {
     "B": {
@@ -36,6 +37,38 @@
         "ncw/attack_trip2",
         "ncw/power_13"
       ]
+    },
+    "X en movimiento": {
+      "ability": "teleport",
+      "name": "Dash teletransportándose",
+      "desc": "X moviendo la palanca: desaparece y reaparece unos metros hacia donde vas.",
+      "tipo": "golpe",
+      "anim": "ncw/jog",
+      "params": {
+        "distance": 4.5,
+        "color": "#3a0ca3",
+        "cooldown": 0.9
+      }
+    },
+    "X cerca": {
+      "ability": "teleport",
+      "name": "Aparecer detrás",
+      "desc": "X con un rival cerca: aparece a su espalda y lo patea.",
+      "tipo": "golpe",
+      "animSeq": [
+        "ncw/power_12",
+        "ncw/power_11"
+      ],
+      "params": {
+        "toTarget": true,
+        "range": 6,
+        "damage": 12,
+        "knockback": 9,
+        "color": "#3a0ca3",
+        "cooldown": 5,
+        "behind": true,
+        "near": 3.5
+      }
     },
     "mantener B": {
       "ability": "charge",
@@ -53,18 +86,6 @@
         "cooldown": 0.8
       }
     },
-    "Y": {
-      "ability": "teleport",
-      "name": "Dash teletransportándose",
-      "desc": "Desaparece y reaparece unos metros hacia donde apuntes.",
-      "tipo": "golpe",
-      "anim": "ncw/jog",
-      "params": {
-        "distance": 4.5,
-        "color": "#3a0ca3",
-        "cooldown": 0.9
-      }
-    },
     "A+B": {
       "ability": "diveStrike",
       "name": "Salto y ataque",
@@ -78,24 +99,6 @@
         "damage": 12,
         "knockback": 7,
         "cooldown": 4
-      }
-    },
-    "X+mantener Y": {
-      "ability": "teleport",
-      "name": "Aparecer detrás",
-      "desc": "X y mantén Y: se teletransporta junto al rival más cercano y lo patea.",
-      "tipo": "golpe",
-      "animSeq": [
-        "ncw/power_12",
-        "ncw/power_11"
-      ],
-      "params": {
-        "toTarget": true,
-        "range": 9,
-        "damage": 12,
-        "knockback": 9,
-        "color": "#3a0ca3",
-        "cooldown": 5
       }
     },
     "X+A": {
@@ -167,10 +170,29 @@
         "cooldown": 6
       }
     },
-    "mantener B+girar": {
+    "mantener Y": {
+      "ability": "grab",
+      "name": "Inmovilizar",
+      "desc": "Mantén Y (quieto): se teletransporta encima del rival y lo atrapa.",
+      "tipo": "golpe",
+      "animSeq": [
+        "ncw/telebuddy_grab",
+        "ncw/telebuddy_hold",
+        "ncw/telebuddy_land"
+      ],
+      "params": {
+        "reach": 3.5,
+        "duration": 2,
+        "damage": 6,
+        "ticks": 2,
+        "line": false,
+        "cooldown": 8
+      }
+    },
+    "X+Y+X": {
       "ability": "flurry",
       "name": "Giro de espadas",
-      "desc": "Mantén B y gira la palanca: avanza girando con las espadas.",
+      "desc": "X, Y, X: avanza girando con las espadas.",
       "tipo": "golpe",
       "animSeq": [
         "ncw/power_4",
@@ -185,25 +207,6 @@
         "step": 2.6,
         "moveFactor": 0.3,
         "cooldown": 6
-      }
-    },
-    "mantener Y": {
-      "ability": "grab",
-      "name": "Inmovilizar",
-      "desc": "Mantén Y y suelta: se teletransporta encima del rival y lo deja inmóvil.",
-      "tipo": "golpe",
-      "animSeq": [
-        "ncw/telebuddy_grab",
-        "ncw/telebuddy_hold",
-        "ncw/telebuddy_land"
-      ],
-      "params": {
-        "reach": 3.5,
-        "duration": 2,
-        "damage": 6,
-        "ticks": 2,
-        "line": false,
-        "cooldown": 8
       }
     }
   },
@@ -255,5 +258,8 @@
       "phrase_02.mp3"
     ]
   },
-  "voz": "Suave, con acento alemán."
+  "voz": "Suave, con acento alemán.",
+  "interactParams": {
+    "teleSubirRange": 8
+  }
 }

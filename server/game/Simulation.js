@@ -240,6 +240,9 @@ export class Simulation {
         b.vx += clamp(tx - b.vx, accel);
         b.vz += clamp(tz - b.vz, accel);
       }
+      // Controles 2: al soltar la palanca en el suelo se detiene en seco (la animación de correr no sigue).
+      if (b.ch.controles === 2 && mag < 0.2 && b.onGround && !b.action && canAct && !b.slam) { b.vx = 0; b.vz = 0; }
+      b.stickOn = canAct && mag > 0.2 && speed > 0;
       if (canAct && mag > 0.2 && (!b.action || !b.action.keepFace && b.action.type !== 'punch')) b.face = { x: mx / mag, z: -my / mag };
     }
 
@@ -300,6 +303,16 @@ export class Simulation {
     const act = b.action;
     if (cmd.type === 'guard') {   // controles 2: X mantenido = guardia frontal (reduce según "defensa")
       if (act || b.carryBody) return;
+      // X según el contexto (Nightcrawler): con la palanca = "X en movimiento"; con un rival cerca = "X cerca".
+      if (cmd.moving && b.moves['X:move'] && !(b.cd['X:move'] > 0)) return this.execute(b, { type: 'move', key: 'X:move' });
+      const near = b.moves['X:near'];
+      if (near && !(b.cd['X:near'] > 0)) {
+        const lim = near.params.near ?? 3.5;
+        for (const t of this.bodies.values()) {
+          if (t === b || t.ko || t.hidden || !isEnemy(this, b, t)) continue;
+          if (Math.hypot(t.x - b.x, t.z - b.z) <= lim + b.ch.radius + t.ch.radius) return this.execute(b, { type: 'move', key: 'X:near' });
+        }
+      }
       const g = this.cfg.v2.guard;
       b.guarding = true;
       b.guardFactor = 1 - Math.min(0.95, g.base + g.perDefense * (b.ch.stats.defensa ?? 5));
@@ -697,6 +710,7 @@ export class Simulation {
       };
       if (b.charging > 0) e.ch = r(b.charging);
       if (b.action?.key) e.mv = b.action.key;
+      if (b.stickOn) e.in = 1;
       if (b.team) e.tm = b.team;
       if (b.boss) e.bs = this.cfg.boss.scale;
       if (b.out) e.out = 1;

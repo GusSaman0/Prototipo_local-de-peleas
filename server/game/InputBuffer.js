@@ -12,6 +12,9 @@ const BTNS = 'ABXY';
 // "A+B", "A,B", "b + b + y" -> "A+B" ; "mantener B" -> "hold:B" ; "B" -> "B"
 export function canonicalKey(raw) {
   const s = String(raw).trim().toUpperCase();
+  // Controles 2: el mismo botón cambia según el contexto ("X en movimiento" = con la palanca, "X cerca" = rival cerca).
+  const ctx = s.match(/^([ABXY])\s+(EN MOVIMIENTO|MOVIENDO|CORRIENDO|CERCA)$/);
+  if (ctx) return `${ctx[1]}:${ctx[2] === 'CERCA' ? 'near' : 'move'}`;
   const hold = s.match(/^(MANTENER|HOLD)[\s:]*([ABXY])$/);
   if (hold) return `hold:${hold[2]}`;
   // "mantener A y luego B" / "mantener A+B": se mantiene A y se pulsa B (Moon Knight).
@@ -31,7 +34,7 @@ export function canonicalKey(raw) {
 export function isSequenceKey(key) { return !key.includes('hold:') && key.includes('+'); }
 // Etiqueta legible: "A+hold:B" -> "A › Mantener B", "hold:B+spin" -> "Mantener B y girar palanca".
 export function keyLabel(key) {
-  return key.replace(/hold:([ABXY])\+spin/, 'Mantener $1 y girar palanca').replace(/hold:([ABXY])\+([ABXY])/, 'Mantener $1›$2').replace(/hold:([ABXY])/, 'Mantener $1').replace(/\+(?=[A-Z])/g, ' › ');
+  return key.replace(/^([ABXY]):move$/, '$1 en movimiento').replace(/^([ABXY]):near$/, '$1 cerca de un rival').replace(/hold:([ABXY])\+spin/, 'Mantener $1 y girar palanca').replace(/hold:([ABXY])\+([ABXY])/, 'Mantener $1›$2').replace(/hold:([ABXY])/, 'Mantener $1').replace(/\+(?=[A-Z])/g, ' › ');
 }
 
 export class InputBuffer {
@@ -73,6 +76,7 @@ export class InputBuffer {
   // events: [{ btn, t, down }] en orden. held: { A, B, X, Y }.
   update(now, events, held, stick = null) {
     const cmds = [];
+    this.stickMoving = !!stick && Math.hypot(stick.mx, stick.my) > 0.3;
     for (const ev of events) {
       if (ev.down) { this.onDown(ev, cmds); this.down[ev.btn] = ev.t; }
       else { this.down[ev.btn] = null; this.onUp(ev, cmds); }
@@ -238,7 +242,7 @@ export class InputBuffer {
     // 5) Acción simple (o empezar a mantener).
     if (this.holdKeys.has(ev.btn)) {
       if (ev.btn === 'A') cmds.push({ type: 'jump' });
-      if (ev.btn === 'X') cmds.push({ type: 'guard' });
+      if (ev.btn === 'X') cmds.push({ type: 'guard', moving: this.stickMoving });
       // B golpea al instante (sin esperar a soltar); si se mantiene, al soltar sale el cargado.
       if (ev.btn === 'B') cmds.push({ type: 'move', key: 'B' });
       this.holding = { btn: ev.btn, t: ev.t };
@@ -251,7 +255,7 @@ export class InputBuffer {
   // Acción simple de cada botón. late = sale al soltar un "mantener" corto (A y X ya actuaron al apretar).
   simpleV2(btn, cmds, late) {
     if (btn === 'A') { if (!late) cmds.push({ type: 'jump' }); return; }
-    if (btn === 'X') { if (!late) cmds.push({ type: 'guard' }); return; }
+    if (btn === 'X') { if (!late) cmds.push({ type: 'guard', moving: this.stickMoving }); return; }
     if (btn === 'B') { cmds.push({ type: 'move', key: 'B' }); return; }
     if (btn === 'Y') cmds.push(this.moves.Y ? { type: 'move', key: 'Y' } : { type: 'interact' });
   }

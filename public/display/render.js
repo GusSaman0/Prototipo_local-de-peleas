@@ -168,7 +168,8 @@ export class Renderer {
         const x = lerp(p?.x, s.x, alpha), y = lerp(p?.y, s.y, alpha), z = lerp(p?.z, s.z, alpha);
         const last = this.lastPos.get(s.id);
         const step = last ? Math.hypot(x - last.x, z - last.z) : 0;
-        const moving = step > 0.003;
+        // Con la palanca suelta no corre aunque la posición interpolada todavía avance un poco.
+        const moving = s.in ? step > 0.0005 : (s.in === undefined && !m.ch?.controles && step > 0.003);
         const speed = dt > 0 ? step / dt : 0;
         this.lastPos.set(s.id, { x, z });
         m.group.position.set(x, y, z);

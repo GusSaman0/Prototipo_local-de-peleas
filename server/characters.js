@@ -113,7 +113,7 @@ function buildMoves(raw, fail, requireB = true) {
     if (!ABILITIES[m.ability]) fail(`habilidad desconocida "${m.ability}" en ${rawKey}`);
     const tipo = m.tipo || 'golpe';
     if (!config.attackTypes[tipo]) fail(`tipo "${tipo}" inválido en ${rawKey} (usa ${Object.keys(config.attackTypes).join(', ')})`);
-    const label = key.includes('hold:') ? keyLabel(key) : key;
+    const label = key.includes('hold:') || key.includes(':') ? keyLabel(key) : key;
     const params = { ...(m.params || {}), tipo, heavy: !!m.fuerte, interrupt: !!m.interrumpe, usaCarga: !!m.usaCarga };
     moves[key] = {
       key, label, ability: m.ability, name: m.name || m.ability, desc: m.desc || '', tipo, final: !!m.final, params,
@@ -142,10 +142,9 @@ function num(v, def, min, max) {
 }
 
 // Modelo 3D opcional (solo visual). Todos usan la malla base + biblioteca de animaciones; cambian textura, estilo y adornos.
-const BASE_GLB = 'assets/characters/base/base.glb';
 function modelo(c, file) {
   if (!c.modelo) return null;
-  const rel = String(c.modelo.archivo || BASE_GLB).replace(/^\/+/, '');
+  const rel = String(c.modelo.archivo || '').replace(/^\/+/, '');
   if (!existsSync(path.join(PUBLIC, rel))) throw new Error(`${file}: no existe public/${rel}`);
   const tex = c.modelo.textura || null;
   for (const t of [tex, ...Object.values(c.identidades || {}).map((d) => d.textura)].filter(Boolean)) {
@@ -153,7 +152,7 @@ function modelo(c, file) {
   }
   return {
     archivo: '/' + rel, textura: tex, estilo: c.modelo.estilo || 'spi', extras: c.modelo.extras || [], ancho: c.modelo.ancho || null,
-    animaciones: c.modelo.animaciones || {}, velocidades: c.modelo.velocidades || {},
+    animaciones: c.modelo.animaciones || {}, velocidades: c.modelo.velocidades || {}, biblioteca: c.modelo.biblioteca || null,
   };
 }
 
