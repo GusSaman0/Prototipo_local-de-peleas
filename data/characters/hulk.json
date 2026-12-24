@@ -67,10 +67,10 @@
         "cooldown": 3
       }
     },
-    "mantener B+girar": {
+    "A+X+Y+B": {
       "ability": "grab",
       "name": "Remolino",
-      "desc": "Mantén B y gira la palanca: toma a un jugador y gira golpeando a todos alrededor.",
+      "desc": "A, X, Y, B: toma al rival y gira golpeando a los de alrededor.",
       "tipo": "golpe",
       "interrumpe": true,
       "animSeq": [
@@ -102,49 +102,41 @@
         "cooldown": 9
       }
     },
-    "mantener B+Y": {
-      "ability": "zone",
-      "name": "Aplastar al frente",
-      "desc": "Golpea el piso frente a él: daña un área.",
-      "tipo": "area",
+    "Y+A": {
+      "ability": "leap",
+      "name": "Salto con impulso",
+      "desc": "Y y luego A: salta hacia delante con un impulso.",
+      "tipo": "golpe",
       "animSeq": [
         "hlk/power_2",
         "hlk/power_2_loop",
         "hlk/power_2_end"
       ],
       "params": {
-        "radius": 2.6,
-        "offset": 2.2,
-        "damage": 18,
-        "knockback": 10,
-        "stun": 0.5,
-        "shape": "shock",
-        "color": "#52b788",
-        "linger": 0.4,
-        "castTime": 0.3,
-        "cooldown": 6
+        "forwardOnly": true,
+        "forward": 13,
+        "jump": 8,
+        "cooldown": 3
       }
     },
     "Y+B": {
-      "ability": "blinkStrike",
-      "name": "Salto y regreso",
-      "desc": "Se lanza hacia delante, golpea y regresa.",
+      "ability": "rage",
+      "name": "Furia",
+      "desc": "Y y luego B: por 5 s pega 30 % más fuerte y corre 35 % más rápido.",
       "tipo": "golpe",
       "anim": "hlk/power_7",
       "params": {
-        "distance": 5,
-        "damage": 16,
-        "knockback": 11,
-        "radius": 2,
-        "returnAt": 0.55,
+        "duration": 5,
+        "damageMul": 1.3,
+        "speedMul": 1.35,
         "color": "#52b788",
-        "cooldown": 6
+        "cooldown": 15
       }
     },
-    "mantener Y+X": {
+    "X+mantener Y": {
       "ability": "grab",
       "name": "Arrastre",
-      "desc": "Mantén Y y aprieta X: toma al jugador, lo arrastra y lo remata.",
+      "desc": "X y luego mantén Y: toma al rival y lo arrastra para terminar golpeándolo.",
       "tipo": "golpe",
       "interrumpe": true,
       "animSeq": [
@@ -194,7 +186,6 @@
       "guard": "hlk_blocking",
       "guardHit": "hlk_pain_blocking",
       "charge": "hlk_attack_knockback1",
-      "hurt": "hlk_interact_hulk_victim_victim2",
       "spun": "hlk_interact_hulk_victim_victim10",
       "tied": "hlk_interact_hulk_victim_victim3",
       "held": "hlk_interact_hulk_victim_victim4",

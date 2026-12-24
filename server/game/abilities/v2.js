@@ -236,4 +236,21 @@ export const shove = {
   },
 };
 
-export const V2_ABILITIES = { blinkStrike, teleGrab, skyLaunch, swing, burst, shove };
+
+// Furia breve (Hulk Y›B): más fuerza y velocidad por unos segundos.
+// params: duration, damageMul, speedMul, color
+export const rage = {
+  start(sim, b, p) {
+    b.status.rage = p.duration ?? 5;
+    b.rageMul = p.damageMul ?? 1.3;
+    b.status.haste = Math.max(b.status.haste, p.duration ?? 5);
+    b.hasteMul = p.speedMul ?? 1.35;
+    sim.spawnArea({ shape: 'shock', color: p.color || '#52b788', x: b.x, y: b.y, z: b.z, radius: 1.8, linger: 0.4, owner: b.id });
+    sim.emit({ kind: 'rage', target: b.id });
+    b.action = { type: 'cast', t: 0, dur: 0.35, moveFactor: 0.3 };
+    return true;
+  },
+  update(sim, b, act, dt) { act.t += dt; return act.t >= act.dur; },
+};
+
+export const V2_ABILITIES = { blinkStrike, teleGrab, skyLaunch, swing, burst, shove, rage };

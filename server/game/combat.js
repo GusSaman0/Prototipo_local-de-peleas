@@ -66,6 +66,8 @@ export function applyHit(sim, att, t, hitIn) {
   hit = runPassive(sim, t, 'modifyIncoming', hit);
   // Modo jefe: el jefe pega más fuerte y casi no se deja mover ni aturdir.
   if (att?.boss && att !== t) hit = { ...hit, damage: (hit.damage || 0) * sim.cfg.boss.damageMul };
+  // Furia (Hulk Y›B): pega más fuerte mientras dure.
+  if (att && att !== t && att.status.rage > 0) hit = { ...hit, damage: (hit.damage || 0) * (att.rageMul || 1.3) };
   if (t.boss) hit = bossIncoming(sim.cfg.boss, hit, cb.knockback);
   // Piel de acero (Coloso final): indestructible, no se mueve ni se aturde.
   if (t.status.steel > 0) {
@@ -197,7 +199,7 @@ export function ko(sim, t, att) {
   sim.mode?.onKo?.(sim, t, att);
 }
 
-const TIMED = ['stun', 'slow', 'root', 'down', 'invuln', 'dr', 'evade', 'counter', 'cue', 'dodge', 'freeze', 'burn', 'haste', 'barrier', 'autoEvade', 'invisible', 'steel', 'reflect'];
+const TIMED = ['rage', 'stun', 'slow', 'root', 'down', 'invuln', 'dr', 'evade', 'counter', 'cue', 'dodge', 'freeze', 'burn', 'haste', 'barrier', 'autoEvade', 'invisible', 'steel', 'reflect'];
 
 export function freshStatus() {
   const s = { smoke: 0 };
