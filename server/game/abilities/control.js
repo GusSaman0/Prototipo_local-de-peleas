@@ -11,9 +11,10 @@ export const grab = {
       const dx = t.x - b.x, dz = t.z - b.z, d = Math.hypot(dx, dz);
       if (d - t.ch.radius > b.ch.radius + reach || d < 0.01) continue;
       const dot = (dx * b.face.x + dz * b.face.z) / d;
-      if (dot < 0.5) continue;
+      if (dot < 0.5 && !params.around) continue;   // around: el más cercano en cualquier dirección (mantener + girar)
       if (!best || d < best.d) best = { t, d };
     }
+    if (best && params.around) { const dx = best.t.x - b.x, dz = best.t.z - b.z; b.face = { x: dx / best.d, z: dz / best.d }; }
     const carry = !!(params.carry && best);
     b.action = { type: 'grab', t: 0, lockMove: !carry, moveFactor: carry ? (params.carry.moveFactor ?? 0.7) : 0, noCancel: !!best, target: best?.t.id ?? null, ticks: 0, dur: best ? (params.duration ?? 1.5) : 0.35 };
     if (best && params.hold !== false) {   // hold:false = solo jala (no inmoviliza)

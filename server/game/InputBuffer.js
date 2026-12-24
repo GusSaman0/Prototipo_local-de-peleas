@@ -142,11 +142,7 @@ export class InputBuffer {
   }
 
   onUp(ev, cmds) {
-    if (this.v2 && this.pending?.btn === ev.btn) {   // soltó antes de tiempo: secuencia normal o acción simple
-      const p = this.pending; this.pending = null;
-      if (p.fallback) cmds.push({ type: 'move', key: p.fallback }); else this.simpleV2(ev.btn, cmds, true);
-      return;
-    }
+    if (this.v2 && this.pending?.btn === ev.btn) { this.pending = null; return; }   // soltó antes: ya salió la versión corta
     if (this.consumed.has(ev.btn)) { this.consumed.delete(ev.btn); return; }
     if (this.holding?.btn === ev.btn) this.releaseHold(ev.t, cmds);
   }
@@ -157,7 +153,7 @@ export class InputBuffer {
     const dur = t - h.t;
     if (this.v2) {
       if (h.walked) return;                                    // Y mantenido para caminar
-      if (dur < this.cfg.holdThreshold) return this.simpleV2(h.btn, cmds, true);
+      if (dur < this.cfg.holdThreshold) return h.btn === 'B' ? undefined : this.simpleV2(h.btn, cmds, true);
       if (this.moves[`hold:${h.btn}`]) cmds.push({ type: 'move', key: `hold:${h.btn}`, charge: Math.min(1, (dur - this.cfg.holdThreshold) / (this.cfg.holdMax - this.cfg.holdThreshold)) });
       return;
     }
@@ -225,7 +221,12 @@ export class InputBuffer {
     }
     // 3) Secuencia que termina manteniendo este botón ("A+hold:B"): se decide al cumplir el tiempo o al soltar.
     const sh = this.seqHolds.find((q) => q.btn === ev.btn && this.prefixMatches(q.prefix));
-    if (sh) { this.pending = { key: sh.key, btn: ev.btn, t: ev.t, fallback: hit?.key || null }; return; }
+    if (sh) {
+      // Sale ya la versión corta (secuencia o acción simple); si se mantiene, la versión "mantener" la reemplaza.
+      this.pending = { key: sh.key, btn: ev.btn, t: ev.t, early: true };
+      if (hit) cmds.push({ type: 'move', key: hit.key }); else this.simpleV2(ev.btn, cmds, false);
+      return;
+    }
     // 4) Secuencia completa.
     if (hit) {
       cmds.push({ type: 'move', key: hit.key });
@@ -238,6 +239,8 @@ export class InputBuffer {
     if (this.holdKeys.has(ev.btn)) {
       if (ev.btn === 'A') cmds.push({ type: 'jump' });
       if (ev.btn === 'X') cmds.push({ type: 'guard' });
+      // B golpea al instante (sin esperar a soltar); si se mantiene, al soltar sale el cargado.
+      if (ev.btn === 'B') cmds.push({ type: 'move', key: 'B' });
       this.holding = { btn: ev.btn, t: ev.t };
       this.spinAcc = 0; this.spinLast = null;
       return;

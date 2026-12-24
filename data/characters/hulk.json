@@ -79,7 +79,8 @@
         "hlk/power_1_end"
       ],
       "params": {
-        "reach": 1.8,
+        "reach": 3,
+        "around": true,
         "duration": 2,
         "damage": 10,
         "ticks": 3,

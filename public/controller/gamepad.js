@@ -26,6 +26,18 @@ export class Gamepad {
   setEnabled(on) {
     this.enabled = on;
     if (!on) this.reset();
+    this.keepAwake(on);
+  }
+
+  // La pantalla no se apaga mientras se juega (si se apaga, el navegador corta la conexión).
+  async keepAwake(on) {
+    try {
+      if (on && !this.wake && navigator.wakeLock) {
+        this.wake = await navigator.wakeLock.request('screen');
+        this.wake.addEventListener('release', () => { this.wake = null; });
+        if (!this.wakeHook) { this.wakeHook = true; document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && this.enabled) this.keepAwake(true); }); }
+      } else if (!on && this.wake) { await this.wake.release(); this.wake = null; }
+    } catch { /* sin permiso o sin soporte: se ignora */ }
   }
 
   reset() {

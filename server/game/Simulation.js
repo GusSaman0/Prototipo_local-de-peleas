@@ -342,7 +342,7 @@ export class Simulation {
     // Una secuencia (o un golpe ya pasado su momento activo) puede cancelar la acción en curso.
     if (act) {
       const punchDone = act.type === 'punch' && act.t >= this.cfg.combat.punch.windup + this.cfg.combat.punch.active;
-      const canCancel = !act.noCancel && (isSequenceKey(cmd.key) || punchDone || cmd.key.startsWith('hold:'));
+      const canCancel = !act.noCancel && (isSequenceKey(cmd.key) || punchDone || cmd.key.includes('hold:'));
       if (!canCancel || (act.type === 'glide' && move.ability !== 'bombRun')) return;
     }
     if (b.cd[cmd.key] > 0) return;

@@ -8,6 +8,11 @@ export class Socket {
     this.retry = 0;
     this.closedByUser = false;
     this.connect();
+    // Al volver a la app (pantalla bloqueada, cambio de app) reconecta de inmediato en vez de esperar el reintento.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && !this.closedByUser && this.ws?.readyState !== 1 && this.ws?.readyState !== 0) { this.retry = 0; this.connect(); }
+    });
+    window.addEventListener('online', () => { if (this.ws?.readyState !== 1 && this.ws?.readyState !== 0) { this.retry = 0; this.connect(); } });
   }
 
   connect() {
@@ -21,7 +26,7 @@ export class Socket {
       if (this.ws !== ws) return;
       this.onStatus('closed', e.code);
       if (this.closedByUser || e.code === 4000) return; // 4000: otra pestaña tomó este jugador
-      const delay = Math.min(3000, 300 * 2 ** this.retry++);
+      const delay = Math.min(2000, 200 * 2 ** this.retry++);
       setTimeout(() => this.connect(), delay);
     };
   }

@@ -3,6 +3,7 @@ import { MSG, PHASE } from '/shared/protocol.js';
 import { Socket } from '/common/ws-client.js';
 import { DisplayUI } from './ui.js';
 import { Renderer } from './render.js';
+import { loadRig, LIBRARY } from '/common/rigged.js';
 
 let room = null;
 const infoById = new Map();
@@ -30,6 +31,9 @@ function handle(m) {
     case MSG.WELCOME:
       ui.setup(m);
       renderer.setCharacters(m.characters);
+      // Precarga de los modelos jugables desde el lobby: al empezar la partida ya están listos.
+      loadRig(LIBRARY);
+      for (const c of m.characters) if (c.jugable !== false && c.modelo?.archivo) loadRig(c.modelo.archivo);
       break;
     case MSG.ROOM:
       room = m;

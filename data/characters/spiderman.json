@@ -145,7 +145,8 @@
         "spm/power_18"
       ],
       "params": {
-        "reach": 2.2,
+        "reach": 3,
+        "around": true,
         "duration": 1.6,
         "damage": 6,
         "ticks": 2,

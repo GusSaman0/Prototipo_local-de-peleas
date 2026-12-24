@@ -6,7 +6,7 @@ import { FollowCamera } from './camera.js';
 import { Effects } from './effects.js';
 import { groundMaterial, tiledBoxGeometry, tiledMaterial } from '/common/models.js';
 
-const INTERP_DELAY_MS = 90; // ~3 estados a 30 Hz: suaviza el jitter del WiFi
+const INTERP_DELAY_MS = 70; // ~2 estados a 30 Hz: suaviza el jitter del WiFi sin retrasar de más
 
 export class Renderer {
   constructor(canvas, platesEl) {
