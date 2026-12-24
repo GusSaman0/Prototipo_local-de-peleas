@@ -124,7 +124,7 @@ export function createCharacterModel(ch, playerColor = null) {
       shieldG.visible = false; m.hasShield = false;   // el modelo trae su propio escudo (adorno)
       m.rig.root.rotation.y = Math.PI / 2;   // el modelo mira a +Z; el juego usa +X como "al frente"
       m.rig.material.transparent = true;
-      pivot.add(m.rig.root);
+      tilt.add(m.rig.root);   // dentro de tilt: en la pared se gira el cuerpo completo
       body.visible = visor.visible = false;
     }).catch((e) => { console.warn('No cargó el modelo de', ch.id, e); body.visible = visor.visible = true; });
   }
@@ -309,6 +309,8 @@ function poseRigged(m, s, time, dt, fx) {
   m.tilt.rotation.set(0, 0, 0);
   m.tilt.position.set(0, 0, 0);
   m.tilt.scale.set(1, 1, 1);
+  // En la pared: el cuerpo gira 90° (pies contra la pared, cabeza hacia arriba de la pared).
+  if (s.st === 'wall') { m.tilt.rotation.z = Math.PI / 2; m.tilt.position.set(m.r, m.r, 0); }
   m.rig.update(s, s.moving, dt, s.speed || 0, { down: !!(fx & FX.down), fly: !!(fx & FX.fly), stun: !!(fx & FX.stun), freeze: !!(fx & FX.freeze), root: !!(fx & FX.root), flash: !!(fx & FX.flash), guard: !!(fx & FX.guard), prep: !!(fx & FX.prep) });
   for (const e of m.rig.extras) if (e.shield) e.obj.visible = !(fx & FX.noShield) && s.st !== 'ko';
   const mat = m.rig.material;

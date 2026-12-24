@@ -60,6 +60,7 @@ export function moveBody(sim, b, dt) {
   b.x += b.vx * dt;
   b.z += b.vz * dt;
   b.bump = false;   // chocó con algo fijo (para el daño por choque, "slam")
+  b.bumpObj = null; b.bumpN = null;   // pared fija con la que chocó y su normal (Spiderman se pega a ella)
 
   for (const o of sim.objects.values()) {
     if (!isSolid(o)) continue;
@@ -79,6 +80,8 @@ export function moveBody(sim, b, dt) {
       b.x += push.x;
       b.z += push.z;
       b.bump = true;
+      const pl = Math.hypot(push.x, push.z);
+      if (pl > 1e-6) { b.bumpObj = o; b.bumpN = { x: push.x / pl, z: push.z / pl }; }
     }
   }
 

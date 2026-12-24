@@ -20,7 +20,8 @@
     "web"
   ],
   "interactDesc": [
-    "Y: recoger, cargar y lanzar objetos",
+    "Y en el aire: telaraña a los círculos blancos",
+    "Y en el piso: acerca un objeto o rival",
     "A en el aire: doble salto"
   ],
   "moves": {
@@ -54,18 +55,17 @@
         "cooldown": 0.8
       }
     },
-    "A+A+mantener A": {
+    "A+mantener A": {
       "ability": "swing",
       "name": "Columpiarse",
-      "desc": "Después del doble salto mantén A: se columpia hacia donde apuntes.",
+      "desc": "A y mantén A: se columpia mientras mantengas A; al soltar se suelta. Si choca con una pared, camina sobre ella (A otra vez para saltar).",
       "tipo": "golpe",
       "animSeq": [
-        "spm/power_10",
-        "spm/power_15"
+        "spm/power_15",
+        "spm/power_16|spm/power_15"
       ],
       "params": {
         "speed": 11,
-        "maxTime": 3,
         "cooldown": 1
       }
     },
@@ -133,10 +133,10 @@
         "cooldown": 5
       }
     },
-    "mantener Y+girar": {
+    "A+X+Y+B": {
       "ability": "grab",
       "name": "Giro y lanzamiento",
-      "desc": "Mantén Y y gira la palanca: agarra al rival, lo hace girar golpeando a los demás y lo lanza.",
+      "desc": "A, X, Y, B: toma al rival, lo hace girar y lo lanza.",
       "tipo": "golpe",
       "interrumpe": true,
       "animSeq": [
@@ -168,10 +168,10 @@
         "cooldown": 8
       }
     },
-    "Y+mantener X": {
+    "X en movimiento": {
       "ability": "rush",
       "name": "Impulso",
-      "desc": "Toma impulso con telarañas y se lanza al frente golpeando.",
+      "desc": "X mientras te mueves: toma impulso y se lanza.",
       "tipo": "golpe",
       "animSeq": [
         "spm/power_4",

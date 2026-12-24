@@ -245,7 +245,7 @@ export class Simulation {
       if (b.ch.controles === 2 && mag < 0.2 && b.onGround && !b.action && canAct && !b.slam) { b.vx = 0; b.vz = 0; }
       b.stickOn = canAct && mag > 0.2 && speed > 0;
       if (canAct && mag > 0.2 && (!b.action || !b.action.keepFace && b.action.type !== 'punch')) b.face = { x: mx / mag, z: -my / mag };
-    }
+    } else b.stickOn = mag > 0.2 && b.action?.type === 'wall';
 
     if (b.carryBody) {
       b.carryBody.t += dt;

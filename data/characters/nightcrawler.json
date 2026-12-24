@@ -190,10 +190,10 @@
       },
       "alMantener": true
     },
-    "girar+B": {
+    "A+X+Y+B": {
       "ability": "flurry",
       "name": "Giro de espadas",
-      "desc": "Da vueltas a la palanca y luego aprieta B: avanza girando con las espadas.",
+      "desc": "A, X, Y, B: avanza girando con las espadas.",
       "tipo": "golpe",
       "animSeq": [
         "ncw/power_4",

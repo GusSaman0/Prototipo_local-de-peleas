@@ -140,6 +140,7 @@ export const swing = {
   },
   update(sim, b, act, dt, p) {
     act.t += dt;
+    if (act.type === 'wall') return wallCrawl(sim, b, act, dt, p);
     const mag = Math.hypot(b.player.input.mx, b.player.input.my);
     if (mag > 0.3) b.face = { x: b.player.input.mx / mag, z: -b.player.input.my / mag };
     const sp = p.speed ?? 11;
@@ -149,11 +150,48 @@ export const swing = {
     const target = b.groundY + (p.height ?? 2.2) * (0.55 + 0.45 * Math.cos(phase * Math.PI * 2));
     b.vy = (target - b.y) * 8;
     b.webLine = { x: b.x + b.face.x * 3, y: b.y + 7, z: b.z + b.face.z * 3, t: 0.05 };
-    const end = (!b.player.held.A && act.t > 0.2) || act.t >= (p.maxTime ?? 3);
+    // Chocó con una pared fija y alta: se pega y camina sobre ella.
+    const o = b.bumpObj;
+    if (p.paredes !== false && o && !o.type.movable && o.type.h >= 1.5 && b.y < o.y + o.type.h - 0.3) {
+      act.type = 'wall'; act.wall = o.uid; act.n = { ...b.bumpN }; act.aUp = !b.player.held.A; act.loose = 0; act.wt = 0;
+      b.webLine = null; b.face = { x: -act.n.x, z: -act.n.z };
+      sim.emit({ kind: 'wall', target: b.id });
+      return false;
+    }
+    // Dura lo que se mantenga A (maxTime opcional).
+    const end = (!b.player.held.A && act.t > 0.2) || act.t >= (p.maxTime ?? Infinity);
     if (end) { b.vy = 3; b.webLine = null; }
     return end;
   },
 };
+
+// En la pared: la palanca hacia la pared sube, alejándose baja, de lado camina a lo largo. A salta lejos de la pared.
+// Arriba del todo se para encima; abajo vuelve al piso; si deja de tocar la pared, cae.
+function wallCrawl(sim, b, act, dt, p) {
+  const o = sim.objects.get(act.wall), n = act.n;
+  act.wt += dt;
+  if (!o || o.dead) return true;
+  const { mx, my } = b.player.input;
+  const sx = mx, sz = -my, along = sx * n.x + sz * n.z;
+  const climb = -along * (p.wallSpeed ?? 4);
+  const tx = (sx - along * n.x) * (p.wallSpeed ?? 4), tz = (sz - along * n.z) * (p.wallSpeed ?? 4);
+  b.face = { x: -n.x, z: -n.z };
+  b.vx = tx - n.x * 2; b.vz = tz - n.z * 2;             // empuja contra la pared para no despegarse
+  b.vy = climb - sim.cfg.physics.gravity * dt;          // sin gravedad (moveBody la suma después)
+  if (!b.player.held.A) act.aUp = true;
+  else if (act.aUp) {                                   // A otra vez: salta lejos de la pared
+    b.vx = n.x * 8; b.vz = n.z * 8; b.vy = 8; b.onGround = false;
+    return true;
+  }
+  const top = o.y + o.type.h;
+  if (b.y >= top - 0.15 && climb > 0) {                 // llegó arriba: se para encima
+    b.y = top; b.vy = 0; b.x -= n.x * (b.ch.radius + 0.5); b.z -= n.z * (b.ch.radius + 0.5); b.vx = b.vz = 0;
+    return true;
+  }
+  if (b.y <= b.groundY + 0.02 && climb < 0 && act.wt > 0.2) return true;   // bajó al piso
+  act.loose = b.bump ? 0 : act.loose + dt;
+  return act.loose > 0.12;                              // dejó de tocar la pared (orilla): cae
+}
 
 // Ráfaga de proyectiles hacia el enemigo más cercano al frente (Spiderman B›X: telarañas).
 // params: count, every, damage, speed, range, effect, color, shape

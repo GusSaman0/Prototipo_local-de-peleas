@@ -91,7 +91,7 @@ export function interact(sim, b) {
     return;
   }
 
-  if (can.has('web')) ranged(sim, b, { range: cfg.webRange, color: b.ch.lineColor, pullObjects: true, rescue: true });
+  if (can.has('web')) ranged(sim, b, { range: cfg.webRange, color: b.ch.lineColor, pullObjects: true, rescue: true, pullEnemies: b.ch.controles === 2 });
   else if (can.has('stretch')) ranged(sim, b, { range: cfg.stretchRange, color: b.ch.lineColor, pullObjects: true, rescue: true, liftOnRescue: true });
   else if (can.has('vault')) vault(sim, b);
 }
@@ -186,13 +186,16 @@ export const vaultAction = {
 function ranged(sim, b, opts) {
   const cfg = sim.cfg.interact;
   let best = null;
+  // Spiderman: en el aire prefiere los enganches (círculos blancos); en el piso, acercar objetos o rivales.
+  const air = !b.onGround;
+  const pref = (kind) => (kind === 'grapple' ? (air ? 0.4 : 3) : air ? 2 : 1);
   const consider = (kind, ref, px, pz, dist) => {
     if (dist > opts.range) return;
     const dx = px - b.x, dz = pz - b.z;
     const dl = Math.hypot(dx, dz) || 1;
     const dot = (dx * b.face.x + dz * b.face.z) / dl;
     if (dot < cfg.webCone) return;
-    const score = dist / dot;
+    const score = (dist / dot) * pref(kind);
     if (!best || score < best.score) best = { kind, ref, score };
   };
   for (const o of sim.objects.values()) {
@@ -204,6 +207,13 @@ function ranged(sim, b, opts) {
     for (const t of sim.bodies.values()) {
       if (t === b || t.hidden || t.ko || !(t.status.down > 0)) continue;
       consider('rescue', t, t.x, t.z, Math.hypot(t.x - b.x, t.z - b.z));
+    }
+  }
+  if (opts.pullEnemies) {
+    for (const t of sim.bodies.values()) {
+      if (t === b || t.hidden || t.ko || t.out || t.status.down > 0 || !isEnemy(sim, b, t) || t.status.invuln > 0) continue;
+      const d = Math.hypot(t.x - b.x, t.z - b.z);
+      if (d > 1.6) consider('enemy', t, t.x, t.z, d);
     }
   }
   if (!best) return;
@@ -231,6 +241,14 @@ function ranged(sim, b, opts) {
     r.vx = (dx / d) * speed; r.vz = (dz / d) * speed; r.vy = 4;
     b.webLine = { x: r.x, y: r.y + r.type.h / 2, z: r.z, t: 0.3 };
     if (r.type.pickup && !b.carry) carry(b, r, 'over');
+  } else if (best.kind === 'enemy') {   // jala al rival hacia él (queda aturdido un instante)
+    const dx = b.x - r.x, dz = b.z - r.z;
+    const d = Math.hypot(dx, dz) || 1;
+    const sp = Math.min(13, (d - b.ch.radius - r.ch.radius - 0.4) * 3.2);
+    r.vx = (dx / d) * sp; r.vz = (dz / d) * sp; r.vy = 3;
+    r.status.stun = Math.max(r.status.stun, 0.5);
+    b.webLine = { x: r.x, y: r.y + 1, z: r.z, t: 0.3 };
+    sim.emit({ kind: 'webPull', target: r.id, by: b.id });
   } else {
     const dx = b.x - r.x, dz = b.z - r.z;
     const d = Math.hypot(dx, dz) || 1;

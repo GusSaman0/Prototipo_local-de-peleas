@@ -205,7 +205,7 @@ export class RigAnimator {
     if (flags.flash) t.hitT = 0.35; else t.hitT = Math.max(0, t.hitT - dt);
     // Final de una habilidad con [inicio, bucle, final]: el final se ve al terminar la acción.
     if (t.prevMove && (!s.mv || s.mv !== t.prevMove.key) && t.prevMove.end && has(clipName(t.prevMove.end))) t.tail = { clip: clipName(t.prevMove.end), left: Math.min(0.9, this.clips.get(clipName(t.prevMove.end)).duration) };
-    const mv = st && !['idle', 'air', 'guard', 'ko', 'held', 'select', 'ready', 'start'].includes(st) && s.mv ? this.moves[s.mv] : null;
+    const mv = st && !['idle', 'air', 'guard', 'ko', 'held', 'select', 'ready', 'start', 'wall'].includes(st) && s.mv ? this.moves[s.mv] : null;
     t.prevMove = mv ? { key: s.mv, end: mv.animSeq?.[2] } : null;
     if (mv || st === 'ko' || st === 'held') t.tail = null;
     if (st === 'ko') { key = 'ko'; clip = A.ko; once = true; }
@@ -215,6 +215,7 @@ export class RigAnimator {
       if (clip === A.select) { key = 'select'; once = false; }
     }
     else if (st === 'held') { key = 'held'; clip = A.held; }
+    else if (st === 'wall') { key = 'wall'; clip = has(A.wall) ? A.wall : A.walk || A.run; }   // caminando sobre la pared
     else if (flags.down) { key = 'down'; clip = A.down; once = true; }
     else if (st === 'guard') { key = t.hitT > 0 ? 'guardHit' : 'guard'; clip = t.hitT > 0 && has(A.guardHit) ? A.guardHit : A.guard; once = true; }
     else if (mv) {
@@ -222,8 +223,12 @@ export class RigAnimator {
       if (mv.anims?.length) clip = clipName(mv.anims[(s.ci ?? 0) % mv.anims.length]);
       else if (seq) {
         const c0 = clipName(seq[0]), d0 = has(c0) ? this.clips.get(c0).duration / this.speedOf(c0) : 0;
-        clip = (s.at ?? 0) < d0 || !seq[1] ? c0 : clipName(seq[1]);
-        once = clip === c0;
+        if ((s.at ?? 0) < d0 || !seq[1]) clip = c0;
+        else if (seq[1].includes('|')) {   // bucle alternado "a|b" (columpio de Spiderman: power_15 y power_16)
+          const parts = seq[1].split('|').map(clipName), dl = has(parts[0]) ? this.clips.get(parts[0]).duration : 0.8;
+          clip = parts[Math.floor(((s.at ?? 0) - d0) / dl) % parts.length];
+        } else clip = clipName(seq[1]);
+        once = clip === c0 || seq[1]?.includes('|');
       } else clip = clipName(mv.anim);
       if (!has(clip)) clip = A.move || A.idle;
       key = 'mv:' + s.mv + ':' + clip + ':' + (s.ci ?? '');
@@ -248,6 +253,7 @@ export class RigAnimator {
     this.lastAt = s.at ?? 0;
     if (key !== this.state || clip !== this.clipNow || restarted) this.playV2(key, clip, once);
     if (this.current && key === 'run') this.current.timeScale = Math.max(0.7, Math.min(1.5, speed / 6));
+    if (this.current && key === 'wall') this.current.timeScale = moving ? 1 : 0;
     if (this.extras.flames) this.extras.flames.tick(dt);
     if (!flags.freeze) this.mixer.update(dt);
   }

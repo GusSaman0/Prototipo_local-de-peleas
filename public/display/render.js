@@ -190,7 +190,7 @@ export class Renderer {
         const last = this.lastPos.get(s.id);
         const step = last ? Math.hypot(x - last.x, z - last.z) : 0;
         // Con la palanca suelta no corre aunque la posición interpolada todavía avance un poco.
-        const moving = s.in ? step > 0.0005 : (s.in === undefined && !m.ch?.controles && step > 0.003);
+        const moving = s.st === 'wall' ? !!s.in : s.in ? step > 0.0005 : (s.in === undefined && !m.ch?.controles && step > 0.003);
         const speed = dt > 0 ? step / dt : 0;
         this.lastPos.set(s.id, { x, z });
         m.group.position.set(x, y, z);
