@@ -106,6 +106,7 @@ export const diveStrike = {
         applyHit(sim, b, t, {
           damage: params.damage ?? 12, dir: { x: dx / (d || 1), z: dz / (d || 1) }, knockback: params.knockback ?? 5, lift: 3,
           knockdownChance: params.knockdown ?? 1, tipo: params.tipo ?? 'area', heavy: true, from: { x: b.x, z: b.z },
+          stun: params.stun, effect: params.effect, interrupt: params.stun ? true : undefined,
         });
       }
       for (const o of sim.objects.values()) {

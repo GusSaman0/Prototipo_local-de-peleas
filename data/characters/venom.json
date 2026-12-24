@@ -1,0 +1,220 @@
+{
+  "id": "venom",
+  "name": "Venom",
+  "color": "#3d405b",
+  "radius": 0.55,
+  "height": 2.1,
+  "controles": 2,
+  "stats": {
+    "hp": 1400,
+    "fuerza": 9,
+    "velocidad": 7,
+    "resistencia": 9,
+    "agilidad": 6,
+    "distancia": 6,
+    "defensa": 7
+  },
+  "interact": [
+    "pickup",
+    "grab",
+    "climb"
+  ],
+  "interactDesc": [
+    "Y: recoger y lanzar objetos",
+    "Y moviéndote: sprint",
+    "Mantén Y con la palanca: caminar"
+  ],
+  "lineColor": "#e9ecef",
+  "moves": {
+    "B": {
+      "ability": "punch",
+      "name": "Golpe básico",
+      "desc": "Cadena de golpes del simbionte.",
+      "tipo": "golpe",
+      "anims": [
+        "ven/attack_heavy1",
+        "ven/attack_light1",
+        "ven/attack_light2",
+        "ven/attack_light3",
+        "ven/attack_popup1"
+      ]
+    },
+    "mantener B": {
+      "ability": "charge",
+      "name": "Golpe cargado",
+      "desc": "Mantén B y suelta.",
+      "tipo": "golpe",
+      "fuerte": true,
+      "anim": "ven/attack_knockback2",
+      "params": {
+        "mode": "melee",
+        "minDamage": 12,
+        "maxDamage": 27,
+        "knockback": 13,
+        "knockdownChance": 0.35,
+        "cooldown": 0.8
+      }
+    },
+    "X+B": {
+      "ability": "strike",
+      "name": "Desorientar",
+      "desc": "X y luego B: deja al rival desorientado.",
+      "tipo": "golpe",
+      "animSeq": [
+        "ven/attack_stun1",
+        "ven/attack_stun2"
+      ],
+      "params": {
+        "windup": 0.3,
+        "active": 0.15,
+        "recovery": 0.5,
+        "damage": 10,
+        "knockback": 1,
+        "lift": 0,
+        "stun": 1.6,
+        "effect": {
+          "slow": 2
+        },
+        "reachMul": 1.25,
+        "cooldown": 5
+      }
+    },
+    "A+B": {
+      "ability": "diveStrike",
+      "name": "Salto y ataque",
+      "desc": "A y luego B: salta y cae sobre el rival.",
+      "tipo": "area",
+      "animSeq": [
+        "ven/attack_trip1",
+        "ven/attack_trip2"
+      ],
+      "params": {
+        "jump": 8,
+        "forward": 4,
+        "radius": 2,
+        "damage": 14,
+        "knockback": 8,
+        "cooldown": 4
+      }
+    },
+    "Y+B": {
+      "ability": "diveStrike",
+      "name": "Salto aturdidor",
+      "desc": "Y y luego B: salta y aturde al rival al caer.",
+      "tipo": "area",
+      "anim": "ven/power_13",
+      "params": {
+        "jump": 9,
+        "forward": 3.5,
+        "radius": 2.2,
+        "damage": 10,
+        "knockback": 2,
+        "knockdown": 0,
+        "stun": 1.5,
+        "cooldown": 7
+      }
+    },
+    "Y+X+A+B": {
+      "ability": "possess",
+      "name": "Control del simbionte",
+      "desc": "Y, X, A, B frente a un rival: lo controlas 6 s; muévelo y ataca con él. Si golpean a Venom, lo suelta.",
+      "tipo": "golpe",
+      "interrumpe": true,
+      "animSeq": [
+        "ven/power_2",
+        "ven/power_2_loop",
+        "ven/power_2_end"
+      ],
+      "params": {
+        "reach": 2.6,
+        "duration": 6,
+        "cooldown": 18
+      }
+    },
+    "A+mantener A": {
+      "ability": "swing",
+      "name": "Columpiarse",
+      "desc": "A y mantén A: se columpia hasta 7 s; al soltar se suelta.",
+      "tipo": "golpe",
+      "animSeq": [
+        "ven/power_15",
+        "ven/power_16|ven/power_15"
+      ],
+      "params": {
+        "speed": 11,
+        "maxTime": 7,
+        "paredes": false,
+        "cooldown": 1
+      }
+    },
+    "Y en movimiento": {
+      "ability": "sprint",
+      "name": "Sprint",
+      "desc": "Y moviéndote: corre muy rápido unos segundos.",
+      "tipo": "golpe",
+      "animSeq": [
+        "ven/power_3",
+        "ven/power_3_loop",
+        "ven/power_3_end"
+      ],
+      "params": {
+        "duration": 2.5,
+        "speedMul": 1.7,
+        "cooldown": 4
+      }
+    }
+  },
+  "modelo": {
+    "archivo": "/assets/characters/venom/venom.glb",
+    "animaciones": {
+      "idle": "ven_idle",
+      "run": "ven_run",
+      "walk": "ven_walk",
+      "jump": "ven_jump_start",
+      "doubleJump": "ven_jumpdouble_start",
+      "guard": "ven_blocking",
+      "guardHit": "ven_pain_blocking",
+      "charge": "ven_attack_knockback1",
+      "hurt": "ven_victim1",
+      "spun": "ven_victim2",
+      "tied": "ven_victim2",
+      "held": "ven_victim2",
+      "down": "ven_death_gen@1.1",
+      "ko": "ven_death_gen@1.1",
+      "select": "ven_menu_idle",
+      "ready": "ven_menu_action",
+      "start": "ven_menu_goodbye",
+      "bored": [
+        "ven_bored_1_1",
+        "ven_bored_1_2",
+        "ven_bored_1_3"
+      ]
+    }
+  },
+  "icono": "/assets/icons/venom.png",
+  "sonidos": {
+    "esfuerzo": [
+      "effort_01.mp3",
+      "effort_02.mp3",
+      "effort_03.mp3"
+    ],
+    "dano": [
+      "hurt_01.mp3",
+      "hurt_02.mp3"
+    ],
+    "muerte": [
+      "death_01.mp3"
+    ],
+    "habilidad": [
+      "special_01.mp3",
+      "special_02.mp3"
+    ],
+    "final": [
+      "final_01.mp3"
+    ],
+    "rugido": [
+      "roar_01.mp3"
+    ]
+  },
+  "voz": "Doble, grave y siseante."
+}

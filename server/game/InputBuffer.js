@@ -60,6 +60,7 @@ export class InputBuffer {
     if (this.v2) {
       // Botones con algo "mantenido" (carga, mantener+otro, mantener+girar): al apretarlos se espera a ver si se mantienen.
       for (const k of Object.keys(moves)) { const m = k.match(/^hold:([ABXY])/); if (m) this.holdKeys.add(m[1]); }
+      this.holdKeys.add('Y');   // Y siempre se "mantiene": mantenida con la palanca = caminar; la acción simple sale al soltar
       this.holdThen = this.holdThen.filter((h) => h.then !== 's');
       this.spinKeys = new Set(Object.keys(moves).filter((k) => /^hold:[ABXY]\+spin$/.test(k)).map((k) => k[5]));
       // "A+hold:B": prefijo de secuencia + botón mantenido.
@@ -163,6 +164,7 @@ export class InputBuffer {
     this.holding = null;
     const dur = t - h.t;
     if (this.v2) {
+      if (h.walked && dur < this.cfg.holdThreshold && this.moves['Y:move']) return void cmds.push({ type: 'move', key: 'Y:move' });   // toque de Y moviéndose (Venom: sprint)
       if (h.walked) return;                                    // Y mantenido para caminar
       if (dur < this.cfg.holdThreshold) return h.btn === 'B' ? undefined : this.simpleV2(h.btn, cmds, true);
       if (this.moves[`hold:${h.btn}`]) cmds.push({ type: 'move', key: `hold:${h.btn}`, charge: Math.min(1, (dur - this.cfg.holdThreshold) / (this.cfg.holdMax - this.cfg.holdThreshold)) });
@@ -285,6 +287,7 @@ export class InputBuffer {
       return;
     }
     if (btn === 'B') { cmds.push({ type: 'move', key: 'B' }); return; }
+    if (btn === 'Y' && this.moves['Y:move'] && this.stickMoving) { cmds.push({ type: 'move', key: 'Y:move' }); return; }   // Venom: sprint
     if (btn === 'Y') cmds.push(this.moves.Y ? { type: 'move', key: 'Y' } : { type: 'interact' });
   }
 

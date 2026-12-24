@@ -145,6 +145,11 @@ export class RigAnimator {
     for (const idt of Object.values(ch?.identities || {})) loadTexture(idt.textura);   // precarga
     this.mixer = new THREE.AnimationMixer(this.root);
     this.clips = new Map(clipsFor(modelo.archivo, gltf, lib).map((c) => [c.name, c]));
+    // "clip@t": el clip recortado hasta t segundos (p. ej. una caída cuyo último cuadro vuelve a estar de pie).
+    for (const v of Object.values(modelo.animaciones || {}).flat()) {
+      const m = typeof v === 'string' && v.match(/^(.+)@([\d.]+)$/);
+      if (m && this.clips.has(m[1]) && !this.clips.has(v)) { const c = this.clips.get(m[1]).clone(); c.name = v; c.trim(0, +m[2]); c.duration = +m[2]; this.clips.set(v, c); }
+    }
     this.anims = { ...DEFAULTS, ...(STYLES[modelo.estilo] || STYLES.spi), ...(modelo.animaciones || {}) };
     this.moves = ch?.moves || {};
     this.current = null;
@@ -253,13 +258,20 @@ export class RigAnimator {
       const seatAt = (this.modelo.alturaAsiento ?? 1.9) * (this.root.scale.y / this.baseScale);
       sitOff = ((s.eh ?? seatAt) - seatAt) * Math.min(1, t.sitT / Math.max(0.1, d));
     }
+    else if (Array.isArray(A.bored) && t.idleT >= (this.modelo.esperaTras ?? 6) && has(A.bored[0])) {
+      // Espera (Venom): las poses de aburrido en orden; luego repite desde la segunda.
+      const seq = A.bored.filter(has), ds = seq.map((c) => this.clips.get(c).duration);
+      let tt = t.idleT - (this.modelo.esperaTras ?? 6), i = 0;
+      while (tt >= ds[i]) { tt -= ds[i]; i++; if (i >= seq.length) i = Math.min(1, seq.length - 1); }
+      key = 'bored' + i; clip = seq[i]; once = true;
+    }
     else { key = 'idle'; clip = A.idle; }   // sin frenón ni pose de espera larga: al soltar, idle de inmediato
     t.sitT = s.es === 2 ? (t.sitT || 0) + dt : 0;
     this.root.position.y = this.baseY + sitOff;   // (recenter puede subirlo después)
     // Relojes: tiempo corriendo (para el frenón) y tiempo quieto (para la pose de espera larga).
     t.runT = key === 'run' ? t.runT + dt : key === 'stop' ? 0 : key === 'walk' ? 0 : t.runT * (key === 'idle' ? 0 : 1);
     if (t.stopT > 0) t.stopT -= dt;
-    t.idleT = key === 'idle' || key === 'idleLong' ? t.idleT + dt : 0;
+    t.idleT = key === 'idle' || key === 'idleLong' || key.startsWith('bored') ? t.idleT + dt : 0;
     if (!has(clip)) clip = A.idle;
     const restarted = (s.at ?? 0) + 0.02 < this.lastAt && key.startsWith('mv:');
     this.lastAt = s.at ?? 0;

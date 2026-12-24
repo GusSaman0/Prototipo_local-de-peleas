@@ -219,6 +219,15 @@ Modo coliseo, mapas elaborados, voces y efectos de audio, animaciones propias de
 - Y: con un rival en el piso cerca lo ataca y recupera como vida el daño que hace (`clawDrain`); si hay un objeto, lo toma; si no, dash. Mantener Y atrapado o inmovilizado: se suelta (`escape`).
 - `"espera"`: quieto 4 s, junto a una pared se recarga (`lean`) y junto a un objeto de 0.7 a 1.35 m se sienta de espaldas a él (`sit`, luego `sitLoop`). El estado lleva `es` (1 pared, 2 sentado).
 
+## Venom
+
+- B cadena de golpes; mantener B carga; X›B aturde y frena; A›B barrida; Y›B golpe al piso.
+- Y tocada moviéndose = sprint (2.5 s); Y mantenida con la palanca = caminar (ahora igual para todos).
+- A›mantener A = columpio como Spiderman, máximo 7 s y sin pegarse a paredes.
+- Y›X›A›B = controla 6 s al rival de enfrente (2.6 m): su palanca y botones pasan al teléfono de Venom, ataca a sus propios aliados y su teléfono avisa. Venom queda quieto; si lo golpean, lo suelta. No sirve con aliados ni con Ultron; con drones sí.
+- Pose de aburrido tras 6 s quieto. Caída y KO = death_gen (recortado para que no se levante: `"clip@t"` en animaciones).
+- Prueba: /home/user/scripts/t13.mjs (fuera del repo).
+
 ## Opciones de pantalla
 
 En la pausa (P) de la PC: mostrar u ocultar los avisos de arriba (también con la tecla T; vienen ocultos) y el marcador. En el teléfono, en Salir: mostrar u ocultar el ping. Se recuerdan en cada navegador.

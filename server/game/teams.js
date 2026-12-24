@@ -5,5 +5,9 @@ export function sameTeam(sim, a, b) {
 
 // ¿t es un rival válido para b? (sirve para apuntar, zonas y búsquedas de objetivo)
 export function isEnemy(sim, b, t) {
-  return t !== b && !sameTeam(sim, b, t);
+  if (t === b) return false;
+  // Controlado por Venom: ataca a todos menos a Venom y a su equipo.
+  const ctl = b.controlledBy != null && sim.bodies.get(b.controlledBy);
+  if (ctl) return t !== ctl && !sameTeam(sim, ctl, t);
+  return !sameTeam(sim, b, t);
 }

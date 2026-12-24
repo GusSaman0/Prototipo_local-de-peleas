@@ -9,7 +9,7 @@ const FX = {
   slow: 1, root: 2, down: 4, invuln: 8, dodge: 16, prep: 32, glide: 64, flash: 128, hidden: 256, smoke: 512, stun: 1024,
   guard: 2048, dr: 4096, evade: 8192, counter: 16384, cue: 32768, ready: 65536, noShield: 131072,
   freeze: 1 << 18, burn: 1 << 19, barrier: 1 << 20, fly: 1 << 21, haste: 1 << 22, autoEvade: 1 << 23, invisible: 1 << 24,
-  steel: 1 << 25, reflect: 1 << 26,
+  steel: 1 << 25, reflect: 1 << 26, ctl: 1 << 27,
 };
 export { FX };
 
@@ -323,6 +323,7 @@ function poseRigged(m, s, time, dt, fx) {
   else if (fx & FX.steel) { mat.emissive.set('#5f86b0'); mat.emissiveIntensity = 0.12 + 0.1 * Math.max(0, Math.sin(time * 6)); }        // Coloso indestructible
   else if (fx & FX.reflect) { mat.emissive.set('#ffb347'); mat.emissiveIntensity = 0.35 + 0.25 * Math.abs(Math.sin(time * 14)); }   // La Mole reflejando
   else if (s.fm === 'fuego') { mat.emissive.set('#ff5a00'); mat.emissiveIntensity = 0.8 + 0.2 * Math.sin(time * 20); }    // Antorcha en llamas
+  else if (fx & FX.ctl) { mat.emissive.set('#5b2a9e'); mat.emissiveIntensity = 0.2 + 0.15 * Math.abs(Math.sin(time * 5)); }   // controlado por Venom
   else { mat.emissive.set('#000000'); mat.emissiveIntensity = 0; }
   // Acero: el material se vuelve metálico mientras dure.
   const steel = !!(fx & FX.steel);

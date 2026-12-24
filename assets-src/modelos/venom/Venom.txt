@@ -1,0 +1,78 @@
+Venom
+HP 1400
+Fuerza
+9/10
+
+Velocidad
+7/10
+
+Resistencia
+9/10
+
+Agilidad
+6/10
+
+Ataque a distancia
+6/10
+
+Defensa
+7/10
+
+Animaciones y habilidades
+Idle selector de personaje
+-menu_action
+-menu_idle (loop)
+Inicio partida
+-menu_goodbye
+Idle
+-idle
+Jump
+-jump_start+jumpdouble_start
+
+(A+pressA)-power_15+poer_16
+se logra columpiar por 7 segundos
+
+Run (palanca)
+-run
+
+(palanca + Y)
+-walk
+
+Attacks
+(B)-attack_heavy / attack_light / attack_light2 / attack_light3 /Attack_popup1
+golpe basico
+
+(press B)-attack_knoback1(loop)
+-attack_knoback2
+golpe fuerte cargado
+
+(press X) -blocking
+(daño mientras presionas X) -pain_blocking
+bloquea
+
+(X+B)-attack_stun1+attack_stun2
+desorienta un jugador
+
+(A+B)-attack_trip1/attacktrip2
+Salta y ataca un jugador
+
+(Y+B)-power_13
+Salta y aturde un jugador
+
+(Y+X+A+B)-power_2
+toma el control de un jugador por 6 segundos, empieza a moverlo y a atacar
+Siendo atacado
+
+(movimiento + Y) -power_3+power_3_loop+power_3_end
+Sprint
+
+Animaciones de personajes empezando a ser controlados
+victim1,2
+
+si recibe daño fuerte
+-death_gen
+
+Esperando
+-bored_1_1
+-bored_1_2
+-bored_1_3

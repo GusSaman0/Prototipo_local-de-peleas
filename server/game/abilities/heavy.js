@@ -109,7 +109,7 @@ export const strike = {
         sim.spawnArea({ shape: p.shape || 'shock', color: p.color || '#ffd166', x: b.x, y: b.groundY, z: b.z, radius: r, linger: 0.35, owner: b.id });
         act.done = true;
       } else {
-        meleeHit(sim, b, act, { reach: stat(sim, b, 'reach') * (p.reachMul ?? 1.2), arc: p.arc ?? 0.3, damage: dmg, knockback: p.knockback ?? 8, lift: p.lift ?? 3, stun: p.stun, forceDown: p.forceDown, downTime: p.downTime, slam: p.slam, tipo: p.tipo ?? 'golpe', heavy: true, interrupt: true });
+        meleeHit(sim, b, act, { reach: stat(sim, b, 'reach') * (p.reachMul ?? 1.2), arc: p.arc ?? 0.3, damage: dmg, knockback: p.knockback ?? 8, lift: p.lift ?? 3, stun: p.stun, effect: p.effect, forceDown: p.forceDown, downTime: p.downTime, slam: p.slam, tipo: p.tipo ?? 'golpe', heavy: true, interrupt: true });
         if (act.t >= w + a) act.done = true;
       }
     }

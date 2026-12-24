@@ -15,6 +15,17 @@ import { runPassive, initPassive } from './passives/index.js';
 
 const SPECIAL_ACTIONS = { zip: zipAction, vault: vaultAction, dodge: dodgeAction };
 
+// Jugador "títere": conserva los datos del original pero toma las entradas de otro (src) o ninguna.
+const NO_HELD = Object.freeze({ A: false, B: false, X: false, Y: false });
+function puppetPlayer(base, src) {
+  const o = Object.create(base);
+  Object.defineProperty(o, 'held', { get: () => (src ? src.held : NO_HELD), set() {} });
+  Object.defineProperty(o, 'input', { get: () => (src ? src.input : { mx: 0, my: 0 }), set() {} });
+  o.drainEvents = () => (src ? src.drainEvents() : []);
+  o.setInput = () => {};
+  return o;
+}
+
 export class Simulation {
   constructor({ characters, objectTypes, map, config, players, onEvent, mode = 'arena', teams = null }) {
     this.chars = characters;
@@ -135,9 +146,17 @@ export class Simulation {
     this.timers = this.timers.filter((x) => x.t > 0);
 
     for (const b of this.bodies.values()) {
-      const p = b.player.npc ? b.player : players.get(b.id);
+      let p = b.player.npc ? b.player : players.get(b.id);
       if (!p) { this.removeBody(b.id); continue; }
-      this.updateBody(b, p, dt, now);
+      // Venom controlando a otro: el controlado usa las entradas del teléfono de Venom y Venom no recibe ninguna.
+      let puppet = null;
+      if (b.controlledBy != null) {
+        const c = this.bodies.get(b.controlledBy);
+        const cp = c && (c.player.npc ? c.player : players.get(c.id));
+        if (cp) { p.drainEvents(); puppet = puppetPlayer(p, cp); }
+      } else if (b.possessing != null) puppet = puppetPlayer(p, null);
+      if (puppet) { const real = b.player; b.player = puppet; try { this.updateBody(b, puppet, dt, now); } finally { b.player = real; } }
+      else this.updateBody(b, p, dt, now);
     }
     separateBodies(this);
     updateObjects(this, dt);
@@ -220,6 +239,12 @@ export class Simulation {
         if (b.action === a) { b.action = null; if (a.type === 'guard' || a.type === 'elastic') { b.guarding = false; b.guardReflect = false; b.guardRepel = 0; } }
       }
     }
+    // Venom: si su acción de control terminó por cualquier vía (derribado, congelado…), el rival recupera el control.
+    if (b.possessing != null && b.action?.type !== 'possess') {
+      const t = this.bodies.get(b.possessing); b.possessing = null;
+      if (t && t.controlledBy === b.id) { t.controlledBy = null; t.input.reset(); this.emit({ kind: 'possessEnd', target: t.id, by: b.id }); }
+    }
+    if (b.controlledBy != null && this.bodies.get(b.controlledBy)?.possessing !== b.id) b.controlledBy = null;
 
     // Movimiento con el joystick (x = derecha, z = hacia la cámara; arriba en el joystick = alejarse)
     const lock = b.action?.lockMove;
@@ -792,6 +817,7 @@ export class Simulation {
       if (s.invisible > 0) fx |= 1 << 24;
       if (s.steel > 0) fx |= 1 << 25;
       if (s.reflect > 0) fx |= 1 << 26;
+      if (b.controlledBy != null) fx |= 1 << 27;   // controlado por Venom
       const e = {
         id: b.id, c: b.ch.id, x: r(b.x), y: r(b.y), z: r(b.z), a: r(Math.atan2(b.face.z, b.face.x)), gy: r(b.groundY),
         hp: Math.ceil(b.hp), mhp: b.maxHp, st: b.ko ? 'ko' : b.heldBy != null ? 'held' : b.action?.type || (b.carryBody ? 'carryBody' : b.onGround ? 'idle' : 'air'),

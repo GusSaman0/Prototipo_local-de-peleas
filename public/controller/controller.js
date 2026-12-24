@@ -119,6 +119,10 @@ function handle(m) {
       if (m.kind === 'win') showWin(m);
       if (m.kind === 'blocked' && m.target === creds?.playerId) flashNote(m.why === 'noObject' ? 'No hay un objeto cerca' : 'Con la bandera no puedes usar eso');
       if (m.kind === 'identity' && m.target === creds?.playerId) flashNote(m.name);
+      if (m.kind === 'possess' && m.target === creds?.playerId) { navigator.vibrate?.([60, 40, 60]); flashNote(`¡Venom te controla! (${m.dur ?? 6} s)`); }
+      if (m.kind === 'possess' && m.by === creds?.playerId) flashNote('Controlas a tu rival: muévelo y ataca');
+      if (m.kind === 'possessEnd' && m.target === creds?.playerId) flashNote('Recuperaste el control');
+      if (m.kind === 'possessEnd' && m.by === creds?.playerId) flashNote('Soltaste al rival');
       if (m.kind === 'lives' && m.target === creds?.playerId) flashNote(m.n ? `Te quedan ${m.n} ${m.n === 1 ? 'vida' : 'vidas'}` : 'Sin vidas: quedaste fuera');
       audio.onEvent(m, creds?.playerId, me?.characterId);
       break;

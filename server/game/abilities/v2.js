@@ -1,5 +1,5 @@
 // Habilidades de la Fase 7 (Spiderman, Hulk y Nightcrawler con controles 2). Todo número sale de params (JSON).
-import { applyHit, isTargetable, stat } from '../combat.js';
+import { applyHit, isTargetable, stat, cancelAction } from '../combat.js';
 import { isEnemy } from '../teams.js';
 import { meleeHit } from './melee.js';
 import { aimAssist } from './projectiles.js';
@@ -316,4 +316,46 @@ export const escape = {
   update(sim, b, act, dt) { act.t += dt; return act.t >= 0.85; },
 };
 
-export const V2_ABILITIES = { blinkStrike, teleGrab, skyLaunch, swing, burst, shove, rage, clawDrain, escape };
+// Venom Y›X›A›B: toma el control del rival de enfrente por unos segundos. El jugador de Venom lo mueve y ataca con él
+// (Simulation pasa sus entradas al cuerpo controlado); Venom queda quieto y si lo golpean o lo derriban, lo suelta.
+// No funciona con aliados ni con el jefe. params: reach, duration
+export const possess = {
+  start(sim, b, p) {
+    let best = null;
+    for (const t of sim.bodies.values()) {
+      if (t === b || t.ko || t.hidden || t.boss || t.player.npc?.kind === 'boss' || t.controlledBy != null || t.possessing != null || !isEnemy(sim, b, t)) continue;
+      const dx = t.x - b.x, dz = t.z - b.z, d = Math.hypot(dx, dz) || 0.01;
+      if (d - t.ch.radius > (p.reach ?? 2.6) || (dx * b.face.x + dz * b.face.z) / d < 0.3 || Math.abs(t.y - b.y) > 1.5) continue;
+      if (!best || d < best.d) best = { t, d };
+    }
+    const release = (sim, b) => {
+      const t = b.action?.target != null ? sim.bodies.get(b.action.target) : null;
+      b.possessing = null;
+      if (t && t.controlledBy === b.id) {
+        t.controlledBy = null; t.input.reset();
+        if (!t.ko) { cancelAction(sim, t); t.vx = t.vz = 0; }
+        sim.emit({ kind: 'possessEnd', target: t.id, by: b.id });
+      }
+    };
+    if (!best) { b.action = { type: 'possess', t: 0, dur: 0.6, moveFactor: 0, keepFace: true, target: null }; return true; }
+    const t = best.t;
+    b.face = { x: (t.x - b.x) / best.d, z: (t.z - b.z) / best.d };
+    cancelAction(sim, t); sim.dropCarried?.(t); t.input.reset();
+    t.controlledBy = b.id; b.possessing = t.id;
+    b.action = { type: 'possess', t: 0, dur: p.duration ?? 6, moveFactor: 0, keepFace: true, target: t.id, onCancel: release, release, hp0: b.hp };
+    sim.emit({ kind: 'possess', target: t.id, by: b.id, dur: p.duration ?? 6 });
+    return true;
+  },
+  update(sim, b, act, dt) {
+    act.t += dt;
+    b.vx = b.vz = 0;
+    const t = act.target != null && sim.bodies.get(act.target);
+    const hurt = act.hp0 != null && b.hp < act.hp0;   // cualquier golpe a Venom rompe el control
+    const done = act.t >= act.dur || hurt || (act.target != null && (!t || t.ko || t.hidden || t.controlledBy !== b.id));
+    if (t && !done) b.webLine = { x: t.x, y: t.y + t.ch.height * 0.6, z: t.z, t: 0.05, color: '#1b1b2f' };   // zarcillo del simbionte
+    if (done && act.release) act.release(sim, b);
+    return done;
+  },
+};
+
+export const V2_ABILITIES = { blinkStrike, teleGrab, skyLaunch, swing, burst, shove, rage, clawDrain, escape, possess };
