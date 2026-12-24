@@ -1,0 +1,16 @@
+{
+  "id": "dron",
+  "name": "Dron de combate",
+  "color": "#8d99ae",
+  "radius": 0.4,
+  "height": 1.2,
+  "controles": 2,
+  "oculto": true,
+  "jugable": false,
+  "npc": true,
+  "stats": { "hp": 160, "fuerza": 4, "velocidad": 7, "resistencia": 3, "agilidad": 5, "distancia": 3, "defensa": 2 },
+  "interact": [],
+  "moves": {
+    "B": { "ability": "punch", "name": "Embestida", "desc": "Golpe cuerpo a cuerpo.", "tipo": "golpe" }
+  }
+}

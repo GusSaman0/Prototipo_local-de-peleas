@@ -132,6 +132,20 @@ export const config = {
     scale: 1.4,                    // tamaño visual
     heroLives: 3,                  // vidas de cada héroe; sin vidas queda fuera
   },
+  // Modo misiones: oleadas de máquinas y Ultron como jefe final. Se escala con la cantidad de héroes.
+  mission: {
+    teams: [{ id: 'heroes', name: 'Héroes', color: '#3a86ff' }, { id: 'maquinas', name: 'Máquinas', color: '#ef233c' }],
+    heroLives: 3,
+    pause: 4,                      // s entre oleadas
+    maxAlive: 14,                  // máquinas a la vez (rendimiento); el resto entra como refuerzo
+    // Cada oleada: cuántos de cada tipo con 1 héroe, más "porHeroe" por cada héroe extra.
+    waves: [
+      { dron: 3, 'dron-tirador': 0, porHeroe: { dron: 1 } },
+      { dron: 4, 'dron-tirador': 2, porHeroe: { dron: 1, 'dron-tirador': 0.5 } },
+      { dron: 5, 'dron-tirador': 3, porHeroe: { dron: 1.5, 'dron-tirador': 1 } },
+    ],
+    boss: { id: 'ultron', hpBase: 1.0, hpPerHero: 0.6, escort: { every: 14, dron: 2, 'dron-tirador': 1 } },
+  },
   ctf: {
     capturesToWin: 3,
     returnTime: 10,                // s que una bandera tirada tarda en volver sola

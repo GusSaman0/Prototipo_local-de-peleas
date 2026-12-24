@@ -1,6 +1,6 @@
 {
   "info": "Sonidos esperados. Coloca tus archivos con estos nombres en public/assets/audio/<carpeta>/. Si falta uno, el juego sigue sin ese sonido.",
-  "generado": "2026-12-24T08:14:46.030Z",
+  "generado": "2026-12-24T08:19:10.775Z",
   "voces": [
     "esfuerzo",
     "dano",
@@ -10,6 +10,16 @@
     "final"
   ],
   "personajes": {
+    "dron-tirador": {
+      "nombre": "Dron tirador",
+      "voz": "",
+      "eventos": {}
+    },
+    "dron": {
+      "nombre": "Dron de combate",
+      "voz": "",
+      "eventos": {}
+    },
     "hulk": {
       "nombre": "Hulk",
       "voz": "Muy grave, rugidos.",
@@ -223,6 +233,11 @@
           }
         ]
       }
+    },
+    "ultron": {
+      "nombre": "Ultron (temporal)",
+      "voz": "",
+      "eventos": {}
     }
   },
   "genericos": {

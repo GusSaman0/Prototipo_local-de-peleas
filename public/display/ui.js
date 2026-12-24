@@ -124,6 +124,7 @@ export class DisplayUI {
   renderScore(snapshotPlayers, infoById, mode = null) {
     // Modos por equipos: marcador del equipo arriba a la izquierda.
     // Modo jefe: barra de vida del jefe y vidas de cada héroe.
+    if (mode?.wv !== undefined) return this.renderMission(snapshotPlayers, infoById, mode);
     if (mode?.bo !== undefined) return this.renderBoss(snapshotPlayers, infoById, mode);
     const teamHtml = mode && this.teams ? `<div class="teams">${this.teams.map((t) => `<span style="background:${t.color}">${esc(t.name)} ${mode.sc?.[t.id] ?? 0}</span>`).join('')}<small>${mode.fl ? 'capturas' : 'KOs'}</small></div>` : '';
     const rows = [...snapshotPlayers].sort((a, b) => b.k - a.k || a.d - b.d);
@@ -142,6 +143,23 @@ export class DisplayUI {
       const p = infoById.get(s.id);
       const n = mode.lv?.[s.id] ?? 0;
       return p ? `<div style="border-left-color:${p.color};${n ? '' : 'opacity:.45'}">${esc(p.name)} · ${'♥'.repeat(n) || 'fuera'}</div>` : '';
+    }).join('');
+    $('score').innerHTML = head + rows;
+  }
+
+  // Misiones: oleada actual (o cuenta regresiva), máquinas restantes, barra de Ultron y vidas de cada héroe.
+  renderMission(snapshotPlayers, infoById, mode) {
+    let head;
+    if (mode.bo !== undefined) {
+      const pct = mode.bm ? Math.max(0, Math.min(100, (mode.bh / mode.bm) * 100)) : 0;
+      head = `<div class="boss"><b>JEFE · ${esc(mode.bn ?? '')}</b><i><u style="width:${pct}%"></u></i><small>${mode.bh}/${mode.bm}</small></div>`;
+    } else {
+      const next = mode.cd != null ? (mode.wv >= mode.wn ? `Llega el jefe en ${mode.cd}` : `Oleada ${mode.wv + 1} en ${mode.cd}`) : `Oleada ${mode.wv}/${mode.wn} · quedan ${mode.mq} máquinas`;
+      head = `<div class="boss"><b>MISIÓN · ${esc(next)}</b></div>`;
+    }
+    const rows = snapshotPlayers.filter((s) => infoById.has(s.id)).map((s) => {
+      const p = infoById.get(s.id), n = mode.lv?.[s.id] ?? 0;
+      return `<div style="border-left-color:${p.color};${n ? '' : 'opacity:.45'}">${esc(p.name)} · ${'♥'.repeat(n) || 'fuera'}</div>`;
     }).join('');
     $('score').innerHTML = head + rows;
   }

@@ -101,6 +101,7 @@ function validate(c, file) {
     controles: c.controles === 2 ? 2 : 1,
     jugable: c.jugable !== false,      // false: se ve en la selección pero no se puede elegir
     oculto: !!c.oculto,                // no se muestra (versiones anteriores que solo usan las pruebas)
+    npc: !!c.npc,                      // enemigo controlado por el servidor (modo misiones)
     saltosAire: num(c.saltosAire, 0, 0, 3),
   };
 }

@@ -198,6 +198,21 @@ Modo coliseo, mapas elaborados, voces y efectos de audio, animaciones propias de
 - Modelos con esqueleto Biped (Bip01) y todas sus animaciones dentro del GLB: `node tools/rig/bake-model.mjs --out <glb> --fbx <fbx> --bones bip --anims-self spm --rotate -90 --tex ...`. Animaciones de estado en `modelo.animaciones` (idle, idleLong, run, walk, stop, jump, doubleJump, guard, guardHit, charge, hurt, spun, tied, held, down, ko, select, ready, start).
 - Habilidades nuevas en `server/game/abilities/v2.js`: blinkStrike, teleGrab, skyLaunch, swing, burst, shove.
 
+## Modo misiones (Ultron temporal)
+
+- Cooperativo de 1 a 12 jugadores en el mapa `data/maps/ciudad-reactor.json`, una ciudad industrial con el reactor al centro. Las zonas son: oeste industrial, este tecnológico (antenas con círculo blanco), norte urbano y sur de almacenes.
+- Hay 3 oleadas de drones: `dron` cuerpo a cuerpo y `dron-tirador` a distancia. Después llega Ultron como jefe con escolta. Cada héroe tiene 3 vidas.
+- Todo se ajusta en `config.mission` (oleadas, máquinas a la vez, vida del jefe).
+- Las máquinas son cuerpos del servidor controlados por `server/game/npc.js`. Sus fichas están en `data/characters/{dron,dron-tirador,ultron}.json` con `"npc": true` y `"oculto": true`.
+- Ultron es temporal: una cápsula sin modelo. Para cambiarlo, edita `ultron.json` (stats, movimientos, `"modelo"`).
+
+## Diagnóstico de rendimiento
+
+- En la pantalla, la tecla **D** (o abrir con `?debug`) muestra los fps, el ping, el retraso de interpolación y el jitter.
+- Cada teléfono muestra su ping arriba a la derecha.
+- Si los fps salen bajos, el problema es la PC. La resolución interna baja sola.
+- Si el ping o el jitter salen altos, el problema es el WiFi. Ayuda usar 5 GHz y conectar la PC por cable.
+
 ## Publicar en internet
 
 - El servidor arranca sin `await` de nivel superior (se puede cargar con `require()`, como hace Passenger/LiteSpeed) y acepta `PORT` como número o como ruta de socket.

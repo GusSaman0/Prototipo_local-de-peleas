@@ -31,5 +31,7 @@ export function loadMap(id, objectTypes) {
     depth: Number(m.depth) || 28,
     spawns: (m.spawns || [[0, 0]]).map(([x, z]) => ({ x, z })),
     objects: m.objects || [],
+    npcSpawns: (m.npcSpawns || []).map(([x, z]) => ({ x, z })),
+    bossSpawn: m.bossSpawn ? { x: m.bossSpawn[0], z: m.bossSpawn[1] } : null,
   };
 }

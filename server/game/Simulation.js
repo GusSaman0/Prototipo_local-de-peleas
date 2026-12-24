@@ -103,6 +103,7 @@ export class Simulation {
 
   // En modos por equipos se aparece en el lado del equipo (base de su bandera o mitad del mapa).
   teamSpawn(team) {
+    if (this.modeId === 'misiones') return null;   // héroes en los puntos del mapa; las máquinas las coloca el modo
     const i = this.teams?.findIndex((t) => t.id === team) ?? -1;
     if (i < 0) return null;
     const flag = this.mode?.flagOf?.(team);
@@ -133,7 +134,7 @@ export class Simulation {
     this.timers = this.timers.filter((x) => x.t > 0);
 
     for (const b of this.bodies.values()) {
-      const p = players.get(b.id);
+      const p = b.player.npc ? b.player : players.get(b.id);
       if (!p) { this.removeBody(b.id); continue; }
       this.updateBody(b, p, dt, now);
     }
@@ -752,6 +753,7 @@ export class Simulation {
       map: { id: this.map.id, name: this.map.name, width: this.map.width, depth: this.map.depth, suelo: this.map.suelo },
       teams: this.teams,
       objectTypes: [...this.types.values()],
+      npcs: [...this.chars.values()].filter((c) => c.npc),
     };
   }
 }

@@ -1,0 +1,17 @@
+{
+  "id": "dron-tirador",
+  "name": "Dron tirador",
+  "color": "#e76f51",
+  "radius": 0.38,
+  "height": 1.1,
+  "controles": 2,
+  "oculto": true,
+  "jugable": false,
+  "npc": true,
+  "stats": { "hp": 120, "fuerza": 3, "velocidad": 6, "resistencia": 2, "agilidad": 5, "distancia": 8, "defensa": 2 },
+  "interact": [],
+  "moves": {
+    "B": { "ability": "projectile", "name": "Disparo", "desc": "Esfera de energía.", "tipo": "proyectil",
+      "params": { "shape": "orb", "color": "#ff4d6d", "speed": 13, "range": 12, "damage": 5, "knockback": 2, "size": 0.25, "cooldown": 1.2 } }
+  }
+}

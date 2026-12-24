@@ -260,7 +260,7 @@ function buildStatusFx(ch, r, h, group, pivot) {
   return { ice, fire, barrier, evadeMark, pips, flag, flagCloth: cloth, bike };
 }
 
-const TEAM_COLORS = { rojo: '#e63946', azul: '#3a86ff', verde: '#2a9d8f', amarillo: '#ffb703', jefe: '#9d4edd', heroes: '#3a86ff' };
+const TEAM_COLORS = { rojo: '#e63946', azul: '#3a86ff', verde: '#2a9d8f', amarillo: '#ffb703', jefe: '#9d4edd', heroes: '#3a86ff', maquinas: '#ef233c' };
 
 function poseStatusFx(m, s, time, fx) {
   if (!m.ice) return;
@@ -379,6 +379,18 @@ export function createObjectModel(type) {
     sc.position.set(0, h * 0.7, d / 2 + 0.03);
     group.add(sc);
     decor.push(sc);
+  }
+  if (type.reactor) {   // reactor: carcasa oscura con núcleo y anillos de energía
+    mesh.material = lambert('#343a40');
+    const glow = new THREE.MeshBasicMaterial({ color: type.color || '#4cc9f0' });
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.28, w * 0.28, h * 0.5, 12), glow);
+    core.position.y = h + h * 0.25;
+    group.add(core);
+    for (const y of [h * 0.3, h * 0.65, h]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(w / 2 + 0.04, 0.07, 4, 20), glow);
+      ring.rotation.x = Math.PI / 2; ring.position.y = y;
+      group.add(ring);
+    }
   }
   if (type.grapple) {   // marca de enganche en la cima
     const g = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.08, 4, 10), new THREE.MeshBasicMaterial({ color: '#f1faee' }));

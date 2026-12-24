@@ -1,0 +1,14 @@
+{
+  "id": "reactor",
+  "name": "Reactor",
+  "size": "large",
+  "shape": "cylinder",
+  "color": "#4cc9f0",
+  "dims": [3.4, 2.4, 3.4],
+  "weight": 1000,
+  "hp": 0,
+  "movable": false,
+  "cover": true,
+  "reactsToAbilities": false,
+  "reactor": true
+}

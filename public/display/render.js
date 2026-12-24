@@ -62,8 +62,9 @@ export class Renderer {
     for (const p of players) if (this.models.has(p.id)) this.plates.sync(p.id, p);
   }
 
-  buildMatch({ map, objectTypes, teams }) {
+  buildMatch({ map, objectTypes, teams, npcs }) {
     this.clearMatch();
+    for (const c of npcs || []) this.charById.set(c.id, c);   // drones y Ultron (misiones)
     this.teams = teams || null;
     this.map = map;
     this.types = new Map(objectTypes.map((t) => [t.id, t]));
@@ -179,7 +180,7 @@ export class Renderer {
         seen.add(s.id);
         let m = this.models.get(s.id);
         if (!m) {
-          m = createCharacterModel(ch, info?.color || '#ffffff');
+          m = createCharacterModel(ch, info?.color || (ch.npc ? '#ef233c' : '#ffffff'));
           this.scene.add(m.group);
           this.models.set(s.id, m);
           if (info) this.plates.sync(s.id, info);
@@ -200,7 +201,7 @@ export class Renderer {
 
         const hidden = s.fx & FX.hidden;
         this.effects.syncLine(s.id, { x, y: y + ch.height * 0.65, z }, hidden ? null : s.ln, s.lc || ch.lineColor);
-        if (!hidden) points.push({ x, y, z });
+        if (!hidden && !(ch.npc && !s.bs)) points.push({ x, y, z });   // la cámara sigue a los héroes (y al jefe), no a cada dron
         this.tmp.set(x, y + ch.height * sc + 0.55, z);
         this.plates.update(s.id, this.tmp, this.camera, w, h, s.hp, s.mhp, s.st === 'ko', !hidden && !s.out && (info?.connected ?? true));
       }

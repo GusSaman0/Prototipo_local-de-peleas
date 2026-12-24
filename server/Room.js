@@ -5,6 +5,7 @@ import { Player } from './Player.js';
 import { Simulation } from './game/Simulation.js';
 import { createDummy, driveDummy, DUMMY_ID } from './game/dummy.js';
 import { assignTeams } from './game/modes.js';
+import { loadMap } from './maps.js';
 
 const PLAYER_COLORS = [
   '#ff595e', '#1982c4', '#ffca3a', '#8ac926', '#6a4c93', '#ff924c',
@@ -189,12 +190,16 @@ export class Room {
     }
     const players = [...this.players.values()].filter((p) => p.ready && p.characterId);
     for (const p of this.players.values()) p.team = null;
-    const teams = MODES.find((m) => m.id === mode)?.teams ? assignTeams(players, this.cfg, mode) : null;
+    const def = MODES.find((m) => m.id === mode);
+    const teams = def?.teams ? assignTeams(players, this.cfg, mode) : null;
+    // Cada modo puede tener su mapa (misiones: ciudad industrial con reactor).
+    let map = this.map;
+    if (def?.map) { this.maps ||= new Map(); if (!this.maps.has(def.map)) this.maps.set(def.map, loadMap(def.map, this.objectTypes)); map = this.maps.get(def.map); }
     this.mode = mode;
     this.phase = PHASE.MATCH;
     this.paused = false;
     this.sim = new Simulation({
-      characters: this.characters.byId, objectTypes: this.objectTypes, map: this.map,
+      characters: this.characters.byId, objectTypes: this.objectTypes, map,
       config: this.cfg, players, onEvent: (e) => this.onSimEvent(e), mode, teams,
     });
     this.toDisplays({ t: MSG.MATCH, mode, ...this.sim.describe() });

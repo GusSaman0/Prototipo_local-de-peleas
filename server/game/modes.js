@@ -1,9 +1,12 @@
 // Modos de juego. "arena" no tiene lógica extra. "equipos" (combate en equipos de 3) y "bandera" (captura la
 // bandera) reparten equipos, cuentan puntos y declaran ganador. El servidor es la autoridad de todo.
+import { makeNpc, driveNpc } from './npc.js';
+
 export function createMode(id, sim) {
   if (id === 'equipos') return new TeamFight(sim);
   if (id === 'bandera') return new CaptureFlag(sim);
   if (id === 'jefe') return new BossFight(sim);
+  if (id === 'misiones') return new Mission(sim);
   return null;
 }
 
@@ -11,6 +14,7 @@ export function createMode(id, sim) {
 // teamCount: cuántos equipos (equipos: uno por cada 3 jugadores, mínimo 2; bandera: siempre 2).
 export function assignTeams(players, cfg, mode) {
   if (mode === 'jefe') return assignBoss(players, cfg);
+  if (mode === 'misiones') { for (const p of players) p.team = 'heroes'; return cfg.mission.teams.map((t) => ({ ...t })); }
   const n = players.length;
   const count = mode === 'bandera' ? 2 : Math.min(cfg.teams.list.length, Math.max(2, Math.ceil(n / cfg.teams.size)));
   const teams = cfg.teams.list.slice(0, count);
@@ -160,6 +164,103 @@ class BossFight extends TeamMode {
   snapshot() {
     const boss = this.sim.bodies.get(this.bossId);
     return { ...super.snapshot(), bo: this.bossId, bh: boss ? Math.ceil(boss.hp) : 0, bm: boss?.maxHp || 0, lv: this.lives };
+  }
+}
+
+// ---------- Misiones: oleadas de máquinas y Ultron ----------
+// Todos los jugadores son "heroes" (sin fuego amigo) con 3 vidas. Las máquinas son cuerpos del servidor (npc.js).
+// Fases: pausa (cuenta regresiva) -> oleada (hasta que no quede ninguna) -> ... -> jefe (Ultron + escolta).
+class Mission extends TeamMode {
+  constructor(sim) {
+    super(sim);
+    this.cfg = sim.cfg.mission;
+    this.lives = {};
+    this.wave = 0;               // 1..n oleadas; n+1 = jefe
+    this.phase = 'pausa';
+    this.timer = this.cfg.pause;
+    this.queue = [];             // máquinas por entrar (refuerzos cuando hay hueco)
+    this.npcSeq = 0;
+    this.bossId = null;
+    this.escortT = 0;
+  }
+  assign(b) {
+    if (b.player.npc) { b.team = 'maquinas'; return; }
+    b.team = 'heroes'; b.player.team = 'heroes';
+    if (this.lives[b.id] == null) this.lives[b.id] = this.cfg.heroLives;
+  }
+  heroes() { return [...this.sim.bodies.values()].filter((b) => b.team === 'heroes' && !b.player.npc); }
+  machines() { return [...this.sim.bodies.values()].filter((b) => b.player.npc && !b.out); }
+  enqueue(spec, k = 1) {
+    const extra = Math.max(0, this.heroes().length - 1);
+    for (const [id, n] of Object.entries(spec)) {
+      if (id === 'porHeroe' || id === 'every') continue;
+      const total = Math.round(n * k + (spec.porHeroe?.[id] ?? 0) * extra);
+      for (let i = 0; i < total; i++) this.queue.push(id);
+    }
+  }
+  spawn(charId, boss = false) {
+    const id = `npc${++this.npcSeq}`;
+    const ch = this.sim.chars.get(charId);
+    if (!ch) return null;
+    const p = makeNpc(id, ch, boss ? 'boss' : charId === 'dron-tirador' ? 'shooter' : 'melee');
+    this.sim.addBody(p);
+    const b = this.sim.bodies.get(id);
+    const pts = this.sim.map.npcSpawns?.length ? this.sim.map.npcSpawns : this.sim.map.spawns;
+    const s = pts[Math.floor(Math.random() * pts.length)];
+    b.x = s.x + (Math.random() - 0.5) * 2; b.z = s.z + (Math.random() - 0.5) * 2; b.y = 0;
+    b.status.invuln = 0.6;
+    this.sim.emit({ kind: 'respawn', target: id });
+    return b;
+  }
+  step(dt) {
+    if (this.winner) return;
+    for (const b of this.machines()) driveNpc(this.sim, b, dt);
+    // Refuerzos: entran mientras haya hueco.
+    let alive = this.machines().length;
+    while (this.queue.length && alive < this.cfg.maxAlive) { this.spawn(this.queue.shift()); alive++; }
+    const n = this.cfg.waves.length;
+    if (this.phase === 'pausa') {
+      if ((this.timer -= dt) > 0) return;
+      this.wave++;
+      if (this.wave <= n) { this.phase = 'oleada'; this.enqueue(this.cfg.waves[this.wave - 1]); this.sim.emit({ kind: 'wave', n: this.wave, of: n }); }
+      else {
+        this.phase = 'jefe';
+        const b = this.spawn(this.cfg.boss.id, true);
+        if (b) {
+          b.boss = true; this.bossId = b.id;
+          b.maxHp = Math.round(b.ch.stats.vida * (this.cfg.boss.hpBase + this.cfg.boss.hpPerHero * Math.max(1, this.heroes().length)));
+          b.hp = b.maxHp;
+          const c = this.sim.map.bossSpawn; if (c) { b.x = c.x; b.z = c.z; }
+        }
+        this.sim.emit({ kind: 'wave', n: this.wave, of: n, boss: true });
+      }
+      return;
+    }
+    if (this.phase === 'oleada' && !this.queue.length && alive === 0) { this.phase = 'pausa'; this.timer = this.cfg.pause; }
+    if (this.phase === 'jefe') {
+      const e = this.cfg.boss.escort;
+      if ((this.escortT += dt) >= e.every) { this.escortT = 0; this.enqueue(e); }
+    }
+  }
+  onKo(sim, t, att) {
+    if (t.player.npc) {
+      t.out = true;
+      sim.timers.push({ t: 1.2, fn: () => sim.removeBody(t.id) });
+      if (t.id === this.bossId) this.win('heroes');
+      return;
+    }
+    if (this.lives[t.id] == null) return;
+    this.lives[t.id] = Math.max(0, this.lives[t.id] - 1);
+    sim.emit({ kind: 'lives', target: t.id, n: this.lives[t.id] });
+    if (this.lives[t.id] === 0) { t.out = true; sim.emit({ kind: 'out', target: t.id }); }
+    if (!this.heroes().some((b) => !b.out && !b.hidden)) this.win('maquinas');
+  }
+  snapshot() {
+    const boss = this.bossId && this.sim.bodies.get(this.bossId);
+    const out = { ...super.snapshot(), wv: Math.min(this.wave, this.cfg.waves.length + 1), wn: this.cfg.waves.length, mq: this.machines().length + this.queue.length, lv: this.lives };
+    if (this.phase === 'pausa') out.cd = Math.ceil(this.timer);
+    if (boss) { out.bo = boss.id; out.bn = boss.ch.name; out.bh = Math.ceil(boss.hp); out.bm = boss.maxHp; }
+    return out;
   }
 }
 
