@@ -9,6 +9,7 @@
 //        (solo OBJ: se riggea por código con el esqueleto de ese FBX, como Spiderman)
 //   --color <#hex>  sin textura (color plano)
 //   --rotate 180    si el modelo queda de espaldas
+//   --keep-rest 1   no poner la pose de enlace (FBX cuya pose de enlace está en otro espacio, p. ej. el meca de Ultron)
 //   --bones bip     esqueleto Biped de 3ds Max (Bip001_*): se renombra a mixamorig*, se reacomoda como Mixamo y el juego
 //                   reajusta las animaciones de la biblioteca a su postura de reposo (userData.retarget)
 //   --anims-self <prefijo>  guarda todas las animaciones del mismo FBX como <prefijo>_<nombre>
@@ -35,7 +36,7 @@ if (!opt.out || !(opt.fbx || opt.obj)) { console.log('uso: node tools/rig/bake-m
 const files = {};
 const reg = (p) => { const abs = path.resolve(p); const had = Object.keys(files).find((k) => files[k] === abs); if (had) return had; const key = '/f/' + Object.keys(files).length; files[key] = abs; return key; };
 const spec = {
-  fbx: opt.fbx && reg(opt.fbx), obj: opt.obj && reg(opt.obj), rig: opt.rig && reg(opt.rig), color: opt.color || null, rotate: Number(opt.rotate || 0), bones: opt.bones || null, animsSelf: opt['anims-self'] || null,
+  fbx: opt.fbx && reg(opt.fbx), obj: opt.obj && reg(opt.obj), rig: opt.rig && reg(opt.rig), color: opt.color || null, rotate: Number(opt.rotate || 0), bones: opt.bones || null, keepRest: opt['keep-rest'] === '1', animsSelf: opt['anims-self'] || null,
   anims: (opt.anim || []).map((a) => { const [n, fl] = a.split(/=(.+)/); return { name: n, url: reg(fl) }; }),
   tex: opt.tex.map((t) => { const m = t.match(/^([^=]+)=(.+)$/); return m && !fs.existsSync(t) ? { mat: m[1], url: reg(m[2]) } : { mat: null, url: reg(t) }; }),
   name: path.basename(opt.out, '.glb'),
@@ -70,6 +71,8 @@ const b64 = await p.evaluate(async (spec) => {
   const PARENT = { LeftUpLeg: 'Hips', RightUpLeg: 'Hips', LeftShoulder: 'Spine2', RightShoulder: 'Spine2' };   // padre como en Mixamo
   // Devuelve [{bone, orig, parentOrig}] y deja el esqueleto con nombres mixamorig*.
   function prepareBip(root, meshes) {
+    // Algunos exportan "Bip001-L-Thigh" (guiones): se pasa a "Bip001_L_Thigh". Solo sin clips propios (sus pistas usan el nombre original).
+    if (!spec.animsSelf) root.traverse((o) => { if (o.isBone && /^Bip0+1-/.test(o.name)) o.name = o.name.replace(/-/g, '_'); });
     // Nodos repetidos con el mismo nombre (identidad): se quitan y sus hijos pasan al de afuera.
     const dups = []; root.traverse((o) => { if (o.isBone && o.parent?.isBone && o.parent.name === o.name) dups.push(o); });
     for (const d of dups.reverse()) {
@@ -190,11 +193,11 @@ const b64 = await p.evaluate(async (spec) => {
     if (spec.animsSelf) fbxRoot = await new FBXLoader().loadAsync(spec.fbx);   // copia intacta para reproducir sus clips
     const meshes = []; let hips = null;
     root.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); else if (o.isMesh) o.visible = false; });
-    for (const m of meshes) m.skeleton.pose();
+    if (!spec.keepRest) for (const m of meshes) m.skeleton.pose();
     root.updateMatrixWorld(true);
     if (spec.bones === 'bip') prepareBip(root, meshes);
     root.traverse((o) => { if (o.isBone && /Hips$/.test(o.name) && !hips) hips = o; });
-    for (const m of meshes) m.skeleton.pose();
+    if (!spec.keepRest) for (const m of meshes) m.skeleton.pose();
     root.updateMatrixWorld(true);
     // Huesos de la piel fuera de la rama de la cadera (p. ej. Bip01 suelto de Strange): se cuelgan de la cadera para que se exporten.
     // Si es un ancestro de la cadera (Bip01, que se mueve con ella), se usa la cadera en su lugar.
@@ -208,7 +211,14 @@ const b64 = await p.evaluate(async (spec) => {
         if (up === b) { console.log('hueso fuera de la cadera:', b.name, '-> se usa la cadera'); return hips; }
         console.log('hueso fuera de la cadera:', b.name, '-> cuelga de la cadera'); hips.attach(b); return b;
       });
-      if (changed) m.skeleton = new THREE.Skeleton(out);
+      if (changed) {
+        // Sin huesos repetidos (el exportador los junta y los índices de la piel quedarían corridos): se reindexa la piel.
+        const uniq = [...new Set(out)], map = out.map((b) => uniq.indexOf(b));
+        const si = m.geometry.attributes.skinIndex;
+        for (let i = 0; i < si.array.length; i++) si.array[i] = map[si.array[i]];
+        si.needsUpdate = true;
+        m.skeleton = new THREE.Skeleton(uniq);
+      }
     }
     root.updateMatrixWorld(true);
     scene = new THREE.Group(); scene.name = spec.name;

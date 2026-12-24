@@ -1,0 +1,89 @@
+{
+  "id": "meca",
+  "name": "Meca de Ultron",
+  "color": "#6c757d",
+  "radius": 1.7,
+  "height": 5.2,
+  "controles": 2,
+  "oculto": true,
+  "jugable": false,
+  "npc": true,
+  "ia": "mech",
+  "peso": "pesado",
+  "stats": {
+    "hp": 3200,
+    "fuerza": 10,
+    "velocidad": 3,
+    "resistencia": 10,
+    "agilidad": 2,
+    "distancia": 7,
+    "defensa": 9
+  },
+  "interact": [],
+  "moves": {
+    "B": {
+      "ability": "telegraph",
+      "name": "Pisotón",
+      "desc": "Golpe al piso delante de él (avisa con un aro).",
+      "tipo": "area",
+      "anim": "mec/stomp",
+      "params": {
+        "pattern": "front",
+        "radius": 3.2,
+        "fuse": 1.3,
+        "damage": 24,
+        "knockback": 12,
+        "cooldown": 2
+      }
+    },
+    "Y": {
+      "ability": "telegraph",
+      "name": "Lluvia de misiles",
+      "desc": "Misiles sobre los héroes (avisa con aros).",
+      "tipo": "area",
+      "anim": "mec/missiles",
+      "params": {
+        "pattern": "targets",
+        "radius": 2.2,
+        "fuse": 1.7,
+        "damage": 16,
+        "count": 5,
+        "range": 20,
+        "color": "#ff9f1c",
+        "knockdownChance": 0.35,
+        "cooldown": 3
+      }
+    },
+    "X+B": {
+      "ability": "telegraph",
+      "name": "Onda de choque",
+      "desc": "Golpea el suelo y todo alrededor explota.",
+      "tipo": "area",
+      "anim": "mec/wave",
+      "params": {
+        "pattern": "self",
+        "radius": 6.5,
+        "fuse": 1.6,
+        "damage": 20,
+        "knockback": 14,
+        "knockdownChance": 0.6,
+        "cooldown": 6
+      }
+    }
+  },
+  "modelo": {
+    "archivo": "/assets/characters/ultron/meca.glb",
+    "animaciones": {
+      "idle": "mec_idle",
+      "run": "mec_walk",
+      "walk": "mec_walk",
+      "jump": "mec_idle",
+      "hurt": "mec_hurt",
+      "down": "mec_ko",
+      "ko": "mec_ko",
+      "held": "mec_idle",
+      "tied": "mec_idle",
+      "spun": "mec_idle"
+    }
+  }
+}

@@ -711,7 +711,7 @@ export class Simulation {
             const o = this.objects.get(a.attachTo);
             if (o) this.damageObject(o, 999, null, true); // revienta el objeto (el barril explota también)
           }
-          explode(this, a.x, a.y + 0.3, a.z, a.radius, a.damage, owner, { knockdownChance: a.knockdownChance ?? 0.5, color: a.shape === 'mark' ? a.color : undefined });
+          explode(this, a.x, a.y + 0.3, a.z, a.radius, a.damage, owner, { knockdownChance: a.knockdownChance ?? 0.5, color: a.shape === 'mark' ? a.color : undefined, onlyEnemies: a.onlyEnemies, knockback: a.knockback });
           continue;
         }
         keep.push(a);

@@ -80,8 +80,8 @@ function validate(c, file) {
     name: c.name || c.id,
     color: /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#cccccc',
     shape: 'capsule',
-    radius: num(c.radius, 0.45, 0.25, 1.2),
-    height: num(c.height, 1.8, 0.8, 3),
+    radius: num(c.radius, 0.45, 0.25, c.npc ? 2.5 : 1.2),   // los jefes (meca) pueden ser enormes
+    height: num(c.height, 1.8, 0.8, c.npc ? 7 : 3),
     stats,
     interact: Array.isArray(c.interact) ? c.interact : ['pickup', 'grab'],
     interactDesc: Array.isArray(c.interactDesc) ? c.interactDesc : [],
@@ -95,6 +95,7 @@ function validate(c, file) {
     modelo: modelo(c, file),
     icono: icono(c, file),
     pasiva,
+    ia: c.ia || null,   // tipo de IA de un NPC (meca)
     espera: c.espera ? { tras: Number(c.espera.tras) || 4, pared: Number(c.espera.pared) || 0.5, asiento: c.espera.asiento || [0.5, 1.3] } : null,   // pose de espera (recargarse/sentarse)
     peso: c.peso || null,          // ligero | medio | pesado | coloso (config.weight)
     levanta: c.levanta || null,    // clase máxima que puede levantar

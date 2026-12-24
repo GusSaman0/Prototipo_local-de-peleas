@@ -154,7 +154,7 @@ export class DisplayUI {
       const pct = mode.bm ? Math.max(0, Math.min(100, (mode.bh / mode.bm) * 100)) : 0;
       head = `<div class="boss"><b>JEFE · ${esc(mode.bn ?? '')}</b><i><u style="width:${pct}%"></u></i><small>${mode.bh}/${mode.bm}</small></div>`;
     } else {
-      const next = mode.cd != null ? (mode.wv >= mode.wn ? `Llega el jefe en ${mode.cd}` : `Oleada ${mode.wv + 1} en ${mode.cd}`) : `Oleada ${mode.wv}/${mode.wn} · quedan ${mode.mq} máquinas`;
+      const next = mode.mw ? `¡Ultron cayó! Llega su meca en ${mode.cd}` : mode.cd != null ? (mode.wv >= mode.wn ? `Llega el jefe en ${mode.cd}` : `Oleada ${mode.wv + 1} en ${mode.cd}`) : `Oleada ${mode.wv}/${mode.wn} · quedan ${mode.mq} máquinas`;
       head = `<div class="boss"><b>MISIÓN · ${esc(next)}</b></div>`;
     }
     const rows = snapshotPlayers.filter((s) => infoById.has(s.id)).map((s) => {

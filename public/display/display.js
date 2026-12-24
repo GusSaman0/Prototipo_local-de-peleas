@@ -57,7 +57,7 @@ function handle(m) {
     case MSG.EVENT: {
       renderer.onEvent(m);
       const who = (id) => infoById.get(id)?.name ?? '?';
-      if (m.kind === 'wave') { ui.feed(m.boss ? '¡Llegó Ultron!' : `Oleada ${m.n} de ${m.of}`); break; }
+      if (m.kind === 'wave') { ui.feed(m.meca ? '¡Llegó el meca de Ultron!' : m.boss ? '¡Llegó Ultron!' : `Oleada ${m.n} de ${m.of}`); break; }
       if ((m.kind === 'ko' || m.kind === 'respawn') && !infoById.has(m.target)) break;   // máquinas: sin aviso
       if (m.kind === 'ko') {
         const a = infoById.get(m.by)?.name;

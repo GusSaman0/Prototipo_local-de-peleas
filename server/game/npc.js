@@ -42,6 +42,16 @@ export function driveNpc(sim, me, dt) {
     else if (best < 5) go(-0.8);
     else { input.mx = -uz * ai.strafe * 0.5; input.my = -ux * ai.strafe * 0.5; }
     if (!busy && ai.next <= 0 && best < 11) { go(0.25); ai.press.push({ btn: 'b', t: 0.06, wait: 0 }); ai.next = 1.4 + Math.random() * 0.9; if (Math.random() < 0.3) ai.strafe *= -1; }
+  } else if (ai.kind === 'mech') {
+    // Meca: avanza lento y alterna pisotón (cerca), misiles sobre los héroes y onda alrededor. Cada ataque avisa en el piso.
+    if (best > 5) go(0.8);
+    if (!busy && ai.next <= 0) {
+      const r = Math.random();
+      if (best <= 5.5 && r < 0.55) ai.press.push({ btn: 'b', t: 0.06, wait: 0 });
+      else if (best <= 6 && r < 0.85) ai.press.push({ btn: 'x', t: 0.06, wait: 0 }, { btn: 'b', t: 0.06, wait: 0.05 });
+      else ai.press.push({ btn: 'y', t: 0.06, wait: 0 });
+      ai.next = 2.4 + Math.random() * 1.2;
+    }
   } else if (ai.kind === 'boss') {
     if (best > reach) go(1);
     if (!busy && ai.next <= 0) {

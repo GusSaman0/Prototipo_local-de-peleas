@@ -30,8 +30,9 @@ function restWorld(scene) {
   scene.traverse((o) => {
     if (!o.isBone) return;
     const q = new THREE.Quaternion(); m.multiplyMatrices(inv, o.matrixWorld).decompose(p, q, s);
-    const pq = new THREE.Quaternion(); if (o.parent) { m.multiplyMatrices(inv, o.parent.matrixWorld).decompose(p, pq, s); }
-    out[o.name] = { w: q, pw: pq };
+    const pq = new THREE.Quaternion(), pm = new THREE.Matrix4(); if (o.parent) { pm.multiplyMatrices(inv, o.parent.matrixWorld); pm.decompose(p, pq, s); }
+    const wp = new THREE.Vector3().setFromMatrixPosition(m.multiplyMatrices(inv, o.matrixWorld));
+    out[o.name] = { w: q, pw: pq, pm, wp };
   });
   return out;
 }
@@ -59,7 +60,10 @@ function clipsFor(url, model, lib) {
             q.fromArray(t.values, i); q.premultiply(a).multiply(b).toArray(t.values, i);
           }
         } else if (prop === 'position' && /Hips$/.test(bone)) {
-          for (let i = 0; i < t.values.length; i += 3) { v.fromArray(t.values, i).multiplyScalar(k).applyQuaternion(a).toArray(t.values, i); }
+          // En el espacio de cada modelo (sirve aunque la cadera tenga escala o ejes girados, p. ej. el meca de 3ds Max):
+          // posición de la biblioteca -> mundo de la biblioteca -> escala por altura de cadera -> espacio del padre del modelo.
+          const kw = s.wp.y ? tg.wp.y / s.wp.y : 1, inv = tg.pm.clone().invert();
+          for (let i = 0; i < t.values.length; i += 3) { v.fromArray(t.values, i).applyMatrix4(s.pm).multiplyScalar(kw).applyMatrix4(inv).toArray(t.values, i); }
           t.name = name + '.position';
         } else return false;
         return true;

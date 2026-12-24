@@ -182,6 +182,10 @@ class Mission extends TeamMode {
     this.npcSeq = 0;
     this.bossId = null;
     this.escortT = 0;
+    // Solo para probar: MISION_INICIO=jefe (directo a Ultron) o meca (directo al meca).
+    const ini = typeof process !== 'undefined' && process.env.MISION_INICIO;
+    if (ini === 'jefe') this.wave = this.cfg.waves.length;
+    if (ini === 'meca') { this.wave = this.cfg.waves.length + 1; this.phase = 'antesMeca'; this.timer = 2; }
   }
   assign(b) {
     if (b.player.npc) { b.team = 'maquinas'; return; }
@@ -202,7 +206,7 @@ class Mission extends TeamMode {
     const id = `npc${++this.npcSeq}`;
     const ch = this.sim.chars.get(charId);
     if (!ch) return null;
-    const p = makeNpc(id, ch, boss ? 'boss' : charId === 'dron-tirador' ? 'shooter' : 'melee');
+    const p = makeNpc(id, ch, ch.ia || (boss ? 'boss' : charId === 'dron-tirador' ? 'shooter' : 'melee'));
     this.sim.addBody(p);
     const b = this.sim.bodies.get(id);
     const pts = this.sim.map.npcSpawns?.length ? this.sim.map.npcSpawns : this.sim.map.spawns;
@@ -225,28 +229,44 @@ class Mission extends TeamMode {
       if (this.wave <= n) { this.phase = 'oleada'; this.enqueue(this.cfg.waves[this.wave - 1]); this.sim.emit({ kind: 'wave', n: this.wave, of: n }); }
       else {
         this.phase = 'jefe';
-        const b = this.spawn(this.cfg.boss.id, true);
-        if (b) {
-          b.boss = true; this.bossId = b.id;
-          b.maxHp = Math.round(b.ch.stats.vida * (this.cfg.boss.hpBase + this.cfg.boss.hpPerHero * Math.max(1, this.heroes().length)));
-          b.hp = b.maxHp;
-          const c = this.sim.map.bossSpawn; if (c) { b.x = c.x; b.z = c.z; }
-        }
+        this.spawnBoss(this.cfg.boss);
         this.sim.emit({ kind: 'wave', n: this.wave, of: n, boss: true });
       }
       return;
     }
+    // Segunda fase: el meca entra unos segundos después de caer Ultron.
+    if (this.phase === 'antesMeca' && (this.timer -= dt) <= 0) {
+      this.phase = 'meca';
+      this.spawnBoss(this.cfg.meca);
+      this.sim.emit({ kind: 'wave', n: this.wave, of: n, boss: true, meca: true });
+    }
     if (this.phase === 'oleada' && !this.queue.length && alive === 0) { this.phase = 'pausa'; this.timer = this.cfg.pause; }
-    if (this.phase === 'jefe') {
+    if (this.phase === 'jefe' || this.phase === 'meca') {
       const e = this.cfg.boss.escort;
       if ((this.escortT += dt) >= e.every) { this.escortT = 0; this.enqueue(e); }
     }
+  }
+  spawnBoss(c) {
+    const b = this.spawn(c.id, true);
+    if (!b) return null;
+    b.boss = true; this.bossId = b.id;
+    b.maxHp = Math.round(b.ch.stats.vida * (c.hpBase + c.hpPerHero * Math.max(1, this.heroes().length)));
+    b.hp = b.maxHp;
+    const s = this.sim.map.bossSpawn;
+    if (s) { b.x = s.x ?? s[0]; b.z = s.z ?? s[1]; }
+    return b;
   }
   onKo(sim, t, att) {
     if (t.player.npc) {
       t.out = true;
       sim.timers.push({ t: 1.2, fn: () => sim.removeBody(t.id) });
-      if (t.id === this.bossId) this.win('heroes');
+      if (t.id === this.bossId) {
+        // Cae Ultron: si hay meca, empieza la segunda fase; si no (o cae el meca), ganan los héroes.
+        if (this.phase === 'jefe' && this.cfg.meca && sim.chars.get(this.cfg.meca.id)) {
+          this.phase = 'antesMeca'; this.timer = this.cfg.meca.delay ?? 3; this.bossId = null;
+          sim.emit({ kind: 'mecaWarn' });
+        } else this.win('heroes');
+      }
       return;
     }
     if (this.lives[t.id] == null) return;
@@ -259,6 +279,7 @@ class Mission extends TeamMode {
     const boss = this.bossId && this.sim.bodies.get(this.bossId);
     const out = { ...super.snapshot(), wv: Math.min(this.wave, this.cfg.waves.length + 1), wn: this.cfg.waves.length, mq: this.machines().length + this.queue.length, lv: this.lives };
     if (this.phase === 'pausa') out.cd = Math.ceil(this.timer);
+    if (this.phase === 'antesMeca') { out.cd = Math.ceil(this.timer); out.mw = 1; }
     if (boss) { out.bo = boss.id; out.bn = boss.ch.name; out.bh = Math.ceil(boss.hp); out.bm = boss.maxHp; }
     return out;
   }

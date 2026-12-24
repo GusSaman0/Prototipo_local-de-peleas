@@ -285,6 +285,7 @@ export function explode(sim, x, y, z, radius, damage, owner, opts = {}) {
   sim.spawnArea({ shape: 'explosion', color: opts.color || '#ff9f1c', x, y, z, radius, linger: 0.35, owner: owner?.id ?? null });
   for (const t of sim.bodies.values()) {
     if (!isTargetable(t) || (opts.sparesOwner && t === owner)) continue;
+    if (opts.onlyEnemies && owner && (t === owner || sameTeam(sim, owner, t))) continue;   // ataques del meca: no daña a las máquinas
     const dx = t.x - x, dz = t.z - z, dy = (t.y + t.ch.height / 2) - y;
     const d = Math.hypot(dx, dz, dy * 0.5);
     if (d > radius + t.ch.radius) continue;

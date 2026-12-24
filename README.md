@@ -198,14 +198,12 @@ Modo coliseo, mapas elaborados, voces y efectos de audio, animaciones propias de
 - Modelos con esqueleto Biped (Bip01) y todas sus animaciones dentro del GLB: `node tools/rig/bake-model.mjs --out <glb> --fbx <fbx> --bones bip --anims-self spm --rotate -90 --tex ...`. Animaciones de estado en `modelo.animaciones` (idle, idleLong, run, walk, stop, jump, doubleJump, guard, guardHit, charge, hurt, spun, tied, held, down, ko, select, ready, start).
 - Habilidades nuevas en `server/game/abilities/v2.js`: blinkStrike, teleGrab, skyLaunch, swing, burst, shove.
 
-## Modo misiones (Ultron temporal)
+## Modo misiones (Ultron y su meca)
 
-- Cooperativo de 1 a 12 jugadores en el mapa `data/maps/ciudad-reactor.json`, una ciudad industrial con el reactor al centro. Las zonas son: oeste industrial, este tecnológico (antenas con círculo blanco), norte urbano y sur de almacenes.
-- Hay 3 oleadas de drones: `dron` cuerpo a cuerpo y `dron-tirador` a distancia. Después llega Ultron como jefe con escolta. Cada héroe tiene 3 vidas.
-- Todo se ajusta en `config.mission` (oleadas, máquinas a la vez, vida del jefe).
-- Las máquinas son cuerpos del servidor controlados por `server/game/npc.js`. Sus fichas están en `data/characters/{dron,dron-tirador,ultron}.json` con `"npc": true` y `"oculto": true`.
-- Ultron es temporal: una cápsula sin modelo. Para cambiarlo, edita `ultron.json` (stats, movimientos, `"modelo"`).
-
+- 3 oleadas de drones, luego Ultron (`data/characters/ultron.json`) y, al caer, su meca gigante (`meca.json`, `config.mission.meca`). La misión se gana al destruir el meca.
+- Ultron: modelo `public/assets/characters/ultron/ultron.glb` (hecho con `tools/assets/ultron-glb.mjs`); no trae animaciones, usa las de Hulk reajustadas (`"biblioteca"`).
+- Meca: `meca.glb` hecho con `bake-model --bones bip --keep-rest 1` y animaciones por código (`tools/assets/meca-anims.mjs`: quieto, caminar, pisotón, misiles, onda, golpe, caída). IA `"ia": "mech"`: pisotón al frente, misiles sobre los héroes y onda alrededor; todos avisan con un aro en el piso (ability `telegraph`) y no dañan a las máquinas.
+- Para probar: `MISION_INICIO=jefe` o `MISION_INICIO=meca` al arrancar el servidor salta directo a esa fase.
 ## Edificios, objetos de calle y zona translúcida
 
 - **Edificios** (`edificio-01` … `edificio-10`, `public/assets/objects/edificios/`): GLB con texturas, sirven de muro y azotea (se choca, se camina encima, Spiderman los trepa con X). Indestructibles. Se regeneran desde el paquete original con `node tools/assets/buildings.mjs <Buildings.glb> [--scale 0.3]` (parte el archivo en un GLB por edificio, texturas a JPEG de 512 px, escribe `data/objects/edificio-NN.json`).

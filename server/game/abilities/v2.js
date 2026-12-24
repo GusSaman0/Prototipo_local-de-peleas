@@ -385,4 +385,25 @@ export const portal = {
   update(sim, b, act, dt) { act.t += dt; return act.t >= act.dur; },
 };
 
-export const V2_ABILITIES = { blinkStrike, teleGrab, skyLaunch, swing, burst, shove, rage, clawDrain, escape, possess, portal };
+// Meca de Ultron: ataques lentos de área con aviso en el piso (aro que se cierra y explota al terminar la cuenta).
+// pattern: 'front' (delante de él), 'self' (alrededor), 'targets' (sobre los héroes, hasta count). params: radius, fuse, damage, count, ahead
+export const telegraph = {
+  start(sim, b, p) {
+    const pts = [], r = p.radius ?? 3;
+    if (p.pattern === 'self') pts.push({ x: b.x, z: b.z });
+    else if (p.pattern === 'targets') {
+      const ts = [...sim.bodies.values()].filter((t) => isEnemy(sim, b, t) && isTargetable(t) && Math.hypot(t.x - b.x, t.z - b.z) < (p.range ?? 18))
+        .sort(() => Math.random() - 0.5).slice(0, p.count ?? 4);
+      for (const t of ts) pts.push({ x: t.x + t.vx * 0.3, z: t.z + t.vz * 0.3 });
+      if (!pts.length) return false;
+    } else pts.push({ x: b.x + b.face.x * (p.ahead ?? b.ch.radius + r * 0.7), z: b.z + b.face.z * (p.ahead ?? b.ch.radius + r * 0.7) });
+    const fuse = p.fuse ?? 1.3;
+    for (const q of pts) sim.spawnArea({ shape: 'mark', color: p.color || '#ff006e', x: q.x, y: 0, z: q.z, radius: r, fuse, damage: p.damage ?? 18, owner: b.id, onlyEnemies: true, knockdownChance: p.knockdownChance ?? 0.5, knockback: p.knockback ?? 10 });
+    sim.emit({ kind: 'telegraph', by: b.id, n: pts.length });
+    b.action = { type: 'cast', t: 0, dur: fuse + (p.recovery ?? 0.4), moveFactor: 0, keepFace: true };
+    return true;
+  },
+  update(sim, b, act, dt) { act.t += dt; b.vx = b.vz = 0; return act.t >= act.dur; },
+};
+
+export const V2_ABILITIES = { blinkStrike, teleGrab, skyLaunch, swing, burst, shove, rage, clawDrain, escape, possess, portal, telegraph };

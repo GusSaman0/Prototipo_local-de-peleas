@@ -145,6 +145,7 @@ export const config = {
       { dron: 5, 'dron-tirador': 3, porHeroe: { dron: 1.5, 'dron-tirador': 1 } },
     ],
     boss: { id: 'ultron', hpBase: 1.0, hpPerHero: 0.6, escort: { every: 14, dron: 2, 'dron-tirador': 1 } },
+    meca: { id: 'meca', hpBase: 1.0, hpPerHero: 0.5, delay: 3 },   // segunda fase: al caer Ultron entra el meca
   },
   ctf: {
     capturesToWin: 3,

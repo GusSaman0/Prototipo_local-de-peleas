@@ -1,6 +1,6 @@
 {
   "id": "ultron",
-  "name": "Ultron (temporal)",
+  "name": "Ultron",
   "color": "#adb5bd",
   "radius": 0.55,
   "height": 2.1,
@@ -9,15 +9,92 @@
   "jugable": false,
   "npc": true,
   "peso": "pesado",
-  "stats": { "hp": 2400, "fuerza": 9, "velocidad": 6, "resistencia": 9, "agilidad": 5, "distancia": 8, "defensa": 8 },
+  "stats": {
+    "hp": 2400,
+    "fuerza": 9,
+    "velocidad": 6,
+    "resistencia": 9,
+    "agilidad": 5,
+    "distancia": 8,
+    "defensa": 8
+  },
   "interact": [],
   "moves": {
-    "B": { "ability": "punch", "name": "Puño de vibranium", "desc": "Golpe pesado.", "tipo": "golpe" },
-    "X cerca": { "ability": "burst", "name": "Ráfaga de repulsores", "desc": "Dispara varias esferas al rival cercano.", "tipo": "proyectil",
-      "params": { "near": 4, "count": 6, "every": 0.1, "range": 9, "speed": 18, "damage": 4, "shape": "orb", "color": "#ff006e", "cooldown": 5 } },
-    "mantener Y": { "ability": "beam", "name": "Rayo de energía", "desc": "Rayo recto que atraviesa.", "tipo": "proyectil",
-      "params": { "range": 13, "width": 0.9, "damage": 14, "knockback": 8, "castTime": 0.35, "pierce": true, "color": "#ff006e", "cooldown": 4 } },
-    "A+B": { "ability": "diveStrike", "name": "Impacto desde el cielo", "desc": "Salta y cae con una onda.", "tipo": "area",
-      "params": { "jump": 9, "forward": 5, "radius": 2.6, "damage": 16, "knockback": 10, "cooldown": 7 } }
+    "B": {
+      "ability": "punch",
+      "name": "Puño de vibranium",
+      "desc": "Golpe pesado.",
+      "tipo": "golpe",
+      "anims": [
+        "hlk/attack_light1",
+        "hlk/attack_light2",
+        "hlk/attack_heavy1"
+      ]
+    },
+    "X cerca": {
+      "ability": "burst",
+      "name": "Ráfaga de repulsores",
+      "desc": "Dispara varias esferas al rival cercano.",
+      "tipo": "proyectil",
+      "params": {
+        "near": 4,
+        "count": 6,
+        "every": 0.1,
+        "range": 9,
+        "speed": 18,
+        "damage": 4,
+        "shape": "orb",
+        "color": "#ff006e",
+        "cooldown": 5
+      }
+    },
+    "mantener Y": {
+      "ability": "beam",
+      "name": "Rayo de energía",
+      "desc": "Rayo recto que atraviesa.",
+      "tipo": "proyectil",
+      "params": {
+        "range": 13,
+        "width": 0.9,
+        "damage": 14,
+        "knockback": 8,
+        "castTime": 0.35,
+        "pierce": true,
+        "color": "#ff006e",
+        "cooldown": 4
+      }
+    },
+    "A+B": {
+      "ability": "diveStrike",
+      "name": "Impacto desde el cielo",
+      "desc": "Salta y cae con una onda.",
+      "tipo": "area",
+      "params": {
+        "jump": 9,
+        "forward": 5,
+        "radius": 2.6,
+        "damage": 16,
+        "knockback": 10,
+        "cooldown": 7
+      }
+    }
+  },
+  "modelo": {
+    "archivo": "/assets/characters/ultron/ultron.glb",
+    "biblioteca": "/assets/characters/hulk/hulk.glb",
+    "animaciones": {
+      "idle": "hlk_idle",
+      "run": "hlk_run",
+      "walk": "hlk_walk",
+      "jump": "hlk_jump_start",
+      "guard": "hlk_blocking",
+      "guardHit": "hlk_pain_blocking",
+      "hurt": "hlk_pain_blocking",
+      "down": "hlk_interact_hulk_victim_victim1",
+      "ko": "hlk_interact_hulk_victim_victim1",
+      "held": "hlk_interact_hulk_victim_victim2",
+      "tied": "hlk_interact_hulk_victim_victim2",
+      "spun": "hlk_interact_hulk_victim_victim2"
+    }
   }
 }
