@@ -206,6 +206,13 @@ Modo coliseo, mapas elaborados, voces y efectos de audio, animaciones propias de
 - Las máquinas son cuerpos del servidor controlados por `server/game/npc.js`. Sus fichas están en `data/characters/{dron,dron-tirador,ultron}.json` con `"npc": true` y `"oculto": true`.
 - Ultron es temporal: una cápsula sin modelo. Para cambiarlo, edita `ultron.json` (stats, movimientos, `"modelo"`).
 
+## Edificios, objetos de calle y zona translúcida
+
+- **Edificios** (`edificio-01` … `edificio-10`, `public/assets/objects/edificios/`): GLB con texturas, sirven de muro y azotea (se choca, se camina encima, Spiderman los trepa con X). Indestructibles. Se regeneran desde el paquete original con `node tools/assets/buildings.mjs <Buildings.glb> [--scale 0.3]` (parte el archivo en un GLB por edificio, texturas a JPEG de 512 px, escribe `data/objects/edificio-NN.json`).
+- **Objetos de calle con 3 etapas de destrucción** (`barrera`, `buzon`, `parquimetro`, `telefono`, `refresquera`, `bote`, en `public/assets/objects/calle/`): cada GLB trae los nodos `etapa1` (entero), `etapa2` (menos de la mitad de vida) y `etapa3` (destruido: quedan los restos sin choque hasta que reaparece). `"modelo": { "archivo": "calle/buzon.glb", "etapas": 3 }`. Se regeneran con `node tools/assets/props.mjs "<Retro Street Pack>" [texturas extra]`.
+- **Zona translúcida**: cuando un personaje queda detrás de un objeto alto, solo el círculo del objeto que lo tapa se aclara con un tramado (shader en `public/common/seethrough.js`, hasta 12 personajes, sin ordenar transparencias). Lo demás del objeto se ve normal.
+- Los modelos de objetos se precargan y compilan en el lobby (`objectModels` del WELCOME), igual que los personajes.
+
 ## Diagnóstico de rendimiento
 
 - En la pantalla, la tecla **D** (o abrir con `?debug`) muestra los fps, el ping, el retraso de interpolación y el jitter.

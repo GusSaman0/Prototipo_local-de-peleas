@@ -35,7 +35,7 @@ function handle(m) {
       {
         const urls = m.characters.filter((c) => c.jugable !== false && c.modelo?.archivo).map((c) => c.modelo.archivo);
         urls.forEach((u) => loadRig(u));
-        renderer.prewarm(urls);
+        renderer.prewarm(urls, m.objectModels || []);
       }
       break;
     case MSG.ROOM:

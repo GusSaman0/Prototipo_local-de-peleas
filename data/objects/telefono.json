@@ -1,0 +1,22 @@
+{
+  "id": "telefono",
+  "name": "Teléfono público",
+  "shape": "box",
+  "color": "#9a8c7a",
+  "dims": [
+    0.96,
+    2.4,
+    0.96
+  ],
+  "reactsToAbilities": true,
+  "size": "medium",
+  "weight": 150,
+  "hp": 70,
+  "movable": false,
+  "cover": true,
+  "respawn": 40,
+  "modelo": {
+    "archivo": "calle/telefono.glb",
+    "etapas": 3
+  }
+}

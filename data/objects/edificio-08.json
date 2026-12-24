@@ -1,0 +1,21 @@
+{
+  "id": "edificio-08",
+  "name": "Edificio 8",
+  "size": "large",
+  "shape": "box",
+  "color": "#8d99ae",
+  "dims": [
+    7.46,
+    4.44,
+    4.87
+  ],
+  "weight": 1000,
+  "hp": 0,
+  "movable": false,
+  "cover": true,
+  "vault": true,
+  "reactsToAbilities": false,
+  "modelo": {
+    "archivo": "edificios/edificio-08.glb"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "edificio-01",
+  "name": "Edificio 1",
+  "size": "large",
+  "shape": "box",
+  "color": "#8d99ae",
+  "dims": [
+    6.96,
+    5.64,
+    5.14
+  ],
+  "weight": 1000,
+  "hp": 0,
+  "movable": false,
+  "cover": true,
+  "vault": true,
+  "reactsToAbilities": false,
+  "modelo": {
+    "archivo": "edificios/edificio-01.glb"
+  }
+}

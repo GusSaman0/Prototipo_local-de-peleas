@@ -1,7 +1,8 @@
 // Modelos low poly de prototipo (personajes = cápsulas, objetos según su JSON) y su animación por estado.
 // Lo usan la pantalla principal y la vista previa del teléfono.
 import * as THREE from 'three';
-import { fitModel, tiledBoxGeometry, tiledMaterial } from './models.js';
+import { fitModel, glbModel, tiledBoxGeometry, tiledMaterial } from './models.js';
+import { seeThrough, seeThroughObject } from './seethrough.js';
 import { loadRig, RigAnimator, fireTexture } from './rigged.js';
 
 const FX = {
@@ -343,6 +344,15 @@ function poseRigged(m, s, time, dt, fx) {
 
 // ---------- objetos ----------
 
+// Etapa de destrucción que se ve: entero (más de la mitad de vida), dañado, destruido (restos, sin choque).
+export function objectStage(m, hpPct, dead) {
+  const n = m.glb.stages.length;
+  if (!n) return true;
+  const i = dead ? (n >= 3 ? 2 : -1) : hpPct > 50 || n < 2 ? 0 : 1;
+  if (i !== m.stage) { m.stage = i; m.glb.stages.forEach((st, k) => { st.visible = k === i; }); }
+  return i >= 0;
+}
+
 export function createObjectModel(type) {
   const { w, h, d } = type;
   const group = new THREE.Group();
@@ -359,6 +369,7 @@ export function createObjectModel(type) {
   }
   geo.translate(0, h / 2, 0);
   const mesh = new THREE.Mesh(geo, mat);
+  if (h >= 1.2) seeThrough(mat);   // solo lo que puede tapar a un personaje
   group.add(mesh);
 
   const decor = [];   // adornos de la versión plana (se ocultan si hay modelo)
@@ -445,13 +456,26 @@ export function createObjectModel(type) {
   }
   const m = { type, group, mesh, mat, base: new THREE.Color(type.textura ? '#ffffff' : type.color), cracks, plateGlow };
   // Modelo 3D (OBJ + textura): mientras carga se ve la caja de color; luego se reemplaza.
-  if (type.modelo) {
+  if (type.modelo?.glb) {
+    for (const extra of decor) extra.visible = false;
+    for (const c of cracks) c.visible = false;
+    m.cracks = [];
+    glbModel(type).then((r) => {
+      if (m.disposed) return;
+      mesh.visible = false;
+      if (h >= 1.2) seeThroughObject(r.group);
+      group.add(r.group);
+      m.glb = r;
+      m.stage = -1;
+    }).catch((e) => console.warn('Modelo de objeto no cargó', type.id, e));
+  } else if (type.modelo) {
     for (const extra of decor) extra.visible = false;
     fitModel(type).then((r) => {
       if (!r) return;
       mesh.visible = false;
       group.add(r.group);
       m.mat = r.material;
+      if (h >= 1.2) seeThrough(r.material);
       m.base = new THREE.Color('#ffffff');
     }).catch((e) => console.warn('Modelo de objeto no cargó', type.id, e));
   }
@@ -460,6 +484,7 @@ export function createObjectModel(type) {
 
 export function disposeModel(m) {
   m.disposed = true;
+  if (m.glb) m.glb.group.removeFromParent();   // geometrías y materiales del GLB son compartidos: no se liberan
   m.group.traverse((o) => {
     o.geometry?.dispose();
     for (const mt of [].concat(o.material || [])) mt.dispose?.();   // el escudo de Cap usa varios materiales

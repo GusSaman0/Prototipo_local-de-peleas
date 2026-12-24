@@ -1,0 +1,24 @@
+{
+  "id": "barrera",
+  "name": "Barrera de concreto",
+  "shape": "box",
+  "color": "#9a8c7a",
+  "dims": [
+    2.4,
+    1.2,
+    0.84
+  ],
+  "reactsToAbilities": true,
+  "size": "large",
+  "weight": 400,
+  "hp": 120,
+  "movable": false,
+  "cover": true,
+  "vault": true,
+  "heavyMultiplier": 2,
+  "respawn": 40,
+  "modelo": {
+    "archivo": "calle/barrera.glb",
+    "etapas": 3
+  }
+}

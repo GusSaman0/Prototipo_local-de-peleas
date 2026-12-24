@@ -1,0 +1,21 @@
+{
+  "id": "edificio-04",
+  "name": "Edificio 4",
+  "size": "large",
+  "shape": "box",
+  "color": "#8d99ae",
+  "dims": [
+    12.24,
+    7.9,
+    6.86
+  ],
+  "weight": 1000,
+  "hp": 0,
+  "movable": false,
+  "cover": true,
+  "vault": true,
+  "reactsToAbilities": false,
+  "modelo": {
+    "archivo": "edificios/edificio-04.glb"
+  }
+}

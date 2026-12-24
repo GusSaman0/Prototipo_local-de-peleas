@@ -1,0 +1,23 @@
+{
+  "id": "bote",
+  "name": "Bote de basura",
+  "shape": "box",
+  "color": "#9a8c7a",
+  "dims": [
+    0.63,
+    0.76,
+    0.63
+  ],
+  "reactsToAbilities": true,
+  "size": "small",
+  "weight": 6,
+  "hp": 20,
+  "movable": true,
+  "pickup": true,
+  "throwDamage": 10,
+  "respawn": 25,
+  "modelo": {
+    "archivo": "calle/bote.glb",
+    "etapas": 3
+  }
+}

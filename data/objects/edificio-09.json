@@ -1,0 +1,21 @@
+{
+  "id": "edificio-09",
+  "name": "Edificio 9",
+  "size": "large",
+  "shape": "box",
+  "color": "#8d99ae",
+  "dims": [
+    4.65,
+    3.89,
+    4.19
+  ],
+  "weight": 1000,
+  "hp": 0,
+  "movable": false,
+  "cover": true,
+  "vault": true,
+  "reactsToAbilities": false,
+  "modelo": {
+    "archivo": "edificios/edificio-09.glb"
+  }
+}

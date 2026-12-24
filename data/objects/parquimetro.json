@@ -1,0 +1,21 @@
+{
+  "id": "parquimetro",
+  "name": "Parquímetro",
+  "shape": "box",
+  "color": "#9a8c7a",
+  "dims": [
+    0.4,
+    1.92,
+    0.35
+  ],
+  "reactsToAbilities": true,
+  "size": "medium",
+  "weight": 20,
+  "hp": 25,
+  "movable": false,
+  "respawn": 30,
+  "modelo": {
+    "archivo": "calle/parquimetro.glb",
+    "etapas": 3
+  }
+}

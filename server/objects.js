@@ -53,7 +53,11 @@ export function loadObjectTypes() {
       heavyMultiplier: Number(o.heavyMultiplier) || 0,
       stages: !!o.stages,                    // muestra daño progresivo
       // Visual: modelo de public/assets/objects (pieza de un OBJ + textura), escalado a "dims".
-      modelo: o.modelo ? { archivo: asset(f, o.modelo.archivo), pieza: o.modelo.pieza || null, textura: asset(f, o.modelo.textura) } : null,
+      // GLB (edificios, objetos de calle): trae sus texturas; "etapas" = nodos etapa1..3 de destrucción.
+      modelo: o.modelo ? {
+        archivo: asset(f, o.modelo.archivo), pieza: o.modelo.pieza || null, textura: asset(f, o.modelo.textura),
+        glb: /\.glb$/i.test(o.modelo.archivo), etapas: Number(o.modelo.etapas) || 0,
+      } : null,
       // Visual: textura repetida cada "metros" sobre la caja (cemento, rejas con transparencia).
       textura: o.textura ? { archivo: asset(f, o.textura.archivo), metros: Number(o.textura.metros) || 2, transparente: !!o.textura.transparente } : null,
     });

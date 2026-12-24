@@ -4,6 +4,7 @@
 // - groundTexture(tipo, metros): textura del suelo repetida.
 import * as THREE from 'three';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const objCache = new Map();
 const texCache = new Map();
@@ -45,6 +46,51 @@ export async function fitModel(type) {
   const group = new THREE.Group();
   group.add(mesh);
   return { group, material };
+}
+
+// Modelo GLB (edificios, objetos de calle). Se descarga una vez; cada objeto clona la escena y comparte
+// geometrías y materiales (Lambert, más barato que el PBR del archivo). Si trae nodos "etapa1..3" (destrucción),
+// se devuelven en stages para encender solo la que toca.
+const glbCache = new Map();
+function lambertFrom(src) {
+  if (src.userData.lambert) return src.userData.lambert;
+  const glass = /glass/i.test(src.name);
+  const m = new THREE.MeshLambertMaterial({
+    name: src.name, map: src.map, color: src.color,
+    emissiveMap: src.emissiveMap, emissive: src.emissiveMap ? new THREE.Color('#ffffff') : new THREE.Color('#000000'),
+    side: src.side,
+  });
+  if (src.transparent || src.alphaTest) {
+    // Vidrio: transparencia real. Lo demás: recorte (sin problemas de orden de dibujo).
+    if (glass) Object.assign(m, { transparent: true, opacity: 0.85, depthWrite: false });
+    else m.alphaTest = 0.5;
+  }
+  src.userData.lambert = m;
+  return m;
+}
+function loadGlb(url) {
+  if (!glbCache.has(url)) {
+    glbCache.set(url, new GLTFLoader().loadAsync(url).then((g) => {
+      g.scene.traverse((o) => {
+        if (!o.isMesh) return;
+        o.material = Array.isArray(o.material) ? o.material.map(lambertFrom) : lambertFrom(o.material);
+        for (const m of [].concat(o.material)) if (m.map) m.map.anisotropy = 4;
+      });
+      return g.scene;
+    }));
+  }
+  return glbCache.get(url);
+}
+export async function glbModel(type) {
+  const src = await loadGlb(type.modelo.archivo);
+  const group = src.clone(true);   // comparte geometrías y materiales
+  const stages = [];
+  group.traverse((o) => { const k = /^etapa(\d)$/.exec(o.name); if (k) stages[k[1] - 1] = o; });
+  // Encaja a las medidas del objeto (el archivo ya viene en metros; corrige si "dims" cambió).
+  const bb = new THREE.Box3().setFromObject(stages[0] || group);
+  const hgt = bb.max.y - bb.min.y;
+  if (type.h && hgt > 0 && Math.abs(hgt - type.h) > 0.02) group.scale.setScalar(type.h / hgt);
+  return { group, stages: stages.filter(Boolean) };
 }
 
 // UVs en metros: cada cara repite la textura según su tamaño real (no se estira).

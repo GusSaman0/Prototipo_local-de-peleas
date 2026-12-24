@@ -56,6 +56,7 @@ export class Room {
     send(ws, {
       t: MSG.WELCOME, role: 'display', room: this.code, joinUrl: this.joinUrl, qr: this.qrDataUrl,
       characters: this.visibleCharacters(), pending: this.characters.pending, modes: MODES, audio: this.cfg.audio,
+      objectModels: [...new Set([...this.objectTypes.values()].filter((t) => t.modelo?.glb).map((t) => t.modelo.archivo))],
     });
     if (this.sim) send(ws, { t: MSG.MATCH, mode: this.mode, ...this.sim.describe() });
     send(ws, this.roomMsg());

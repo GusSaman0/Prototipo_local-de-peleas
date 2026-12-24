@@ -1,0 +1,24 @@
+{
+  "id": "refresquera",
+  "name": "Máquina de refrescos",
+  "shape": "box",
+  "color": "#9a8c7a",
+  "dims": [
+    1.2,
+    2.16,
+    1.2
+  ],
+  "reactsToAbilities": true,
+  "size": "medium",
+  "weight": 60,
+  "hp": 80,
+  "movable": true,
+  "grab": true,
+  "throwDamage": 18,
+  "cover": true,
+  "respawn": 40,
+  "modelo": {
+    "archivo": "calle/refresquera.glb",
+    "etapas": 3
+  }
+}

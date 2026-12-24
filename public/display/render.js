@@ -1,12 +1,13 @@
 // Escena Three.js 3D vista a ~45°: mapa, objetos y jugadores interpolados entre estados del servidor.
 import * as THREE from 'three';
-import { createCharacterModel, poseCharacter, createObjectModel, disposeModel, FX } from '/common/shapes.js';
+import { createCharacterModel, poseCharacter, createObjectModel, disposeModel, objectStage, FX } from '/common/shapes.js';
+import { updateSeeThrough, seeThroughObject } from '/common/seethrough.js';
 import { loadRig } from '/common/rigged.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { Nameplates } from './nameplates.js';
 import { FollowCamera } from './camera.js';
 import { Effects } from './effects.js';
-import { groundMaterial, tiledBoxGeometry, tiledMaterial } from '/common/models.js';
+import { groundMaterial, tiledBoxGeometry, tiledMaterial, glbModel } from '/common/models.js';
 
 // Retraso de interpolación ADAPTATIVO: parte de ~2 estados (70 ms) y crece si los estados llegan con jitter
 // (WiFi saturado o en ahorro de energía), para que la imagen no se congele y brinque. Baja solo si la red mejora.
@@ -163,6 +164,7 @@ export class Renderer {
     const time = this.clock.elapsedTime;
     const smp = this.sample();
     const points = [];
+    const see = [];   // personajes que deben verse a través de los objetos (héroes primero)
 
     if (smp) {
       const { cur, prev, alpha } = smp;
@@ -202,6 +204,7 @@ export class Renderer {
         const hidden = s.fx & FX.hidden;
         this.effects.syncLine(s.id, { x, y: y + ch.height * 0.65, z }, hidden ? null : s.ln, s.lc || ch.lineColor);
         if (!hidden && !(ch.npc && !s.bs)) points.push({ x, y, z });   // la cámara sigue a los héroes (y al jefe), no a cada dron
+        if (!hidden && !s.out && s.st !== 'ko') see[ch.npc ? 'push' : 'unshift']({ x, y, z, h: ch.height * sc });
         this.tmp.set(x, y + ch.height * sc + 0.55, z);
         this.plates.update(s.id, this.tmp, this.camera, w, h, s.hp, s.mhp, s.st === 'ko', !hidden && !s.out && (info?.connected ?? true));
       }
@@ -219,11 +222,14 @@ export class Renderer {
         if (!m) { m = createObjectModel(type); this.scene.add(m.group); this.objModels.set(o.u, m); }
         const q = prevO?.get(o.u);
         const dead = o.s & 1, open = o.s & 2;
-        m.group.visible = !dead;
         const sink = open ? -(type.h - 0.15) : 0;
         m.group.position.set(lerp(q?.x, o.x, alpha), lerp(q?.y, o.y, alpha) + sink, lerp(q?.z, o.z, alpha));
-        m.mat.opacity = open ? 0.5 : 1;
-        m.mat.color.copy(m.base).multiplyScalar(0.55 + 0.45 * (o.h / 100)); // se oscurece con el daño
+        if (m.glb) m.group.visible = objectStage(m, o.h, dead);   // modelo con etapas: el daño se ve en el modelo
+        else {
+          m.group.visible = !dead;
+          m.mat.opacity = open ? 0.5 : 1;
+          m.mat.color.copy(m.base).multiplyScalar(0.55 + 0.45 * (o.h / 100)); // se oscurece con el daño
+        }
         if (m.cracks.length) { m.cracks[0].visible = o.h < 66; m.cracks[1].visible = o.h < 33; }
         if (m.plateGlow) { const on = o.s & 8; m.plateGlow.material.color.set(on ? '#ffd60a' : type.accent || '#90e0ef'); m.mesh.position.y = on ? -type.h * 0.6 : 0; }
       }
@@ -236,6 +242,7 @@ export class Renderer {
 
     this.effects.update(dt);
     this.follow.update(points, this.map, dt);
+    updateSeeThrough(this.camera, this.renderer, see);
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -294,11 +301,15 @@ export class Renderer {
   }
 
   // Compila los shaders de los modelos antes de la partida (evita el tirón del primer cuadro de cada personaje).
-  async prewarm(urls) {
+  // Personajes y modelos de objetos (edificios, calle): se descargan, compilan y suben a la GPU en el lobby.
+  async prewarm(urls, objectUrls = []) {
     const scene = new THREE.Scene();
     scene.add(...this.scene.children.filter((o) => o.isLight).map((l) => l.clone()));
     for (const u of urls) {
       try { const g = await loadRig(u); scene.add(SkeletonUtils.clone(g.scene)); } catch { /* el modelo avisa al cargar */ }
+    }
+    for (const u of objectUrls) {
+      try { const r = await glbModel({ modelo: { archivo: u }, h: 0 }); seeThroughObject(r.group); r.group.traverse((o) => { o.visible = true; }); scene.add(r.group); } catch { /* avisa al cargar */ }
     }
     try { await this.renderer.compileAsync(scene, this.camera); } catch { this.renderer.compile(scene, this.camera); }
     // Sube las texturas a la GPU desde ya.
