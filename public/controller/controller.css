@@ -129,3 +129,7 @@ h3 small { text-transform: none; letter-spacing: 0; }
 .ping { position: fixed; top: 4px; right: 8px; font: 11px monospace; opacity: 0.8; z-index: 20; pointer-events: none; }
 .pad-hint { display: none; }
 .leave-hint { max-width: 90%; margin: 4px auto 12px; font-size: 12px; line-height: 1.5; color: var(--muted); text-align: center; }
+
+#leaveConfirm .opt { display: flex; gap: 8px; align-items: center; font-size: 14px; opacity: 0.85; }
+#leaveConfirm .opt input { width: 18px; height: 18px; }
+body.no-ping .ping { display: none; }

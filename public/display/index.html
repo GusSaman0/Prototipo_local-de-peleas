@@ -99,6 +99,11 @@
     /* Pausa */
     #pause { position: absolute; inset: 0; background: #14151fcc; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
     #pause.on { display: flex; }
+    #pause .opts { display: grid; gap: 8px; background: var(--panel); padding: 12px 18px; border-radius: 10px; min-width: 360px; }
+    #pause .opts label { display: flex; gap: 10px; align-items: center; cursor: pointer; }
+    #pause .opts input { width: 20px; height: 20px; accent-color: var(--accent); }
+    #pause .opts small { margin-left: auto; color: var(--muted); }
+    #game.no-feed #feed, #game.no-score #score { display: none; }
     #pause h1 { font-size: 64px; }
     .btn { background: var(--panel2); padding: 14px 28px; font-weight: 700; min-width: 260px; }
     .btn.primary { background: var(--accent); color: #14151f; }
@@ -158,6 +163,11 @@
       <h1>Pausa</h1>
       <button class="btn primary" id="resumeBtn">Continuar</button>
       <button class="btn" id="lobbyBtn">Volver a selección</button>
+      <div class="opts">
+        <b>Opciones</b>
+        <label><input type="checkbox" id="optFeed" /> Avisos arriba (movimientos y eventos) <small>T</small></label>
+        <label><input type="checkbox" id="optScore" /> Marcador arriba a la izquierda</label>
+      </div>
       <div class="hint">P para continuar</div>
       <div id="pausePlayers"></div>
     </div>

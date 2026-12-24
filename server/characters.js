@@ -95,6 +95,7 @@ function validate(c, file) {
     modelo: modelo(c, file),
     icono: icono(c, file),
     pasiva,
+    espera: c.espera ? { tras: Number(c.espera.tras) || 4, pared: Number(c.espera.pared) || 0.5, asiento: c.espera.asiento || [0.5, 1.3] } : null,   // pose de espera (recargarse/sentarse)
     peso: c.peso || null,          // ligero | medio | pesado | coloso (config.weight)
     levanta: c.levanta || null,    // clase máxima que puede levantar
     moves,

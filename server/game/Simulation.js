@@ -6,7 +6,7 @@ import { createMode } from './modes.js';
 import { isEnemy } from './teams.js';
 import { projectile as projectileAbility } from './abilities/projectiles.js';
 import { inPattern } from './abilities/areas.js';
-import { moveBody, separateBodies, groundAt, isSolid, circleBoxPush } from './physics.js';
+import { moveBody, separateBodies, groundAt, isSolid, circleBoxPush, distToBox } from './physics.js';
 import { applyHit, explode, freshStatus, isTargetable, stat, tickStatus, cancelAction, recentDamage, endFlight, useEnergy, setStatus } from './combat.js';
 import { tryDodge, dodgeAction } from './dodge.js';
 import { createObject, updateObjects, damageObject, updatePlates } from './objects.js';
@@ -71,6 +71,7 @@ export class Simulation {
       pushPower: 0,
     };
     b.pushPower = stat(this, b, 'pushPower');
+    b.escapeKey = Object.values(ch.moves).find((m) => m.ability === 'escape')?.key || null;
     const wc = this.cfg.weight;
     b.weightClass = wc.classes[ch.peso || wc.guess(ch.stats)] ?? 2;
     b.liftClass = wc.classes[ch.levanta || wc.defaultLift] ?? 2;
@@ -169,6 +170,11 @@ export class Simulation {
     }
 
     tickStatus(this, b, dt);
+    // Wolverine: mantener Y estando atrapado o inmovilizado lo suelta.
+    if (b.escapeKey && (b.heldBy != null || b.status.root > 0)) {
+      b.escapeT = p.held.Y ? (b.escapeT || 0) + dt : 0;
+      if (b.escapeT >= this.cfg.input.holdThreshold && !(b.cd[b.escapeKey] > 0)) { b.escapeT = 0; this.breakFree(b); }
+    } else b.escapeT = 0;
     // Levantado por otro (Juggernaut): va sobre sus brazos y no actúa.
     if (b.heldBy != null) {
       const c = this.bodies.get(b.heldBy);
@@ -253,6 +259,7 @@ export class Simulation {
     }
     const speedBefore = Math.hypot(b.vx, b.vz);
     moveBody(this, b, dt);
+    if (b.ch.espera) this.updateRest(b, dt, canAct && !rooted, p);
     // Choque contra obstáculo después de un empujón fuerte (slam).
     if (b.slam) {
       b.slam.t -= dt;
@@ -267,6 +274,59 @@ export class Simulation {
   // ---------- levantar jugadores ----------
 
   // Suelta a quien b carga (por X, tiempo, derribo o KO). El soltado queda un instante invulnerable.
+  // Pose de espera (Wolverine): quieto un rato, si hay un objeto bajo al lado se sienta en él (de espaldas al objeto);
+  // si no y hay una pared al lado, se recarga en ella. Cualquier acción o movimiento lo levanta.
+  updateRest(b, dt, canAct, p) {
+    const e = b.ch.espera;
+    const busy = !canAct || !b.onGround || b.action || b.stickOn || b.carry || b.carryBody || b.charging > 0 || b.guarding
+      || p.held.A || p.held.B || p.held.X || p.held.Y || Math.hypot(b.vx, b.vz) > 0.2;
+    if (busy) { b.restT = 0; b.rest = null; return; }
+    b.restT = (b.restT || 0) + dt;
+    if (b.rest || b.restT < e.tras) return;
+    const [lo, hi] = e.asiento;
+    let seat = null, wall = null;
+    for (const o of this.objects.values()) {
+      if (o.dead || o.carriedBy || o.type.plate || o.type.gate || o.type.heal) continue;
+      const d = distToBox(b.x, b.z, o) - b.ch.radius;
+      if (d > 1.2) continue;
+      if (o.type.h >= lo && o.type.h <= hi && Math.abs(o.y - b.groundY) < 0.1) { if (!seat || d < seat.d) seat = { o, d }; }
+      else if (o.type.h >= 1.5 && !o.type.movable && isSolid(o) && d <= e.pared && (!wall || d < wall.d)) wall = { o, d };
+    }
+    const awayFrom = (o) => {   // dirección desde el borde más cercano del objeto hacia el personaje
+      const t = o.type, cx = Math.max(o.x - t.w / 2, Math.min(o.x + t.w / 2, b.x)), cz = Math.max(o.z - t.d / 2, Math.min(o.z + t.d / 2, b.z));
+      let nx = b.x - cx, nz = b.z - cz, l = Math.hypot(nx, nz);
+      if (l < 1e-3) { nx = b.x - o.x; nz = b.z - o.z; l = Math.hypot(nx, nz) || 1; }
+      return { x: nx / l, z: nz / l, cx, cz };
+    };
+    if (seat) {
+      const n = awayFrom(seat.o);
+      b.face = { x: n.x, z: n.z };
+      b.x = n.cx + n.x * (b.ch.radius + 0.02); b.z = n.cz + n.z * (b.ch.radius + 0.02);   // pegado al objeto, de espaldas
+      b.rest = { k: 2 };
+    } else if (wall) {
+      const n = awayFrom(wall.o);
+      b.face = { x: n.x, z: n.z };
+      b.rest = { k: 1 };
+    } else b.rest = { k: 0 };
+  }
+
+  // Se suelta de quien lo tiene agarrado (o de la atadura) y hace su animación de zafarse.
+  breakFree(b) {
+    const c = b.heldBy != null && this.bodies.get(b.heldBy);
+    if (c) {
+      if (c.carryBody?.id === b.id) this.releaseBody(c);
+      if (c.action?.target === b.id) { cancelAction(this, c); c.status.stun = Math.max(c.status.stun, 0.4); }
+    }
+    b.heldBy = null;
+    b.status.root = 0; b.status.stun = 0;
+    b.vy = 3; b.onGround = false;
+    b.escaping = true;
+    b.input.reset();
+    this.execute(b, { type: 'move', key: b.escapeKey });
+    b.escaping = false;
+    this.emit({ kind: 'escape', target: b.id });
+  }
+
   releaseBody(b) {
     const free = (id) => {
       const t = id != null && this.bodies.get(id);
@@ -405,7 +465,7 @@ export class Simulation {
     if (move.anims) {
       b.chain = this.time - b.chainT < this.cfg.v2.chainGap ? b.chain + 1 : 0;
       b.chainT = this.time;
-      if (b.action) b.action.ci = b.chain % move.anims.length;
+      if (b.action) b.action.ci = b.action.ciFixed ?? b.chain % move.anims.length;   // ciFixed: la habilidad elige la animación
     }
     const cd = move.params.cooldown ?? (impl.defaultCooldown ? impl.defaultCooldown(this) : this.cfg.combat.defaultCooldown);
     b.cd[cmd.key] = cd;
@@ -738,6 +798,7 @@ export class Simulation {
       if (b.charging > 0) e.ch = r(b.charging);
       if (b.action?.key) e.mv = b.action.key;
       if (b.stickOn) e.in = 1;
+      if (b.rest?.k) e.es = b.rest.k;   // 1 recargado en la pared, 2 sentado
       if (b.team) e.tm = b.team;
       if (b.boss) e.bs = this.cfg.boss.scale;
       if (b.out) e.out = 1;

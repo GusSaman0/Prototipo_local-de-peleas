@@ -1,0 +1,80 @@
+Wolverine
+HP 1250
+Fuerza
+8/10
+
+Velocidad
+7/10
+
+Resistencia
+9/10
+
+Agilidad
+8/10
+
+Ataque a distancia
+2/10
+
+Defensa
+7/10
+
+Animaciones y habilidades
+Idle selector de personaje
+-menu_action
+-menu_idle (loop)
+Inicio partida
+-menu_goodbye
+Idle
+-idle
+Jump
+-power_10
+Run (palanca)
+-run
+
+(palanca + Y)
+-walk
+
+Attacks
+(B)-attack_heavy / attack_light / attack_light2 / attack_light3 Attack_trip1
+golpe basico
+
+(press B)-attack_knoback1(loop)
+-attack_knoback2
+/
+-power_15
+golpe fuerte cargado
+
+(press X) -blocking
+(daño mientras presionas X) -pain_blocking
+bloquea
+
+(X+B)-sttack_popup1/power_11
+Lanza el jugador hacia arriba
+
+(Y+X)-attack_stun1+attackstun2+attack_strip1
+aturde un jugador
+
+(Y)-ground_attack1/ground_attack2
+Si hay un jugador en el piso, le puede generar daño y el daño que le haga se otorgara a su vida
+
+(Y)-lunge_loop
+hace un dash
+
+(pressY) -power_1
+Si esta atrapado se suelta de las ataduras
+
+(A+pressB)-power_3
+Salta y ataca fuerte
+
+(X+Y+B)-power_4
+Embestida
+
+Siendo atacado
+
+Animaciones de personajes siendo Atacados
+victim1,2
+
+Esperando
+si esta cerca de una pared se recarga con zone_stark2.zone10
+si hay un lugar donde se pueda subir a sentarse 
+zone_sim_murder1.zone1+zone_sim_murder1.zone2(el ultimo como loop)

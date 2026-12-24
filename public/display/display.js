@@ -108,6 +108,22 @@ function handle(m) {
   }
 }
 
+// Opciones de pantalla (se recuerdan en este navegador): avisos de arriba y marcador.
+const OPTS_KEY = 'pantalla.opciones';
+const opts = { feed: false, score: true, ...JSON.parse(localStorage.getItem(OPTS_KEY) || '{}') };
+function applyOpts() {
+  const g = document.getElementById('game');
+  g.classList.toggle('no-feed', !opts.feed);
+  g.classList.toggle('no-score', !opts.score);
+  document.getElementById('optFeed').checked = opts.feed;
+  document.getElementById('optScore').checked = opts.score;
+  localStorage.setItem(OPTS_KEY, JSON.stringify(opts));
+}
+document.getElementById('optFeed').addEventListener('change', (e) => { opts.feed = e.target.checked; applyOpts(); });
+document.getElementById('optScore').addEventListener('change', (e) => { opts.score = e.target.checked; applyOpts(); });
+window.addEventListener('keydown', (e) => { if ((e.key === 't' || e.key === 'T') && !e.target.closest?.('input,select,textarea')) { opts.feed = !opts.feed; applyOpts(); } });
+applyOpts();
+
 window.addEventListener('keydown', (e) => {
   if (!room) return;
   if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {

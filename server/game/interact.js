@@ -9,10 +9,11 @@ import { createObject, toggleGates } from './objects.js';
 import { isEnemy } from './teams.js';
 import { canLift } from './abilities/heavy.js';
 
+// Devuelve true si hizo algo (Wolverine: si no, Y es un dash).
 export function interact(sim, b) {
   const cfg = sim.cfg.interact;
-  if (b.carry) { sim.dropCarried(b, true); return; }
-  if (b.carryBody) { sim.releaseBody(b); return; }
+  if (b.carry) { sim.dropCarried(b, true); return true; }
+  if (b.carryBody) { sim.releaseBody(b); return true; }
   const can = new Set(b.ch.interact);
 
   // Levantar a un jugador derribado cercano.
@@ -22,7 +23,7 @@ export function interact(sim, b) {
       if (Math.hypot(t.x - b.x, t.z - b.z) <= b.ch.radius + t.ch.radius + cfg.range) {
         t.status.down = 0; t.status.invuln = Math.max(t.status.invuln, 0.5);
         sim.emit({ kind: 'lift', target: t.id, by: b.id });
-        return;
+        return true;
       }
     }
   }
@@ -42,12 +43,12 @@ export function interact(sim, b) {
       t.heldBy = b.id;
       cancelOf(sim, t);
       sim.emit({ kind: 'liftBody', target: b.id, by: t.id });
-      return;
+      return true;
     }
   }
 
   // Nightcrawler: se teletransporta a la cima de un poste (círculo blanco) cercano hacia donde mira.
-  if (can.has('teleSubir') && teleClimb(sim, b)) return;
+  if (can.has('teleSubir') && teleClimb(sim, b)) return true;
 
   let best = null;
   for (const o of sim.objects.values()) {
@@ -88,12 +89,13 @@ export function interact(sim, b) {
     else if (best.prio === 4) overload(sim, b, o);
     else if (best.prio === 3) carry(b, o, b.ch.interactParams.levantaPesado || stat(sim, b, 'pushPower') >= t.weight ? 'carry' : 'drag');
     else if (best.prio === 2) climb(sim, b, o);
-    return;
+    return true;
   }
 
-  if (can.has('web')) ranged(sim, b, { range: cfg.webRange, color: b.ch.lineColor, pullObjects: true, rescue: true, pullEnemies: b.ch.controles === 2 });
-  else if (can.has('stretch')) ranged(sim, b, { range: cfg.stretchRange, color: b.ch.lineColor, pullObjects: true, rescue: true, liftOnRescue: true });
-  else if (can.has('vault')) vault(sim, b);
+  if (can.has('web')) { ranged(sim, b, { range: cfg.webRange, color: b.ch.lineColor, pullObjects: true, rescue: true, pullEnemies: b.ch.controles === 2 }); return true; }
+  if (can.has('stretch')) { ranged(sim, b, { range: cfg.stretchRange, color: b.ch.lineColor, pullObjects: true, rescue: true, liftOnRescue: true }); return true; }
+  if (can.has('vault')) { vault(sim, b); return true; }
+  return false;   // no hubo nada con qué interactuar
 }
 
 function carry(b, o, mode) {

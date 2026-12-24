@@ -195,12 +195,12 @@ export class RigAnimator {
   }
 
   // ---------- personajes de la Fase 7 (controles 2, animaciones propias por nombre) ----------
-  // modelo.animaciones: idle, idleLong, run, walk, stop, jump, doubleJump, guard, guardHit, hurt, spun, tied, held, down,
+  // modelo.animaciones: lean, sit, sitLoop (espera), idle, idleLong, run, walk, stop, jump, doubleJump, guard, guardHit, hurt, spun, tied, held, down,
   // ko, select, ready, start. Movimientos: "anim", "anims" (cadena de B) o "animSeq" [inicio, bucle, final].
   updateV2(s, moving, dt, speed, flags) {
     const A = this.anims, st = s.st;
     const has = (n) => n && this.clips.has(n);
-    const t = this.v2 ||= { idleT: 0, runT: 0, stopT: -1, prev: null, tail: null, hitT: 0 };
+    const t = this.v2 ||= { idleT: 0, runT: 0, stopT: -1, prev: null, tail: null, hitT: 0, sitT: 0 };
     let key, clip, once = false;
     if (flags.flash) t.hitT = 0.35; else t.hitT = Math.max(0, t.hitT - dt);
     // Final de una habilidad con [inicio, bucle, final]: el final se ve al terminar la acción.
@@ -243,7 +243,13 @@ export class RigAnimator {
     else if (flags.prep && has(A.charge)) { key = 'charge'; clip = A.charge; }
     else if (t.tail) { key = 'tail:' + t.tail.clip; clip = t.tail.clip; once = true; t.tail.left -= dt; if (t.tail.left <= 0) t.tail = null; }
     else if (moving) { key = s.wk ? 'walk' : 'run'; clip = s.wk && has(A.walk) ? A.walk : A.run; }
+    else if (s.es === 1 && has(A.lean)) { key = 'lean'; clip = A.lean; }   // espera: recargado en la pared
+    else if (s.es === 2 && has(A.sit)) {   // espera: se sube y se sienta (inicio y luego bucle)
+      const d = this.clips.get(A.sit).duration / this.speedOf(A.sit);
+      if (t.sitT < d || !has(A.sitLoop)) { key = 'sit'; clip = A.sit; once = true; } else { key = 'sitLoop'; clip = A.sitLoop; }
+    }
     else { key = 'idle'; clip = A.idle; }   // sin frenón ni pose de espera larga: al soltar, idle de inmediato
+    t.sitT = s.es === 2 ? (t.sitT || 0) + dt : 0;
     // Relojes: tiempo corriendo (para el frenón) y tiempo quieto (para la pose de espera larga).
     t.runT = key === 'run' ? t.runT + dt : key === 'stop' ? 0 : key === 'walk' ? 0 : t.runT * (key === 'idle' ? 0 : 1);
     if (t.stopT > 0) t.stopT -= dt;

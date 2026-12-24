@@ -3,6 +3,8 @@ import { applyHit, isTargetable, stat } from '../combat.js';
 import { isEnemy } from '../teams.js';
 import { meleeHit } from './melee.js';
 import { aimAssist } from './projectiles.js';
+import { dash } from './movement.js';
+import { interact } from '../interact.js';
 
 // Enemigo más cercano frente a b dentro de reach (desde el borde del cuerpo).
 function frontTarget(sim, b, reach, cone = 0.4) {
@@ -253,4 +255,65 @@ export const rage = {
   update(sim, b, act, dt) { act.t += dt; return act.t >= act.dur; },
 };
 
-export const V2_ABILITIES = { blinkStrike, teleGrab, skyLaunch, swing, burst, shove, rage };
+// Wolverine Y: con un rival derribado cerca lo ataca en el piso y recupera como vida el daño que hace;
+// si no, interactúa con un objeto cercano (tomarlo); si no hay nada, hace un dash.
+// La animación sale de "anims" del movimiento: 0/1 = ataque al piso (alterna), 2 = dash. params: reach, damage, hits, heal, distance, duration
+export const clawDrain = {
+  start(sim, b, p) {
+    let best = null;
+    for (const t of sim.bodies.values()) {
+      if (t === b || t.ko || t.hidden || !(t.status.down > 0) || !isEnemy(sim, b, t)) continue;
+      const d = Math.hypot(t.x - b.x, t.z - b.z) - t.ch.radius;
+      if (d <= (p.reach ?? 2.4) && Math.abs(t.y - b.y) < 1 && (!best || d < best.d)) best = { t, d };
+    }
+    if (best) {
+      const t = best.t, d = Math.hypot(t.x - b.x, t.z - b.z) || 1;
+      b.face = { x: (t.x - b.x) / d, z: (t.z - b.z) / d };
+      b.drainN = ((b.drainN ?? -1) + 1) % 2;
+      b.action = { type: 'clawDrain', t: 0, target: t.id, hits: 0, moveFactor: 0, keepFace: true, noCancel: true, ciFixed: b.drainN, dur: 1.1 };
+      return true;
+    }
+    if (interact(sim, b)) return false;   // tomó/usó un objeto: sin dash ni enfriamiento
+    dash.start(sim, b, { distance: p.distance ?? 5, duration: p.duration ?? 0.3 });
+    b.action.drainDash = true; b.action.ciFixed = 2;
+    return true;
+  },
+  update(sim, b, act, dt, p) {
+    if (act.drainDash) return dash.update(sim, b, act, dt, {});
+    act.t += dt;
+    b.vx = b.vz = 0;
+    const t = sim.bodies.get(act.target);
+    const n = p.hits ?? 2;
+    const due = Math.floor(Math.min(act.t, 0.9) / (0.9 / n));   // golpes repartidos en 0.9 s
+    while (t && act.hits < Math.min(due, n)) {
+      act.hits++;
+      if (t.ko || Math.hypot(t.x - b.x, t.z - b.z) > (p.reach ?? 2.4) + t.ch.radius + 0.5) break;
+      t.status.down = Math.max(t.status.down, 0.35);   // sigue en el piso mientras lo ataca
+      const before = t.hp;
+      applyHit(sim, b, t, { damage: p.damage ?? 9, dir: { ...b.face }, knockback: 0, lift: 0, tipo: 'golpe', unavoidable: true });
+      const dealt = Math.max(0, before - t.hp);
+      if (dealt > 0) {
+        const heal = Math.min(b.maxHp - b.hp, dealt * (p.heal ?? 1));
+        b.hp += heal;
+        if (heal > 0) sim.emit({ kind: 'heal', target: b.id, amount: Math.round(heal) });
+      }
+    }
+    return act.t >= act.dur;
+  },
+};
+
+// Wolverine mantener Y: se suelta de un agarre o de una atadura. Lo dispara la simulación (breakFree);
+// usado a mano sin estar atrapado no hace nada.
+export const escape = {
+  start(sim, b) {
+    if (!b.escaping) return false;
+    b.escaping = false;
+    b.action = { type: 'escape', t: 0, moveFactor: 0, keepFace: true, noCancel: true };
+    b.status.invuln = Math.max(b.status.invuln, 0.6);
+    sim.spawnArea({ shape: 'shock', color: '#f4a261', x: b.x, y: b.groundY ?? b.y, z: b.z, radius: 1.2, linger: 0.3, owner: b.id });
+    return true;
+  },
+  update(sim, b, act, dt) { act.t += dt; return act.t >= 0.85; },
+};
+
+export const V2_ABILITIES = { blinkStrike, teleGrab, skyLaunch, swing, burst, shove, rage, clawDrain, escape };

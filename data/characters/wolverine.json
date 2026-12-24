@@ -1,0 +1,219 @@
+{
+  "id": "wolverine",
+  "name": "Wolverine",
+  "color": "#f4a261",
+  "radius": 0.48,
+  "height": 1.8,
+  "controles": 2,
+  "stats": {
+    "hp": 1250,
+    "fuerza": 8,
+    "velocidad": 7,
+    "resistencia": 9,
+    "agilidad": 8,
+    "distancia": 2,
+    "defensa": 7
+  },
+  "interact": [
+    "pickup",
+    "grab",
+    "climb"
+  ],
+  "interactDesc": [
+    "Y: con un rival en el piso cerca lo ataca y recupera vida; si hay un objeto, lo toma; si no, dash",
+    "Mantener Y atrapado o inmovilizado: se suelta",
+    "Quieto un rato: se recarga en la pared o se sienta en un objeto bajo"
+  ],
+  "moves": {
+    "B": {
+      "ability": "punch",
+      "name": "Golpe básico",
+      "desc": "Cadena de garras.",
+      "tipo": "golpe",
+      "anims": [
+        "wol/attack_heavy1",
+        "wol/attack_light1",
+        "wol/attack_light2",
+        "wol/attack_light3",
+        "wol/attack_trip1"
+      ]
+    },
+    "mantener B": {
+      "ability": "charge",
+      "name": "Golpe cargado",
+      "desc": "Mantén B y suelta.",
+      "tipo": "golpe",
+      "fuerte": true,
+      "anim": "wol/attack_knockback2",
+      "params": {
+        "mode": "melee",
+        "minDamage": 12,
+        "maxDamage": 26,
+        "knockback": 12,
+        "knockdownChance": 0.35,
+        "cooldown": 0.8
+      }
+    },
+    "X+B": {
+      "ability": "strike",
+      "name": "Al aire",
+      "desc": "X y luego B: lanza al rival hacia arriba.",
+      "tipo": "golpe",
+      "animSeq": [
+        "wol/attack_popup1",
+        "wol/power_11"
+      ],
+      "params": {
+        "windup": 0.25,
+        "active": 0.12,
+        "recovery": 0.6,
+        "damage": 11,
+        "knockback": 1.5,
+        "lift": 14,
+        "stun": 0.9,
+        "reachMul": 1.2,
+        "cooldown": 4
+      }
+    },
+    "Y+X": {
+      "ability": "strike",
+      "name": "Aturdir",
+      "desc": "Y y luego X: golpes que dejan aturdido al rival.",
+      "tipo": "golpe",
+      "animSeq": [
+        "wol/attack_stun1",
+        "wol/attack_stun2",
+        "wol/attack_trip1"
+      ],
+      "params": {
+        "windup": 0.35,
+        "active": 0.15,
+        "recovery": 0.6,
+        "damage": 9,
+        "knockback": 1,
+        "lift": 0,
+        "stun": 1.8,
+        "reachMul": 1.2,
+        "cooldown": 6
+      }
+    },
+    "Y": {
+      "ability": "clawDrain",
+      "name": "Garras al caído / dash",
+      "desc": "Y: si hay un rival en el piso cerca lo ataca y recupera como vida el daño; si hay un objeto, lo toma; si no, hace un dash.",
+      "tipo": "golpe",
+      "anims": [
+        "wol/ground_attack1",
+        "wol/ground_attack2",
+        "wol/lunge_loop"
+      ],
+      "params": {
+        "reach": 2.4,
+        "damage": 9,
+        "hits": 2,
+        "heal": 1,
+        "distance": 5,
+        "duration": 0.3,
+        "cooldown": 0.6
+      }
+    },
+    "mantener Y": {
+      "ability": "escape",
+      "name": "Soltarse",
+      "desc": "Mantén Y si te atrapan o inmovilizan: se suelta.",
+      "tipo": "golpe",
+      "anim": "wol/power_1",
+      "params": {
+        "cooldown": 4
+      }
+    },
+    "A+mantener B": {
+      "ability": "diveStrike",
+      "name": "Salto con garras",
+      "desc": "A y mantén B: salta y cae atacando fuerte.",
+      "tipo": "area",
+      "anim": "wol/power_3",
+      "params": {
+        "jump": 10,
+        "forward": 4,
+        "radius": 2.2,
+        "damage": 18,
+        "knockback": 10,
+        "cooldown": 6
+      }
+    },
+    "X+Y+B": {
+      "ability": "rush",
+      "name": "Embestida",
+      "desc": "X, Y, B: se lanza hacia adelante arrasando.",
+      "tipo": "golpe",
+      "anim": "wol/power_4",
+      "params": {
+        "castTime": 0.15,
+        "speed": 16,
+        "duration": 0.5,
+        "damage": 15,
+        "knockback": 12,
+        "cooldown": 6
+      }
+    }
+  },
+  "espera": {
+    "tras": 4,
+    "pared": 0.5,
+    "asiento": [
+      0.7,
+      1.35
+    ]
+  },
+  "modelo": {
+    "archivo": "/assets/characters/wolverine/wolverine.glb",
+    "animaciones": {
+      "idle": "wol_idle",
+      "run": "wol_run",
+      "walk": "wol_walk",
+      "jump": "wol_power_10",
+      "guard": "wol_blocking",
+      "guardHit": "wol_pain_blocking",
+      "charge": "wol_attack_knockback1",
+      "hurt": "wol_victim2",
+      "spun": "wol_victim2",
+      "tied": "wol_victim2",
+      "held": "wol_victim2",
+      "down": "wol_victim1",
+      "ko": "wol_victim1",
+      "select": "wol_menu_idle",
+      "ready": "wol_menu_action",
+      "start": "wol_menu_goodbye",
+      "lean": "wol_zone_stark2_zone10",
+      "sit": "wol_zone_sim_murder1_zone1",
+      "sitLoop": "wol_zone_sim_murder1_zone2"
+    }
+  },
+  "icono": "/assets/icons/wolverine.png",
+  "sonidos": {
+    "esfuerzo": [
+      "effort_01.mp3",
+      "effort_02.mp3",
+      "effort_03.mp3"
+    ],
+    "dano": [
+      "hurt_01.mp3",
+      "hurt_02.mp3"
+    ],
+    "muerte": [
+      "death_01.mp3"
+    ],
+    "habilidad": [
+      "special_01.mp3",
+      "special_02.mp3"
+    ],
+    "final": [
+      "final_01.mp3"
+    ],
+    "rugido": [
+      "roar_01.mp3"
+    ]
+  },
+  "voz": "Ronca y áspera."
+}

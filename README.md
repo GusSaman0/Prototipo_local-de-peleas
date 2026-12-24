@@ -213,6 +213,16 @@ Modo coliseo, mapas elaborados, voces y efectos de audio, animaciones propias de
 - **Zona translúcida**: cuando un personaje queda detrás de un objeto alto, solo el círculo del objeto que lo tapa se aclara con un tramado (shader en `public/common/seethrough.js`, hasta 12 personajes, sin ordenar transparencias). Lo demás del objeto se ve normal.
 - Los modelos de objetos se precargan y compilan en el lobby (`objectModels` del WELCOME), igual que los personajes.
 
+## Wolverine
+
+- Modelo `public/assets/characters/wolverine/wolverine.glb` (41 animaciones con prefijo `wol_`), hecho con `node tools/rig/bake-model.mjs --out public/assets/characters/wolverine/wolverine.glb --fbx assets-src/modelos/wolverine/source/03_wolverine.fbx --bones bip --anims-self wol --rotate -90 --tex assets-src/modelos/wolverine/textures/0304_d.png`. Ficha de Pablo en `assets-src/modelos/wolverine/Wolverine.txt`.
+- Y: con un rival en el piso cerca lo ataca y recupera como vida el daño que hace (`clawDrain`); si hay un objeto, lo toma; si no, dash. Mantener Y atrapado o inmovilizado: se suelta (`escape`).
+- `"espera"`: quieto 4 s, junto a una pared se recarga (`lean`) y junto a un objeto de 0.7 a 1.35 m se sienta de espaldas a él (`sit`, luego `sitLoop`). El estado lleva `es` (1 pared, 2 sentado).
+
+## Opciones de pantalla
+
+En la pausa (P) de la PC: mostrar u ocultar los avisos de arriba (también con la tecla T; vienen ocultos) y el marcador. En el teléfono, en Salir: mostrar u ocultar el ping. Se recuerdan en cada navegador.
+
 ## Diagnóstico de rendimiento
 
 - En la pantalla, la tecla **D** (o abrir con `?debug`) muestra los fps, el ping, el retraso de interpolación y el jitter.

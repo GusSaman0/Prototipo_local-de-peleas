@@ -62,6 +62,13 @@ $('joinForm').addEventListener('submit', (e) => {
 // Ping al servidor (esquina superior derecha): verde < 60 ms, amarillo < 150, rojo arriba. Si sube mucho, el WiFi es el cuello.
 const pingEl = Object.assign(document.createElement('div'), { className: 'ping' });
 document.body.appendChild(pingEl);
+// Opción (se recuerda en el teléfono): mostrar u ocultar el ping de arriba.
+{
+  const k = 'control.ping', box = document.getElementById('optPing');
+  const set = (on) => { document.body.classList.toggle('no-ping', !on); box.checked = on; localStorage.setItem(k, on ? '1' : '0'); };
+  set(localStorage.getItem(k) !== '0');
+  box.addEventListener('change', () => set(box.checked));
+}
 setInterval(() => { if (joined && socket.open) socket.send({ t: MSG.PING, c: performance.now() }); else pingEl.textContent = ''; }, 2000);
 
 function handle(m) {
