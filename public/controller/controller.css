@@ -126,3 +126,4 @@ h3 small { text-transform: none; letter-spacing: 0; }
 #audioPanel input[type=range] { flex: 1; max-width: 260px; }
 .cbtn.pending { opacity: .45; filter: grayscale(1); pointer-events: none; }
 .cbtn.pending small { display: block; font-size: 9px; color: var(--muted, #8b8fa8); }
+.ping { position: fixed; top: 4px; right: 8px; font: 11px monospace; opacity: 0.8; z-index: 20; pointer-events: none; }

@@ -1,18 +1,29 @@
 // Escena Three.js 3D vista a ~45°: mapa, objetos y jugadores interpolados entre estados del servidor.
 import * as THREE from 'three';
 import { createCharacterModel, poseCharacter, createObjectModel, disposeModel, FX } from '/common/shapes.js';
+import { loadRig } from '/common/rigged.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { Nameplates } from './nameplates.js';
 import { FollowCamera } from './camera.js';
 import { Effects } from './effects.js';
 import { groundMaterial, tiledBoxGeometry, tiledMaterial } from '/common/models.js';
 
-const INTERP_DELAY_MS = 70; // ~2 estados a 30 Hz: suaviza el jitter del WiFi sin retrasar de más
+// Retraso de interpolación ADAPTATIVO: parte de ~2 estados (70 ms) y crece si los estados llegan con jitter
+// (WiFi saturado o en ahorro de energía), para que la imagen no se congele y brinque. Baja solo si la red mejora.
+const DELAY_MIN = 55, DELAY_MAX = 180;
+// Resolución dinámica: si la PC no alcanza ~45 fps, baja la densidad de píxeles (y la sube cuando sobra).
+const PR_MIN = 0.6, PR_STEP = 0.15;
 
 export class Renderer {
   constructor(canvas, platesEl) {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+    this.prMax = Math.min(1.5, window.devicePixelRatio || 1);
+    this.pr = this.prMax;
+    this.renderer.setPixelRatio(this.pr);
+    this.perf = { ema: 16, slow: 0, fast: 0, last: performance.now() };
+    this.delay = 70;
+    this.late = [];
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#14151f');
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 400);
@@ -118,6 +129,14 @@ export class Renderer {
     const d = now - s.st;
     if (this.offset === null || d < this.offset || d - this.offset > 250) this.offset = d;
     else this.offset += (d - this.offset) * 0.02;
+    // Jitter: qué tan tarde llegó este estado respecto al más puntual; el retraso cubre el 95 % de los casos.
+    this.late.push(d - this.offset);
+    if (this.late.length > 90) this.late.shift();
+    if (this.late.length >= 15) {
+      const q = [...this.late].sort((x, y) => x - y)[Math.floor(this.late.length * 0.95)];
+      const want = Math.max(DELAY_MIN, Math.min(DELAY_MAX, 40 + q));
+      this.delay += (want - this.delay) * (want > this.delay ? 0.3 : 0.02);   // sube rápido, baja despacio
+    }
     this.buf.push(s);
     if (this.buf.length > 40) this.buf.shift();
   }
@@ -125,7 +144,7 @@ export class Renderer {
   // Estado interpolado a "ahora - retraso".
   sample() {
     if (!this.buf.length) return null;
-    const target = performance.now() - this.offset - INTERP_DELAY_MS;
+    const target = performance.now() - this.offset - this.delay;
     let a = this.buf[0], b = null;
     for (let i = this.buf.length - 1; i >= 0; i--) {
       if (this.buf[i].st <= target) { a = this.buf[i]; b = this.buf[i + 1] || null; break; }
@@ -139,6 +158,7 @@ export class Renderer {
     requestAnimationFrame(this.loop);
     const dt = Math.min(0.05, this.clock.getDelta());
     if (!this.active) return;
+    this.adaptResolution();
     const time = this.clock.elapsedTime;
     const smp = this.sample();
     const points = [];
@@ -257,6 +277,35 @@ export class Renderer {
       if (m) this.effects.spark(m.group.position, m.h, e.kind);
     }
   }
+
+  // Mide el tiempo entre cuadros y ajusta la resolución interna.
+  adaptResolution() {
+    const p = this.perf, now = performance.now(), ft = Math.min(100, now - p.last);
+    p.last = now;
+    if (document.hidden) return;
+    p.ema += (ft - p.ema) * 0.05;
+    p.slow = p.ema > 22 ? p.slow + 1 : 0;
+    p.fast = p.ema < 13 ? p.fast + 1 : 0;
+    let pr = this.pr;
+    if (p.slow > 90 && pr > PR_MIN) { pr = Math.max(PR_MIN, pr - PR_STEP); p.slow = 0; }
+    else if (p.fast > 600 && pr < this.prMax) { pr = Math.min(this.prMax, pr + PR_STEP); p.fast = 0; }
+    if (pr !== this.pr) { this.pr = pr; this.renderer.setPixelRatio(pr); this.resize(); }
+  }
+
+  // Compila los shaders de los modelos antes de la partida (evita el tirón del primer cuadro de cada personaje).
+  async prewarm(urls) {
+    const scene = new THREE.Scene();
+    scene.add(...this.scene.children.filter((o) => o.isLight).map((l) => l.clone()));
+    for (const u of urls) {
+      try { const g = await loadRig(u); scene.add(SkeletonUtils.clone(g.scene)); } catch { /* el modelo avisa al cargar */ }
+    }
+    try { await this.renderer.compileAsync(scene, this.camera); } catch { this.renderer.compile(scene, this.camera); }
+    // Sube las texturas a la GPU desde ya.
+    scene.traverse((o) => { for (const mt of [].concat(o.material || [])) for (const k of ['map', 'normalMap', 'emissiveMap']) if (mt[k]) this.renderer.initTexture(mt[k]); });
+  }
+
+  // Estado para el panel de diagnóstico (tecla D).
+  stats() { return { fps: Math.round(1000 / this.perf.ema), delay: Math.round(this.delay), jitter: Math.round(this.late.length ? Math.max(...this.late) : 0), pr: this.pr.toFixed(2) }; }
 
   resize() {
     const w = window.innerWidth, h = window.innerHeight;

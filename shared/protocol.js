@@ -12,6 +12,7 @@ export const MSG = {
   PAUSE: 'pause',          // { paused: bool }         (solo pantalla)
   TO_LOBBY: 'toLobby',     //                          (solo pantalla)
   KICK: 'kick',            // { playerId }             (solo pantalla)
+  PING: 'ping',            // { c } -> el servidor contesta PONG con el mismo c (medir latencia)
 
   // servidor -> cliente
   WELCOME: 'welcome',      // controller: { playerId, token, characters } | display: { room, joinUrl, qr, characters, modes }
@@ -20,6 +21,7 @@ export const MSG = {
   MATCH: 'match',          // { mode, map, objectTypes } al iniciar partida
   STATE: 'state',          // { st, p: jugadores, o: objetos, j: proyectiles, ar: zonas } a frecuencia fija
   EVENT: 'event',          // { kind: 'hit' | 'ko' | 'respawn' | 'move' | 'heal' | ... }
+  PONG: 'pong',            // { c }
   REMOVED: 'removed',      // { reason: 'kick' | 'leave' } -> el teléfono vuelve a la pantalla de ingreso
 };
 

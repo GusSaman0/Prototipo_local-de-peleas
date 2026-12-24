@@ -32,7 +32,11 @@ function handle(m) {
       ui.setup(m);
       renderer.setCharacters(m.characters);
       // Precarga de los modelos jugables desde el lobby: al empezar la partida ya están listos.
-      for (const c of m.characters) if (c.jugable !== false && c.modelo?.archivo) loadRig(c.modelo.archivo);
+      {
+        const urls = m.characters.filter((c) => c.jugable !== false && c.modelo?.archivo).map((c) => c.modelo.archivo);
+        urls.forEach((u) => loadRig(u));
+        renderer.prewarm(urls);
+      }
       break;
     case MSG.ROOM:
       room = m;
@@ -45,6 +49,7 @@ function handle(m) {
     case MSG.MATCH:
       renderer.buildMatch(m);
       break;
+    case MSG.PONG: window.__pong?.(m.c); break;
     case MSG.STATE:
       renderer.pushSnapshot(m);
       if (performance.now() - scoreTimer > 500) { scoreTimer = performance.now(); ui.renderScore(m.p, infoById, m.m); }
@@ -122,4 +127,22 @@ function showCover(m, name) {
   el.classList.add('on');
   clearTimeout(coverTimer);
   coverTimer = setTimeout(() => el.classList.remove('on'), (m.duration || 4) * 1000);
+}
+
+// Panel de diagnóstico (tecla D): cuadros por segundo, ping al servidor, retraso de interpolación y jitter de la red.
+// Sirve para saber si lo que se traba es la PC (fps bajos) o el WiFi (jitter/ping altos).
+{
+  const el = document.createElement('div');
+  el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:50;font:12px/1.4 monospace;color:#fff;background:#000a;padding:6px 9px;border-radius:6px;display:none;white-space:pre';
+  document.body.appendChild(el);
+  let on = new URLSearchParams(location.search).has('debug'), ping = null;
+  window.addEventListener('keydown', (e) => { if (e.key === 'd' || e.key === 'D') on = !on; });
+  window.__pong = (c) => { ping = Math.round(performance.now() - c); };
+  setInterval(() => {
+    if (on) socket.send({ t: MSG.PING, c: performance.now() });
+    el.style.display = on ? 'block' : 'none';
+    if (!on) return;
+    const s = renderer.stats();
+    el.textContent = `fps ${s.fps}  resolución x${s.pr}\nping ${ping ?? '–'} ms\nretraso ${s.delay} ms  jitter ${s.jitter} ms`;
+  }, 1000);
 }

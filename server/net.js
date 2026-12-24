@@ -36,6 +36,7 @@ export function attachNetwork(server, room) {
         return;
       }
 
+      if (m.t === MSG.PING) { if (ws.readyState === 1) ws.send(JSON.stringify({ t: MSG.PONG, c: m.c })); return; }
       if (role === 'display') room.onDisplayMessage(ws, m);
       else room.onControllerMessage(player, m);
     });

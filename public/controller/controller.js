@@ -59,8 +59,19 @@ $('joinForm').addEventListener('submit', (e) => {
   if (socket.open) hello();
 });
 
+// Ping al servidor (esquina superior derecha): verde < 60 ms, amarillo < 150, rojo arriba. Si sube mucho, el WiFi es el cuello.
+const pingEl = Object.assign(document.createElement('div'), { className: 'ping' });
+document.body.appendChild(pingEl);
+setInterval(() => { if (joined && socket.open) socket.send({ t: MSG.PING, c: performance.now() }); else pingEl.textContent = ''; }, 2000);
+
 function handle(m) {
   switch (m.t) {
+    case MSG.PONG: {
+      const ms = Math.round(performance.now() - m.c);
+      pingEl.textContent = ms + ' ms';
+      pingEl.style.color = ms < 60 ? '#06d6a0' : ms < 150 ? '#ffd166' : '#ef476f';
+      return;
+    }
     case MSG.WELCOME:
       joined = true;
       creds = { playerId: m.playerId, token: m.token, name: creds?.name || pendingName };

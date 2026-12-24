@@ -1,5 +1,7 @@
 // Control en partida: joystick flotante a la izquierda y botones A/B/X/Y a la derecha.
-// Multitouch con Pointer Events. Envía entradas al cambiar y un latido cada 50 ms.
+// Multitouch con Pointer Events. Botones y arrancar/soltar la palanca se envían al instante; los cambios finos de la
+// palanca, como mucho cada 33 ms (con 12 teléfonos, cientos de paquetes por segundo saturan el WiFi y meten jitter).
+// Latido cada 50 ms solo si no se mandó nada.
 
 const DEADZONE = 0.15;
 const HEARTBEAT_MS = 50;
@@ -100,9 +102,10 @@ export class Gamepad {
     this.knob.style.transform = `translate(${dx}px, ${dy}px)`;
     let mx = dx / this.radius, my = -dy / this.radius; // arriba = +1
     if (Math.hypot(mx, my) < DEADZONE) { mx = 0; my = 0; }
-    this.state.mx = Math.round(mx * 100) / 100;
-    this.state.my = Math.round(my * 100) / 100;
-    this.flush();
+    const wasIdle = !this.state.mx && !this.state.my;
+    this.state.mx = Math.round(mx * 20) / 20;
+    this.state.my = Math.round(my * 20) / 20;
+    this.flush(false, !wasIdle && (this.state.mx || this.state.my));
   }
 
   initButtons() {
@@ -134,12 +137,18 @@ export class Gamepad {
     this.flush();
   }
 
-  flush(heartbeat = false) {
+  flush(heartbeat = false, throttle = false) {
     if (!this.enabled) return;
-    const s = this.state;
+    const s = this.state, now = performance.now();
     const key = `${s.mx},${s.my},${+s.a}${+s.b}${+s.x}${+s.y}`;
-    if (!heartbeat && key === this.lastSent) return;
-    this.lastSent = key;
+    if (heartbeat) { if (now - (this.lastT || 0) < 45) return; }
+    else if (key === this.lastSent) return;
+    else if (throttle && now - (this.lastT || 0) < 33) {   // solo dirección de la palanca: se agrupa
+      if (!this.pendingT) this.pendingT = setTimeout(() => { this.pendingT = null; this.flush(); }, 33 - (now - (this.lastT || 0)));
+      return;
+    }
+    if (this.pendingT) { clearTimeout(this.pendingT); this.pendingT = null; }
+    this.lastSent = key; this.lastT = now;
     this.send({ t: 'input', ...s });
   }
 }
