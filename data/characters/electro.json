@@ -184,5 +184,6 @@
     "textura": "electro",
     "estilo": "spi"
   },
-  "icono": "/assets/icons/electro.png"
+  "icono": "/assets/icons/electro.png",
+  "jugable": false
 }

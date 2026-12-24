@@ -167,5 +167,6 @@
     },
     "archivo": "/assets/characters/antorcha-humana/antorcha-humana.glb"
   },
-  "icono": "/assets/icons/antorcha-humana.png"
+  "icono": "/assets/icons/antorcha-humana.png",
+  "jugable": false
 }

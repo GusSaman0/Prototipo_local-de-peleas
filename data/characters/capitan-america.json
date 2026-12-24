@@ -182,5 +182,6 @@
   "voz": "Frases y esfuerzo.",
   "frases": {
     "phrase_01.mp3": "Podría hacer esto todo el día"
-  }
+  },
+  "jugable": false
 }

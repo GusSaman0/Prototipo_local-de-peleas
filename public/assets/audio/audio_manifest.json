@@ -1,6 +1,6 @@
 {
   "info": "Sonidos esperados. Coloca tus archivos con estos nombres en public/assets/audio/<carpeta>/. Si falta uno, el juego sigue sin ese sonido.",
-  "generado": "2026-12-22T03:13:33.187Z",
+  "generado": "2026-12-24T06:30:34.419Z",
   "voces": [
     "esfuerzo",
     "dano",
@@ -751,6 +751,74 @@
         ]
       }
     },
+    "hulk-clasico": {
+      "nombre": "Hulk (clásico)",
+      "voz": "Muy grave, rugidos.",
+      "eventos": {
+        "esfuerzo": [
+          {
+            "archivo": "effort_01.mp3",
+            "ruta": "/assets/audio/hulk-clasico/effort_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_02.mp3",
+            "ruta": "/assets/audio/hulk-clasico/effort_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_03.mp3",
+            "ruta": "/assets/audio/hulk-clasico/effort_03.mp3",
+            "existe": false
+          }
+        ],
+        "dano": [
+          {
+            "archivo": "hurt_01.mp3",
+            "ruta": "/assets/audio/hulk-clasico/hurt_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "hurt_02.mp3",
+            "ruta": "/assets/audio/hulk-clasico/hurt_02.mp3",
+            "existe": false
+          }
+        ],
+        "muerte": [
+          {
+            "archivo": "death_01.mp3",
+            "ruta": "/assets/audio/hulk-clasico/death_01.mp3",
+            "existe": false
+          }
+        ],
+        "habilidad": [
+          {
+            "archivo": "special_01.mp3",
+            "ruta": "/assets/audio/hulk-clasico/special_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "special_02.mp3",
+            "ruta": "/assets/audio/hulk-clasico/special_02.mp3",
+            "existe": false
+          }
+        ],
+        "final": [
+          {
+            "archivo": "final_01.mp3",
+            "ruta": "/assets/audio/hulk-clasico/final_01.mp3",
+            "existe": false
+          }
+        ],
+        "rugido": [
+          {
+            "archivo": "roar_01.mp3",
+            "ruta": "/assets/audio/hulk-clasico/roar_01.mp3",
+            "existe": false
+          }
+        ]
+      }
+    },
     "hulk": {
       "nombre": "Hulk",
       "voz": "Muy grave, rugidos.",
@@ -1008,6 +1076,81 @@
         ]
       }
     },
+    "nightcrawler-clasico": {
+      "nombre": "Nightcrawler (clásico)",
+      "voz": "Suave, con acento alemán.",
+      "eventos": {
+        "esfuerzo": [
+          {
+            "archivo": "effort_01.mp3",
+            "ruta": "/assets/audio/nightcrawler-clasico/effort_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_02.mp3",
+            "ruta": "/assets/audio/nightcrawler-clasico/effort_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_03.mp3",
+            "ruta": "/assets/audio/nightcrawler-clasico/effort_03.mp3",
+            "existe": false
+          }
+        ],
+        "dano": [
+          {
+            "archivo": "hurt_01.mp3",
+            "ruta": "/assets/audio/nightcrawler-clasico/hurt_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "hurt_02.mp3",
+            "ruta": "/assets/audio/nightcrawler-clasico/hurt_02.mp3",
+            "existe": false
+          }
+        ],
+        "muerte": [
+          {
+            "archivo": "death_01.mp3",
+            "ruta": "/assets/audio/nightcrawler-clasico/death_01.mp3",
+            "existe": false
+          }
+        ],
+        "habilidad": [
+          {
+            "archivo": "special_01.mp3",
+            "ruta": "/assets/audio/nightcrawler-clasico/special_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "special_02.mp3",
+            "ruta": "/assets/audio/nightcrawler-clasico/special_02.mp3",
+            "existe": false
+          }
+        ],
+        "final": [
+          {
+            "archivo": "final_01.mp3",
+            "ruta": "/assets/audio/nightcrawler-clasico/final_01.mp3",
+            "existe": false
+          }
+        ],
+        "frase": [
+          {
+            "archivo": "phrase_01.mp3",
+            "ruta": "/assets/audio/nightcrawler-clasico/phrase_01.mp3",
+            "existe": false,
+            "texto": "¿No podemos todos llevarnos bien?"
+          },
+          {
+            "archivo": "phrase_02.mp3",
+            "ruta": "/assets/audio/nightcrawler-clasico/phrase_02.mp3",
+            "existe": false,
+            "texto": "¡Consideren esto un acto de compasión!"
+          }
+        ]
+      }
+    },
     "nightcrawler": {
       "nombre": "Nightcrawler",
       "voz": "Suave, con acento alemán.",
@@ -1071,14 +1214,12 @@
           {
             "archivo": "phrase_01.mp3",
             "ruta": "/assets/audio/nightcrawler/phrase_01.mp3",
-            "existe": false,
-            "texto": "¿No podemos todos llevarnos bien?"
+            "existe": false
           },
           {
             "archivo": "phrase_02.mp3",
             "ruta": "/assets/audio/nightcrawler/phrase_02.mp3",
-            "existe": false,
-            "texto": "¡Consideren esto un acto de compasión!"
+            "existe": false
           }
         ]
       }
@@ -1217,6 +1358,79 @@
           {
             "archivo": "phrase_03.mp3",
             "ruta": "/assets/audio/rogue/phrase_03.mp3",
+            "existe": false
+          }
+        ]
+      }
+    },
+    "spiderman-clasico": {
+      "nombre": "Spiderman (clásico)",
+      "voz": "Esfuerzos y telaraña.",
+      "eventos": {
+        "esfuerzo": [
+          {
+            "archivo": "effort_01.mp3",
+            "ruta": "/assets/audio/spiderman-clasico/effort_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_02.mp3",
+            "ruta": "/assets/audio/spiderman-clasico/effort_02.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "effort_03.mp3",
+            "ruta": "/assets/audio/spiderman-clasico/effort_03.mp3",
+            "existe": false
+          }
+        ],
+        "dano": [
+          {
+            "archivo": "hurt_01.mp3",
+            "ruta": "/assets/audio/spiderman-clasico/hurt_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "hurt_02.mp3",
+            "ruta": "/assets/audio/spiderman-clasico/hurt_02.mp3",
+            "existe": false
+          }
+        ],
+        "muerte": [
+          {
+            "archivo": "death_01.mp3",
+            "ruta": "/assets/audio/spiderman-clasico/death_01.mp3",
+            "existe": false
+          }
+        ],
+        "habilidad": [
+          {
+            "archivo": "special_01.mp3",
+            "ruta": "/assets/audio/spiderman-clasico/special_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "special_02.mp3",
+            "ruta": "/assets/audio/spiderman-clasico/special_02.mp3",
+            "existe": false
+          }
+        ],
+        "final": [
+          {
+            "archivo": "final_01.mp3",
+            "ruta": "/assets/audio/spiderman-clasico/final_01.mp3",
+            "existe": false
+          }
+        ],
+        "telarana": [
+          {
+            "archivo": "web_01.mp3",
+            "ruta": "/assets/audio/spiderman-clasico/web_01.mp3",
+            "existe": false
+          },
+          {
+            "archivo": "web_02.mp3",
+            "ruta": "/assets/audio/spiderman-clasico/web_02.mp3",
             "existe": false
           }
         ]
@@ -1605,6 +1819,6 @@
       }
     ]
   },
-  "faltan": 236,
-  "total": 236
+  "faltan": 268,
+  "total": 268
 }

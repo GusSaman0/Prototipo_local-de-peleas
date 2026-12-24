@@ -7,6 +7,11 @@ const STATS = [
   ['vida', 'Vida', 150], ['fuerza', 'Fuerza', 10], ['velocidad', 'Velocidad', 10],
   ['resistencia', 'Resistencia', 10], ['movilidad', 'Movilidad', 10], ['alcance', 'Alcance', 10],
 ];
+// Fichas de la Fase 7 (controles 2).
+const STATS_V2 = [
+  ['hp', 'Vida', 2000], ['fuerza', 'Fuerza', 10], ['velocidad', 'Velocidad', 10], ['resistencia', 'Resistencia', 10],
+  ['agilidad', 'Agilidad', 10], ['distancia', 'Ataque a distancia', 10], ['defensa', 'Defensa', 10],
+];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export class CharacterSelect {
@@ -46,7 +51,11 @@ export class CharacterSelect {
 
   setCharacters(list, pending = []) {
     this.characters = list;
-    $('charList').innerHTML = list.map((c) => `
+    // Los no jugables se ven (gris, "No jugable") pero no se pueden elegir.
+    $('charList').innerHTML = list.map((c) => c.jugable === false ? `
+      <button class="cbtn pending" disabled>
+        <span class="circle" style="background:#2a2d40">${c.icono ? `<img src="${c.icono}" alt="">` : esc(c.name[0])}</span>${esc(c.name)}<small>No jugable</small>
+      </button>` : `
       <button class="cbtn" data-id="${c.id}">
         <span class="circle" style="background:${c.color}">${c.icono ? `<img src="${c.icono}" alt="">` : esc(c.name[0])}</span>${esc(c.name)}
       </button>`).join('')
@@ -81,6 +90,7 @@ export class CharacterSelect {
 
   show(id) {
     this.selectedId = id;
+    this.leaving = null; this.readyAt = null;
     const c = this.character(id);
     if (this.model) { this.scene.remove(this.model.group); disposeModel(this.model); this.model = null; }
     if (!c) return;
@@ -89,7 +99,7 @@ export class CharacterSelect {
 
     $('cName').textContent = c.name;
     $('cName').style.color = c.color;
-    $('cStats').innerHTML = STATS.map(([k, label, max]) => `
+    $('cStats').innerHTML = (c.controles === 2 ? STATS_V2 : STATS).map(([k, label, max]) => `
       <span>${label}</span>
       <div class="bar"><i style="width:${Math.min(100, (c.stats[k] / max) * 100)}%;background:${c.color}"></i></div>
       <span>${c.stats[k]}${max === 10 ? '/10' : ''}</span>`).join('');
@@ -105,6 +115,9 @@ export class CharacterSelect {
     $('cPassive').innerHTML = c.pasiva ? `<b>${esc(c.pasiva.name)}</b> <small>${esc(c.pasiva.desc || '')}</small>` : '<small>Sin pasiva</small>';
     $('cInteract').innerHTML = (c.interactDesc || []).map((t) => `<li><small>${esc(t)}</small></li>`).join('');
   }
+
+  // Inicio de partida: animación de despedida (menu_goodbye) mientras el teléfono cambia al control.
+  goodbye() { this.leaving = this.clock.elapsedTime; }
 
   // Resumen corto de combinaciones para el control en partida.
   hint(id) {
@@ -129,7 +142,12 @@ export class CharacterSelect {
     const t = this.clock.elapsedTime;
     // Si el personaje trae su animación de selección ("Character choice" de Pablo), se muestra esa en bucle.
     if (this.model.rig?.clips.has(this.model.rig.anims.select)) {
-      poseCharacter(this.model, { a: -Math.PI / 2 + Math.sin(t * 0.4) * 0.5, st: 'select', at: 0, fx: 0, y: 0, gy: 0, moving: false }, t, dt);
+      // Al dar "Listo" hace su animación de elección (menu_action) y vuelve a la de espera.
+      if (this.ready && this.readyAt == null) this.readyAt = t;
+      if (!this.ready) this.readyAt = null;
+      const st = this.leaving != null ? 'start' : this.readyAt != null ? 'ready' : 'select';
+      const at = st === 'start' ? t - this.leaving : st === 'ready' ? t - this.readyAt : 0;
+      poseCharacter(this.model, { a: Math.PI / 2 + Math.sin(t * 0.4) * 0.35, st, at, fx: 0, y: 0, gy: 0, moving: false }, t, dt);
       this.model.group.position.y = 0;
       this.renderer.render(this.scene, this.camera);
       return;

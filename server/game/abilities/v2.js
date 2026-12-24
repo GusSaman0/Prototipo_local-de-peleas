@@ -1,0 +1,201 @@
+// Habilidades de la Fase 7 (Spiderman, Hulk y Nightcrawler con controles 2). Todo número sale de params (JSON).
+import { applyHit, isTargetable, stat } from '../combat.js';
+import { isEnemy } from '../teams.js';
+import { meleeHit } from './melee.js';
+import { aimAssist } from './projectiles.js';
+
+// Enemigo más cercano frente a b dentro de reach (desde el borde del cuerpo).
+function frontTarget(sim, b, reach, cone = 0.4) {
+  let best = null;
+  for (const t of sim.bodies.values()) {
+    if (t === b || !isTargetable(t) || !isEnemy(sim, b, t)) continue;
+    const dx = t.x - b.x, dz = t.z - b.z, d = Math.hypot(dx, dz);
+    if (d < 0.01 || d - t.ch.radius > b.ch.radius + reach) continue;
+    if ((dx * b.face.x + dz * b.face.z) / d < cone) continue;
+    if (!best || d < best.d) best = { t, d };
+  }
+  return best?.t || null;
+}
+
+function around(sim, b, x, z, r, hit) {
+  for (const t of sim.bodies.values()) {
+    if (t === b || !isTargetable(t) || !isEnemy(sim, b, t)) continue;
+    const dx = t.x - x, dz = t.z - z, d = Math.hypot(dx, dz) || 1;
+    if (d - t.ch.radius > r || Math.abs(t.y - b.y) > 1.6) continue;
+    applyHit(sim, b, t, { dir: { x: dx / d, z: dz / d }, from: { x, z }, ...hit });
+  }
+}
+
+const inMap = (sim, x, z, m = 1.2) => ({ x: Math.max(-sim.map.width / 2 + m, Math.min(sim.map.width / 2 - m, x)), z: Math.max(-sim.map.depth / 2 + m, Math.min(sim.map.depth / 2 - m, z)) });
+const puff = (sim, b, x, z, color) => sim.spawnArea({ shape: 'puff', color: color || '#4a4e69', x, y: b.y, z, radius: 0.9, linger: 0.5, owner: b.id });
+
+// Se teletransporta al frente, golpea alrededor y regresa a donde estaba (Hulk Y+B, Nightcrawler B+X).
+// params: distance, damage, knockback, radius, hitAt, returnAt, color
+export const blinkStrike = {
+  start(sim, b, params) {
+    const x0 = b.x, z0 = b.z;
+    sim.teleport(b, { ...b.face }, params.distance ?? 4.5);
+    puff(sim, b, x0, z0, params.color); puff(sim, b, b.x, b.z, params.color);
+    b.status.invisible = 0.1;
+    b.action = { type: 'blinkStrike', t: 0, lockMove: true, keepFace: true, noCancel: true, x0, z0, hitDone: false, back: false };
+    sim.emit({ kind: 'teleport', target: b.id, x0, z0, x: b.x, z: b.z });
+    return true;
+  },
+  update(sim, b, act, dt, p) {
+    act.t += dt;
+    b.vx = b.vz = 0;
+    if (!act.hitDone && act.t >= (p.hitAt ?? 0.12)) {
+      act.hitDone = true;
+      const r = p.radius ?? 1.8;
+      around(sim, b, b.x, b.z, r, { damage: p.damage ?? 14, knockback: p.knockback ?? 9, lift: 3, stun: p.stun ?? 0.3, tipo: 'golpe', heavy: true, interrupt: true });
+      sim.spawnArea({ shape: 'shock', color: p.color || '#ffffff', x: b.x, y: b.groundY, z: b.z, radius: r, linger: 0.3, owner: b.id });
+    }
+    if (!act.back && act.t >= (p.returnAt ?? 0.5)) {
+      act.back = true;
+      const x1 = b.x, z1 = b.z;
+      const dx = act.x0 - b.x, dz = act.z0 - b.z, d = Math.hypot(dx, dz);
+      if (d > 0.05) sim.teleport(b, { x: dx / d, z: dz / d }, d);
+      puff(sim, b, x1, z1, p.color); puff(sim, b, b.x, b.z, p.color);
+      sim.emit({ kind: 'teleport', target: b.id, x0: x1, z0: z1, x: b.x, z: b.z });
+    }
+    return act.t >= (p.returnAt ?? 0.5) + 0.15;
+  },
+};
+
+// Agarra al de enfrente, se teletransporta con él a otro lado, lo golpea y lo deja ahí (Nightcrawler mantener Y›X).
+// params: reach, distance, ticks, damage, knockback, duration, color
+export const teleGrab = {
+  start(sim, b, params) {
+    const t = frontTarget(sim, b, params.reach ?? 1.8);
+    b.action = { type: 'teleGrab', t: 0, lockMove: true, keepFace: true, noCancel: !!t, target: t?.id ?? null, ticks: 0, jumped: false, dur: t ? (params.duration ?? 1.4) : 0.35 };
+    if (t) { t.status.root = Math.max(t.status.root, b.action.dur + 0.1); t.vx = t.vz = 0; }
+    return true;
+  },
+  update(sim, b, act, dt, p) {
+    act.t += dt;
+    const t = act.target != null && sim.bodies.get(act.target);
+    if (!t || t.ko) return act.t >= Math.min(act.dur, 0.35);
+    if (!act.jumped && act.t >= 0.25) {
+      act.jumped = true;
+      const ang = Math.random() * Math.PI * 2, dist = p.distance ?? 6;
+      const x0 = b.x, z0 = b.z;
+      const dest = inMap(sim, b.x + Math.cos(ang) * dist, b.z + Math.sin(ang) * dist);
+      b.x = dest.x; b.z = dest.z;
+      puff(sim, b, x0, z0, p.color); puff(sim, b, b.x, b.z, p.color);
+      sim.emit({ kind: 'teleport', target: b.id, x0, z0, x: b.x, z: b.z });
+    }
+    const off = b.ch.radius + t.ch.radius + 0.15;
+    t.x = b.x + b.face.x * off; t.z = b.z + b.face.z * off; t.y = b.y; t.vx = t.vz = t.vy = 0;
+    const ticks = p.ticks ?? 3;
+    const due = act.jumped ? Math.floor(((act.t - 0.25) / (act.dur - 0.25)) * ticks) + 1 : 0;
+    while (act.ticks < Math.min(ticks, due)) { act.ticks++; applyHit(sim, b, t, { damage: (p.damage ?? 18) / ticks, knockback: 0, stun: 0.3, tipo: 'golpe' }); }
+    if (act.t >= act.dur) {
+      t.status.root = 0;
+      applyHit(sim, b, t, { damage: 0, dir: { ...b.face }, knockback: p.knockback ?? 10, lift: 3, knockdownChance: 1, tipo: 'golpe', interrupt: true, unavoidable: true });
+      return true;
+    }
+    return false;
+  },
+};
+
+// Lanza al rival al cielo, salta tras él y lo remata en el aire (Spiderman Y›A).
+// params: reach, launch, damage, finishDamage, jump, finishAt, knockback
+export const skyLaunch = {
+  start(sim, b, params) {
+    const t = frontTarget(sim, b, params.reach ?? 1.4);
+    b.action = { type: 'skyLaunch', t: 0, moveFactor: 0, keepFace: true, noCancel: !!t, target: t?.id ?? null, jumped: false, done: false, dur: t ? 1.1 : 0.4 };
+    if (t) {
+      applyHit(sim, b, t, { damage: params.damage ?? 8, dir: { ...b.face }, knockback: 0.5, lift: params.launch ?? 14, stun: 1, tipo: 'golpe', interrupt: true });
+      t.vx = t.vz = 0;
+    }
+    return true;
+  },
+  update(sim, b, act, dt, p) {
+    act.t += dt;
+    const t = act.target != null && sim.bodies.get(act.target);
+    if (t && !act.jumped && act.t >= 0.2) { act.jumped = true; b.vy = p.jump ?? 13; b.onGround = false; }
+    if (t && act.jumped && !act.done) {
+      // Lo sigue en el aire.
+      const dx = t.x - b.x, dz = t.z - b.z, d = Math.hypot(dx, dz);
+      if (d > 0.9) { b.vx = (dx / d) * 6; b.vz = (dz / d) * 6; }
+      if (act.t >= (p.finishAt ?? 0.6)) {
+        act.done = true;
+        if (!t.ko && Math.hypot(t.x - b.x, t.z - b.z) < 3) {
+          applyHit(sim, b, t, { damage: p.finishDamage ?? 16, dir: { ...b.face }, knockback: p.knockback ?? 8, lift: -8, forceDown: true, tipo: 'golpe', heavy: true, interrupt: true, unavoidable: true });
+          t.vy = -16;
+        }
+      }
+    }
+    return act.t >= act.dur && (b.onGround || act.t > 2);
+  },
+};
+
+// Columpio con telaraña: mientras se mantenga A avanza rápido en arco (Spiderman A›A›mantener A).
+// params: speed, maxTime, height
+export const swing = {
+  start(sim, b, params) {
+    b.action = { type: 'swing', t: 0, lockMove: true, keepFace: false, btn: 'A', y0: b.y };
+    b.onGround = false;
+    return true;
+  },
+  update(sim, b, act, dt, p) {
+    act.t += dt;
+    const mag = Math.hypot(b.player.input.mx, b.player.input.my);
+    if (mag > 0.3) b.face = { x: b.player.input.mx / mag, z: -b.player.input.my / mag };
+    const sp = p.speed ?? 11;
+    b.vx = b.face.x * sp; b.vz = b.face.z * sp;
+    // Arco: sube y baja cada 1.2 s sin tocar el piso.
+    const phase = (act.t % 1.2) / 1.2;
+    const target = b.groundY + (p.height ?? 2.2) * (0.55 + 0.45 * Math.cos(phase * Math.PI * 2));
+    b.vy = (target - b.y) * 8;
+    b.webLine = { x: b.x + b.face.x * 3, y: b.y + 7, z: b.z + b.face.z * 3, t: 0.05 };
+    const end = (!b.player.held.A && act.t > 0.2) || act.t >= (p.maxTime ?? 3);
+    if (end) { b.vy = 3; b.webLine = null; }
+    return end;
+  },
+};
+
+// Ráfaga de proyectiles hacia el enemigo más cercano al frente (Spiderman B›X: telarañas).
+// params: count, every, damage, speed, range, effect, color, shape
+export const burst = {
+  start(sim, b) {
+    b.action = { type: 'burst', t: 0, n: 0, moveFactor: 0.2, keepFace: true };
+    return true;
+  },
+  update(sim, b, act, dt, p) {
+    act.t += dt;
+    const every = p.every ?? 0.12, count = p.count ?? 5;
+    while (act.n < count && act.t >= act.n * every + 0.05) {
+      act.n++;
+      const range = (p.range ?? 10) * stat(sim, b, 'range');
+      const best = aimAssist(sim, b, range);
+      const dir = best ? best.dir : { ...b.face };
+      if (best) b.face = { ...dir };
+      const speed = p.speed ?? 20, spread = (act.n - (count + 1) / 2) * 0.04;
+      const dx = dir.x - dir.z * spread, dz = dir.z + dir.x * spread, dl = Math.hypot(dx, dz);
+      sim.spawnProjectile({
+        owner: b.id, shape: p.shape || 'web', color: p.color || '#ffffff',
+        x: b.x + dir.x * (b.ch.radius + 0.3), y: b.y + b.ch.height * 0.6, z: b.z + dir.z * (b.ch.radius + 0.3),
+        vx: (dx / dl) * speed, vy: 0, vz: (dz / dl) * speed, maxDist: range, traveled: 0,
+        damage: p.damage ?? 3, knockback: 1, effect: act.n === count ? (p.effect || null) : null, tipo: 'proyectil', hitIds: new Set(),
+      });
+    }
+    return act.n >= count && act.t >= count * every + 0.15;
+  },
+};
+
+// Golpe al frente con empujón fuerte (Hulk X›B, Spiderman B›Y, Nightcrawler X›A). Usa meleeHit con su propio tiempo.
+// params: windup, damage, knockback, lift, reachMul, knockdownChance
+export const shove = {
+  start(sim, b) { b.action = { type: 'shove', t: 0, hit: new Set(), moveFactor: 0, keepFace: true }; return true; },
+  update(sim, b, act, dt, p) {
+    act.t += dt;
+    const w = p.windup ?? 0.15;
+    if (act.t >= w && act.t <= w + 0.12) {
+      meleeHit(sim, b, act, { reach: stat(sim, b, 'reach') * (p.reachMul ?? 1.3), arc: 0.2, damage: p.damage ?? 8, knockback: p.knockback ?? 16, lift: p.lift ?? 3, knockdownChance: p.knockdownChance ?? 0.4, tipo: 'golpe', heavy: true, interrupt: true });
+    }
+    return act.t >= w + 0.12 + (p.recovery ?? 0.3);
+  },
+};
+
+export const V2_ABILITIES = { blinkStrike, teleGrab, skyLaunch, swing, burst, shove };

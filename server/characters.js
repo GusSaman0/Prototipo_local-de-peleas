@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { ABILITIES } from './game/abilities/index.js';
-import { canonicalKey, isSequenceKey } from './game/InputBuffer.js';
+import { canonicalKey, isSequenceKey, keyLabel } from './game/InputBuffer.js';
 import { PASSIVES } from './game/passives/index.js';
 import { config } from './config.js';
 
@@ -38,8 +38,17 @@ export function loadCharacters() {
 function validate(c, file) {
   const fail = (m) => { throw new Error(`${file}: ${m}`); };
   if (!c.id) fail('falta "id"');
-  const stats = { vida: num(c.stats?.vida, 100, 1, 1000) };
-  for (const k of STAT_KEYS) stats[k] = num(c.stats?.[k], 5, 1, 10);
+  // Fichas de la Fase 7: "hp" grande (1000, 1800), agilidad, distancia y defensa. Se traducen a las de siempre.
+  const st = { ...(c.stats || {}) };
+  if (st.hp != null) st.vida = Math.round(st.hp / config.v2.hpScale);
+  if (st.agilidad != null && st.movilidad == null) st.movilidad = st.agilidad;
+  if (st.distancia != null && st.alcance == null) st.alcance = st.distancia;
+  const stats = { vida: num(st.vida, 100, 1, 1000) };
+  for (const k of STAT_KEYS) stats[k] = num(st[k], 5, 1, 10);
+  stats.defensa = num(st.defensa, 5, 1, 10);
+  if (st.hp != null) stats.hp = st.hp;
+  if (st.agilidad != null) stats.agilidad = st.agilidad;
+  if (st.distancia != null) stats.distancia = st.distancia;
 
   const moves = buildMoves(c.moves, fail);
 
@@ -89,6 +98,10 @@ function validate(c, file) {
     peso: c.peso || null,          // ligero | medio | pesado | coloso (config.weight)
     levanta: c.levanta || null,    // clase máxima que puede levantar
     moves,
+    controles: c.controles === 2 ? 2 : 1,
+    jugable: c.jugable !== false,      // false: se ve en la selección pero no se puede elegir
+    oculto: !!c.oculto,                // no se muestra (versiones anteriores que solo usan las pruebas)
+    saltosAire: num(c.saltosAire, 0, 0, 3),
   };
 }
 
@@ -100,11 +113,11 @@ function buildMoves(raw, fail, requireB = true) {
     if (!ABILITIES[m.ability]) fail(`habilidad desconocida "${m.ability}" en ${rawKey}`);
     const tipo = m.tipo || 'golpe';
     if (!config.attackTypes[tipo]) fail(`tipo "${tipo}" inválido en ${rawKey} (usa ${Object.keys(config.attackTypes).join(', ')})`);
-    const label = key.startsWith('hold:') ? `Mantener ${key.slice(5).replace('+', '›')}` : key;
+    const label = key.includes('hold:') ? keyLabel(key) : key;
     const params = { ...(m.params || {}), tipo, heavy: !!m.fuerte, interrupt: !!m.interrumpe, usaCarga: !!m.usaCarga };
     moves[key] = {
       key, label, ability: m.ability, name: m.name || m.ability, desc: m.desc || '', tipo, final: !!m.final, params,
-      anim: m.anim || null, animPendiente: m.animPendiente || null, sonido: m.sonido || null, usaCarga: !!m.usaCarga,
+      anim: m.anim || null, anims: Array.isArray(m.anims) ? m.anims : null, animSeq: Array.isArray(m.animSeq) ? m.animSeq : null, animPendiente: m.animPendiente || null, sonido: m.sonido || null, usaCarga: !!m.usaCarga,
       cooldown: params.cooldown ?? null,
     };
   }

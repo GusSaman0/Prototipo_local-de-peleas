@@ -172,5 +172,6 @@
       "final_01.mp3"
     ]
   },
-  "voz": "Esfuerzo."
+  "voz": "Esfuerzo.",
+  "jugable": false
 }

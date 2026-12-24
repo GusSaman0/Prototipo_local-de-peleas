@@ -167,6 +167,7 @@ export class RigAnimator {
 
   // s: snapshot del jugador; fx: banderas (FX de shapes.js, se pasan ya decodificadas en flags).
   update(s, moving, dt, speed = 0, flags = {}) {
+    if (this.ch?.controles === 2) return this.updateV2(s, moving, dt, speed, flags);
     let state, clip;
     const st = s.st;
     if (st === 'ko') state = 'ko';
@@ -191,6 +192,79 @@ export class RigAnimator {
     if (this.extras.flames) this.extras.flames.tick(dt);
     for (const e of this.extras) if (e.cape) hangCape(e.obj, this.root);
     if (!flags.freeze) this.mixer.update(dt);   // congelado: la pose se queda quieta
+  }
+
+  // ---------- personajes de la Fase 7 (controles 2, animaciones propias por nombre) ----------
+  // modelo.animaciones: idle, idleLong, run, walk, stop, jump, doubleJump, guard, guardHit, hurt, spun, tied, held, down,
+  // ko, select, ready, start. Movimientos: "anim", "anims" (cadena de B) o "animSeq" [inicio, bucle, final].
+  updateV2(s, moving, dt, speed, flags) {
+    const A = this.anims, st = s.st;
+    const has = (n) => n && this.clips.has(n);
+    const t = this.v2 ||= { idleT: 0, runT: 0, stopT: -1, prev: null, tail: null, hitT: 0 };
+    let key, clip, once = false;
+    if (flags.flash) t.hitT = 0.35; else t.hitT = Math.max(0, t.hitT - dt);
+    // Final de una habilidad con [inicio, bucle, final]: el final se ve al terminar la acción.
+    if (t.prevMove && (!s.mv || s.mv !== t.prevMove.key) && t.prevMove.end && has(clipName(t.prevMove.end))) t.tail = { clip: clipName(t.prevMove.end), left: Math.min(0.9, this.clips.get(clipName(t.prevMove.end)).duration) };
+    const mv = st && !['idle', 'air', 'guard', 'ko', 'held', 'select', 'ready', 'start'].includes(st) && s.mv ? this.moves[s.mv] : null;
+    t.prevMove = mv ? { key: s.mv, end: mv.animSeq?.[2] } : null;
+    if (mv || st === 'ko' || st === 'held') t.tail = null;
+    if (st === 'ko') { key = 'ko'; clip = A.ko; once = true; }
+    else if (st === 'select' || st === 'ready' || st === 'start') {
+      key = st; once = st !== 'select';
+      clip = st === 'ready' && has(A.ready) && (s.at ?? 0) < this.clips.get(A.ready).duration ? A.ready : st === 'start' ? A.start : A.select;
+      if (clip === A.select) { key = 'select'; once = false; }
+    }
+    else if (st === 'held') { key = 'held'; clip = A.held; }
+    else if (flags.down) { key = 'down'; clip = A.down; once = true; }
+    else if (st === 'guard') { key = t.hitT > 0 ? 'guardHit' : 'guard'; clip = t.hitT > 0 && has(A.guardHit) ? A.guardHit : A.guard; once = true; }
+    else if (mv) {
+      const seq = mv.animSeq;
+      if (mv.anims?.length) clip = clipName(mv.anims[(s.ci ?? 0) % mv.anims.length]);
+      else if (seq) {
+        const c0 = clipName(seq[0]), d0 = has(c0) ? this.clips.get(c0).duration / this.speedOf(c0) : 0;
+        clip = (s.at ?? 0) < d0 || !seq[1] ? c0 : clipName(seq[1]);
+        once = clip === c0;
+      } else clip = clipName(mv.anim);
+      if (!has(clip)) clip = A.move || A.idle;
+      key = 'mv:' + s.mv + ':' + clip + ':' + (s.ci ?? '');
+      if (mv.anims?.length || !seq) once = true;
+    }
+    else if (s.sp && has(A.spun)) { key = 'spun'; clip = A.spun; }
+    else if (flags.root && has(A.tied)) { key = 'tied'; clip = A.tied; }
+    else if ((flags.stun || t.hitT > 0) && has(A.hurt)) { key = 'hurt'; clip = (s.spun && has(A.spun)) ? A.spun : A.hurt; once = true; }
+    else if (st === 'air' || (s.y ?? 0) - (s.gy ?? 0) > 0.25) {
+      key = s.dj ? 'dj' : 'air'; clip = s.dj && has(A.doubleJump) ? A.doubleJump : A.jump || A.air; once = true;
+    }
+    else if (flags.prep && has(A.charge)) { key = 'charge'; clip = A.charge; }
+    else if (t.tail) { key = 'tail:' + t.tail.clip; clip = t.tail.clip; once = true; t.tail.left -= dt; if (t.tail.left <= 0) t.tail = null; }
+    else if (moving) { key = s.wk ? 'walk' : 'run'; clip = s.wk && has(A.walk) ? A.walk : A.run; }
+    else if (t.runT > 0.45 && has(A.stop)) { t.stopT = this.clips.get(A.stop).duration * 0.8; key = 'stop'; clip = A.stop; once = true; }
+    else if (t.stopT > 0) { key = 'stop'; clip = A.stop; once = true; }
+    else { key = t.idleT > 9 && has(A.idleLong) ? 'idleLong' : 'idle'; clip = key === 'idleLong' ? A.idleLong : A.idle; }
+    // Relojes: tiempo corriendo (para el frenón) y tiempo quieto (para la pose de espera larga).
+    t.runT = key === 'run' ? t.runT + dt : key === 'stop' ? 0 : key === 'walk' ? 0 : t.runT * (key === 'idle' ? 0 : 1);
+    if (t.stopT > 0) t.stopT -= dt;
+    t.idleT = key === 'idle' || key === 'idleLong' ? t.idleT + dt : 0;
+    if (!has(clip)) clip = A.idle;
+    const restarted = (s.at ?? 0) + 0.02 < this.lastAt && key.startsWith('mv:');
+    this.lastAt = s.at ?? 0;
+    if (key !== this.state || clip !== this.clipNow || restarted) this.playV2(key, clip, once);
+    if (this.current && key === 'run') this.current.timeScale = Math.max(0.7, Math.min(1.5, speed / 6));
+    if (this.extras.flames) this.extras.flames.tick(dt);
+    if (!flags.freeze) this.mixer.update(dt);
+  }
+
+  playV2(key, name, once) {
+    this.state = key; this.clipNow = name;
+    const clip = this.clips.get(name);
+    if (!clip) return;
+    const next = this.mixer.clipAction(clip);
+    next.reset();
+    next.timeScale = this.modelo.velocidades?.[name] ?? 1;
+    if (once) { next.setLoop(THREE.LoopOnce, 1); next.clampWhenFinished = true; } else next.setLoop(THREE.LoopRepeat, Infinity);
+    next.enabled = true; next.setEffectiveWeight(1); next.play();
+    if (this.current && this.current !== next) this.current.crossFadeTo(next, key.startsWith('mv:') ? 0.06 : 0.14, false);
+    this.current = next;
   }
 
   speedOf(name, action = false) {

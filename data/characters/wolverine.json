@@ -193,5 +193,6 @@
       "back": "wol_esquivar"
     }
   },
-  "icono": "/assets/icons/wolverine.png"
+  "icono": "/assets/icons/wolverine.png",
+  "jugable": false
 }

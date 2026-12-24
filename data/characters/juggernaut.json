@@ -187,5 +187,6 @@
       "back": "cont_esquivaAtras"
     }
   },
-  "icono": "/assets/icons/juggernaut.png"
+  "icono": "/assets/icons/juggernaut.png",
+  "jugable": false
 }

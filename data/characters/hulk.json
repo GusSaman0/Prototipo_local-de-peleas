@@ -3,24 +3,208 @@
   "name": "Hulk",
   "color": "#52b788",
   "radius": 0.62,
-  "height": 2.25,
+  "height": 2.4,
+  "controles": 2,
   "stats": {
-    "vida": 220,
+    "hp": 1800,
     "fuerza": 10,
     "velocidad": 4,
     "resistencia": 10,
-    "movilidad": 5,
-    "alcance": 4
+    "agilidad": 4,
+    "distancia": 3,
+    "defensa": 9
   },
   "interact": [
     "grab",
     "lift"
   ],
   "interactDesc": [
-    "Cargar objetos medianos y lanzarlos (B)",
-    "Levantar a un jugador derribado"
+    "Y: recoger, cargar y lanzar objetos grandes"
   ],
-  "voz": "Muy grave, rugidos.",
+  "moves": {
+    "B": {
+      "ability": "punch",
+      "name": "Golpe básico",
+      "desc": "Cadena de golpes pesados.",
+      "tipo": "golpe",
+      "anims": [
+        "hlk/attack_heavy1",
+        "hlk/attack_light1",
+        "hlk/attack_light2",
+        "hlk/attack_trip1",
+        "hlk/attack_popup1"
+      ],
+      "params": {
+        "knockback": 7
+      }
+    },
+    "mantener B": {
+      "ability": "charge",
+      "name": "Golpe cargado",
+      "desc": "Mantén B y suelta: golpe enorme que puede derribar.",
+      "tipo": "golpe",
+      "fuerte": true,
+      "anim": "hlk/attack_knockback2",
+      "params": {
+        "mode": "melee",
+        "minDamage": 16,
+        "maxDamage": 34,
+        "knockback": 16,
+        "knockdownChance": 0.6,
+        "cooldown": 1
+      }
+    },
+    "X+B": {
+      "ability": "shove",
+      "name": "Empujón",
+      "desc": "Empuja lejos al jugador de enfrente.",
+      "tipo": "golpe",
+      "anim": "hlk/power_10",
+      "params": {
+        "damage": 12,
+        "knockback": 20,
+        "knockdownChance": 0.5,
+        "cooldown": 3
+      }
+    },
+    "mantener B+girar": {
+      "ability": "grab",
+      "name": "Remolino",
+      "desc": "Mantén B y gira la palanca: toma a un jugador y gira golpeando a todos alrededor.",
+      "tipo": "golpe",
+      "interrumpe": true,
+      "animSeq": [
+        "hlk/power_1_start",
+        "hlk/power_1_loop",
+        "hlk/power_1_end"
+      ],
+      "params": {
+        "reach": 1.8,
+        "duration": 2,
+        "damage": 10,
+        "ticks": 3,
+        "carry": {
+          "spin": 10,
+          "moveFactor": 0.3,
+          "throwDamage": 14,
+          "throwKnockback": 18,
+          "knockdownChance": 1
+        },
+        "weapon": {
+          "every": 0.35,
+          "radius": 2.6,
+          "damage": 12,
+          "knockback": 13,
+          "victimDamage": 0
+        },
+        "line": false,
+        "cooldown": 9
+      }
+    },
+    "mantener B+Y": {
+      "ability": "zone",
+      "name": "Aplastar al frente",
+      "desc": "Golpea el piso frente a él: daña un área.",
+      "tipo": "area",
+      "animSeq": [
+        "hlk/power_2",
+        "hlk/power_2_loop",
+        "hlk/power_2_end"
+      ],
+      "params": {
+        "radius": 2.6,
+        "offset": 2.2,
+        "damage": 18,
+        "knockback": 10,
+        "stun": 0.5,
+        "shape": "shock",
+        "color": "#52b788",
+        "linger": 0.4,
+        "castTime": 0.3,
+        "cooldown": 6
+      }
+    },
+    "Y+B": {
+      "ability": "blinkStrike",
+      "name": "Salto y regreso",
+      "desc": "Se lanza hacia delante, golpea y regresa.",
+      "tipo": "golpe",
+      "anim": "hlk/power_7",
+      "params": {
+        "distance": 5,
+        "damage": 16,
+        "knockback": 11,
+        "radius": 2,
+        "returnAt": 0.55,
+        "color": "#52b788",
+        "cooldown": 6
+      }
+    },
+    "mantener Y+X": {
+      "ability": "grab",
+      "name": "Arrastre",
+      "desc": "Mantén Y y aprieta X: toma al jugador, lo arrastra y lo remata.",
+      "tipo": "golpe",
+      "interrumpe": true,
+      "animSeq": [
+        "hlk/power_4",
+        "hlk/power_4_loop",
+        "hlk/power_4_end"
+      ],
+      "params": {
+        "reach": 1.8,
+        "duration": 1.6,
+        "damage": 12,
+        "ticks": 3,
+        "carry": {
+          "moveFactor": 0.7,
+          "throwDamage": 18,
+          "throwKnockback": 16,
+          "knockdownChance": 1
+        },
+        "line": false,
+        "cooldown": 8
+      }
+    },
+    "A+mantener B": {
+      "ability": "diveStrike",
+      "name": "Salto aplastante",
+      "desc": "A y mantén B: salta y cae con un golpe fuerte.",
+      "tipo": "area",
+      "anim": "hlk/power_3",
+      "params": {
+        "jump": 11,
+        "forward": 5,
+        "radius": 2.8,
+        "damage": 22,
+        "knockback": 12,
+        "cooldown": 6
+      }
+    }
+  },
+  "modelo": {
+    "archivo": "/assets/characters/hulk/hulk.glb",
+    "animaciones": {
+      "idle": "hlk_idle",
+      "run": "hlk_run",
+      "walk": "hlk_walk",
+      "stop": "hlk_lunge_land",
+      "jump": "hlk_jump_start",
+      "guard": "hlk_blocking",
+      "guardHit": "hlk_pain_blocking",
+      "charge": "hlk_attack_knockback1",
+      "hurt": "hlk_interact_hulk_victim_victim2",
+      "spun": "hlk_interact_hulk_victim_victim10",
+      "tied": "hlk_interact_hulk_victim_victim3",
+      "held": "hlk_interact_hulk_victim_victim4",
+      "down": "hlk_zone_strange2_zone14",
+      "ko": "hlk_power_9",
+      "select": "hlk_menu_idle",
+      "ready": "hlk_menu_action",
+      "start": "hlk_menu_goodbye"
+    }
+  },
+  "icono": "/assets/icons/hulk.png",
   "sonidos": {
     "esfuerzo": [
       "effort_01.mp3",
@@ -45,133 +229,5 @@
       "roar_01.mp3"
     ]
   },
-  "moves": {
-    "B": {
-      "ability": "punch",
-      "name": "Puñetazo",
-      "desc": "Golpe pesado.",
-      "tipo": "golpe",
-      "anim": "spi/golpe",
-      "params": {
-        "damageMul": 1.1
-      }
-    },
-    "mantener B": {
-      "ability": "charge",
-      "name": "Golpe aturdidor",
-      "desc": "Mantén B: puñetazo que aturde al jugador.",
-      "tipo": "golpe",
-      "anim": "cap/patada",
-      "fuerte": true,
-      "params": {
-        "mode": "melee",
-        "minDamage": 16,
-        "maxDamage": 32,
-        "knockback": 12,
-        "stun": 1.2,
-        "knockdownChance": 0.2,
-        "cooldown": 1
-      }
-    },
-    "A+B": {
-      "ability": "zone",
-      "name": "Aplauso",
-      "desc": "Aplaude y lanza una onda expansiva al frente.",
-      "tipo": "area",
-      "anim": "cap/empujar",
-      "sonido": "rugido",
-      "fuerte": true,
-      "params": {
-        "radius": 5,
-        "offset": 2,
-        "damage": 10,
-        "knockback": 16,
-        "lift": 3,
-        "stun": 0.4,
-        "shape": "shock",
-        "color": "#52b788",
-        "linger": 0.4,
-        "castTime": 0.2,
-        "cooldown": 5
-      }
-    },
-    "A+X": {
-      "ability": "diveStrike",
-      "name": "Salto aplastante",
-      "desc": "Salta muy alto y cae aplastando todo alrededor.",
-      "tipo": "area",
-      "anim": "bp/golpePiso",
-      "fuerte": true,
-      "params": {
-        "jump": 11,
-        "forward": 5,
-        "damage": 18,
-        "radius": 3.4,
-        "knockback": 13,
-        "knockdown": 0.6,
-        "color": "#52b788",
-        "cooldown": 4
-      }
-    },
-    "B+X": {
-      "ability": "grab",
-      "name": "Agarre",
-      "desc": "Agarra a un jugador, lo aprieta y lo avienta.",
-      "tipo": "golpe",
-      "anim": "mrf/empuje",
-      "params": {
-        "reach": 2.2,
-        "duration": 1.2,
-        "damage": 14,
-        "ticks": 3,
-        "line": false,
-        "carry": {
-          "moveFactor": 0.5,
-          "throwDamage": 8,
-          "throwKnockback": 16,
-          "knockdownChance": 0.6
-        },
-        "cooldown": 6
-      }
-    },
-    "X+X+B+X+Y": {
-      "ability": "grab",
-      "name": "Arma viviente",
-      "desc": "Toma a un jugador y lo usa como garrote 5 s: cada 0.6 s lo azota contra los que estén cerca. Al final lo avienta.",
-      "tipo": "golpe",
-      "anim": "cap/agachado",
-      "animPendiente": "Usar a un jugador como garrote (usa agachado de Cap)",
-      "final": true,
-      "fuerte": true,
-      "params": {
-        "reach": 2.4,
-        "duration": 5,
-        "damage": 6,
-        "ticks": 2,
-        "line": false,
-        "carry": {
-          "moveFactor": 0.65,
-          "throwDamage": 10,
-          "throwKnockback": 18,
-          "knockdownChance": 0.8
-        },
-        "weapon": {
-          "every": 0.6,
-          "radius": 2.6,
-          "damage": 11,
-          "knockback": 12,
-          "victimDamage": 3,
-          "knockdownChance": 0.3
-        },
-        "color": "#52b788",
-        "cooldown": 14
-      }
-    }
-  },
-  "modelo": {
-    "textura": "hulk",
-    "estilo": "cap",
-    "ancho": 1.3
-  },
-  "icono": "/assets/icons/hulk.png"
+  "voz": "Muy grave, rugidos."
 }

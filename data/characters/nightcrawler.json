@@ -4,13 +4,15 @@
   "color": "#3a0ca3",
   "radius": 0.42,
   "height": 1.75,
+  "controles": 2,
   "stats": {
-    "vida": 125,
+    "hp": 850,
     "fuerza": 6,
     "velocidad": 10,
     "resistencia": 5,
-    "movilidad": 10,
-    "alcance": 5
+    "agilidad": 10,
+    "distancia": 4,
+    "defensa": 7
   },
   "interact": [
     "pickup",
@@ -18,110 +20,216 @@
     "vault"
   ],
   "interactDesc": [
-    "Recoger objetos pequeños y lanzarlos (B)",
-    "Trepar de un salto encima de cajas y pilares",
-    "X apuntando a un poste o edificio: salta y se impulsa desde él"
+    "Y: dash teletransportándose"
   ],
-  "lineColor": "#4a4e69",
-  "voz": "Suave, con acento alemán.",
-  "frases": {
-    "phrase_01.mp3": "¿No podemos todos llevarnos bien?",
-    "phrase_02.mp3": "¡Consideren esto un acto de compasión!"
-  },
   "moves": {
     "B": {
       "ability": "punch",
-      "name": "Golpe",
-      "desc": "Golpe rápido.",
+      "name": "Golpe básico",
+      "desc": "Cadena rápida de espadas y patadas.",
       "tipo": "golpe",
-      "anim": "spi/golpe"
+      "anims": [
+        "ncw/attack_heavy1",
+        "ncw/attack_light1",
+        "ncw/attack_light2",
+        "ncw/attack_trip1",
+        "ncw/attack_trip2",
+        "ncw/power_13"
+      ]
     },
-    "B+B": {
-      "ability": "punch",
-      "name": "Sablazo",
-      "desc": "Golpe con sable de más alcance.",
+    "mantener B": {
+      "ability": "charge",
+      "name": "Golpe cargado",
+      "desc": "Mantén B y suelta.",
       "tipo": "golpe",
-      "anim": "bp/giro",
-      "animPendiente": "Golpe con sable (usa giro de Black Panther)",
+      "fuerte": true,
+      "anim": "ncw/attack_knockback2",
       "params": {
-        "damageMul": 1.4,
-        "reachMul": 1.35,
-        "knockback": 7,
-        "cooldown": 0.5
+        "mode": "melee",
+        "minDamage": 10,
+        "maxDamage": 22,
+        "knockback": 11,
+        "knockdownChance": 0.3,
+        "cooldown": 0.8
       }
     },
-    "X+B": {
+    "Y": {
       "ability": "teleport",
-      "name": "Teletransporte",
-      "desc": "Aparece 4 m hacia donde apunta la rueda (no atraviesa paredes).",
+      "name": "Dash teletransportándose",
+      "desc": "Desaparece y reaparece unos metros hacia donde apuntes.",
       "tipo": "golpe",
-      "anim": "bp/voltereta",
-      "animPendiente": "Teletransporte (usa voltereta)",
-      "sonido": "habilidad",
+      "anim": "ncw/jog",
       "params": {
-        "distance": 4,
-        "cooldown": 1.5
+        "distance": 4.5,
+        "color": "#3a0ca3",
+        "cooldown": 0.9
       }
     },
     "A+B": {
-      "ability": "teleport",
-      "name": "Humo y doble patada",
-      "desc": "Desaparece en humo, reaparece junto al rival más cercano en la dirección de la rueda (8 m) y lo patea con las dos piernas.",
-      "tipo": "golpe",
-      "anim": "cap/patada",
-      "animPendiente": "Patada con las dos piernas (usa patada de Cap)",
+      "ability": "diveStrike",
+      "name": "Salto y ataque",
+      "desc": "Salta y cae atacando.",
+      "tipo": "area",
+      "anim": "ncw/power_10",
       "params": {
-        "toTarget": true,
-        "range": 8,
+        "jump": 8,
+        "forward": 4,
+        "radius": 1.8,
         "damage": 12,
-        "knockback": 9,
-        "knockdownChance": 0.3,
-        "cooldown": 5
-      }
-    },
-    "X+X+B": {
-      "ability": "teleport",
-      "name": "Teletransporte largo",
-      "desc": "Aparece 9 m hacia la rueda.",
-      "tipo": "golpe",
-      "anim": "bp/voltereta",
-      "animPendiente": "Teletransporte (usa voltereta)",
-      "sonido": "habilidad",
-      "params": {
-        "distance": 9,
+        "knockback": 7,
         "cooldown": 4
       }
     },
-    "A+Y": {
-      "ability": "autoEvade",
-      "name": "Esquiva instintiva",
-      "desc": "Durante 4 s, el primer ataque que le llegue lo hace desaparecer y reaparecer a un lado (sin daño).",
+    "X+mantener Y": {
+      "ability": "teleport",
+      "name": "Aparecer detrás",
+      "desc": "X y mantén Y: se teletransporta junto al rival más cercano y lo patea.",
       "tipo": "golpe",
-      "anim": "cap/guardia",
+      "animSeq": [
+        "ncw/power_12",
+        "ncw/power_11"
+      ],
       "params": {
-        "duration": 4,
-        "cooldown": 10
+        "toTarget": true,
+        "range": 9,
+        "damage": 12,
+        "knockback": 9,
+        "color": "#3a0ca3",
+        "cooldown": 5
       }
     },
-    "X+A+X+A+B": {
-      "ability": "blink",
-      "name": "Asalto fantasma",
-      "desc": "Desaparece y aparece repetidamente golpeando 2 veces a cada rival a 7 m (máx. 4). Invulnerable mientras dura.",
+    "X+A": {
+      "ability": "shove",
+      "name": "Empujón",
+      "desc": "Empuja al jugador de enfrente.",
       "tipo": "golpe",
-      "final": true,
-      "fuerte": true,
-      "anim": "bp/impulso",
-      "sonido": "final",
+      "anim": "ncw/power_16",
       "params": {
-        "range": 7,
-        "maxTargets": 4,
-        "hitsEach": 2,
-        "damage": 7,
-        "step": 0.22,
-        "cooldown": 15
+        "damage": 8,
+        "knockback": 16,
+        "cooldown": 3
+      }
+    },
+    "B+X": {
+      "ability": "blinkStrike",
+      "name": "Ataque y regreso",
+      "desc": "Se teletransporta adelante, ataca y regresa.",
+      "tipo": "golpe",
+      "anim": "ncw/power_18",
+      "params": {
+        "distance": 5,
+        "damage": 13,
+        "knockback": 9,
+        "radius": 1.8,
+        "returnAt": 0.5,
+        "color": "#3a0ca3",
+        "cooldown": 5
+      }
+    },
+    "mantener Y+X": {
+      "ability": "teleGrab",
+      "name": "Secuestro",
+      "desc": "Mantén Y y aprieta X: toma al rival, lo teletransporta lejos, lo golpea y lo abandona.",
+      "tipo": "golpe",
+      "interrumpe": true,
+      "animSeq": [
+        "ncw/power_1",
+        "ncw/power_1_loop",
+        "ncw/power_1_end"
+      ],
+      "params": {
+        "reach": 1.8,
+        "distance": 6,
+        "damage": 18,
+        "ticks": 3,
+        "knockback": 10,
+        "duration": 1.4,
+        "color": "#3a0ca3",
+        "cooldown": 9
+      }
+    },
+    "A+mantener B": {
+      "ability": "diveStrike",
+      "name": "Caída fuerte",
+      "desc": "A y mantén B: salta alto y cae con un golpe fuerte.",
+      "tipo": "area",
+      "animSeq": [
+        "ncw/power_3",
+        "ncw/power_3_loop",
+        "ncw/power_3_end"
+      ],
+      "params": {
+        "jump": 11,
+        "forward": 4,
+        "radius": 2.3,
+        "damage": 18,
+        "knockback": 10,
+        "cooldown": 6
+      }
+    },
+    "mantener B+girar": {
+      "ability": "flurry",
+      "name": "Giro de espadas",
+      "desc": "Mantén B y gira la palanca: avanza girando con las espadas.",
+      "tipo": "golpe",
+      "animSeq": [
+        "ncw/power_4",
+        "ncw/power_4_loop",
+        "ncw/power_4_end"
+      ],
+      "params": {
+        "hits": 5,
+        "every": 0.14,
+        "damageMul": 0.55,
+        "lastKnockback": 11,
+        "step": 2.6,
+        "moveFactor": 0.3,
+        "cooldown": 6
+      }
+    },
+    "mantener Y": {
+      "ability": "grab",
+      "name": "Inmovilizar",
+      "desc": "Mantén Y y suelta: se teletransporta encima del rival y lo deja inmóvil.",
+      "tipo": "golpe",
+      "animSeq": [
+        "ncw/telebuddy_grab",
+        "ncw/telebuddy_hold",
+        "ncw/telebuddy_land"
+      ],
+      "params": {
+        "reach": 3.5,
+        "duration": 2,
+        "damage": 6,
+        "ticks": 2,
+        "line": false,
+        "cooldown": 8
       }
     }
   },
+  "modelo": {
+    "archivo": "/assets/characters/nightcrawler/nightcrawler.glb",
+    "animaciones": {
+      "idle": "ncw_idle",
+      "idleLong": "ncw_zone_mephisto4_zone1",
+      "run": "ncw_run",
+      "walk": "ncw_walk",
+      "jump": "ncw_power_4_npc",
+      "guard": "ncw_blocking",
+      "guardHit": "ncw_victim2",
+      "charge": "ncw_attack_knockback1",
+      "hurt": "ncw_victim5",
+      "spun": "ncw_victim7",
+      "tied": "ncw_victim3",
+      "held": "ncw_victim1",
+      "down": "ncw_power_17",
+      "ko": "ncw_power_9",
+      "select": "ncw_menu_idle",
+      "ready": "ncw_menu_action",
+      "start": "ncw_menu_goodbye"
+    }
+  },
+  "icono": "/assets/icons/nightcrawler.png",
   "sonidos": {
     "esfuerzo": [
       "effort_01.mp3",
@@ -147,15 +255,5 @@
       "phrase_02.mp3"
     ]
   },
-  "modelo": {
-    "textura": "nightcrawler",
-    "estilo": "bp",
-    "extras": [
-      {
-        "tipo": "cola",
-        "color": "#22337a"
-      }
-    ]
-  },
-  "icono": "/assets/icons/nightcrawler.png"
+  "voz": "Suave, con acento alemán."
 }

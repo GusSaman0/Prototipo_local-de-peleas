@@ -9,11 +9,20 @@ export const config = {
   tickRate: 60,          // simulación (Hz)
   snapshotRate: 30,      // envío de estado a la pantalla (Hz)
 
+  // Controles 2 (Fase 7, personajes con "controles": 2): A salto, B ataque, X guardia, Y acción.
+  v2: {
+    walkFactor: 0.45,          // Y mantenido + palanca = caminar
+    chainGap: 0.8,             // s entre B y B para seguir la cadena de golpes básicos
+    guard: { base: 0.45, perDefense: 0.045, moveFactor: 0.15, maxTime: 8 },   // reducción = base + 0.045 x defensa
+    hpScale: 8,                // la vida de las fichas nuevas (1000, 1800...) se divide entre esto para el juego
+  },
+
   input: {
     seqGap: 0.4,         // s máximo entre un botón y el siguiente de una secuencia ("A+B" = A y luego B)
     holdThreshold: 0.25, // s: soltar antes = golpe normal; mantener más = ataque cargado ("mantener B")
     holdMax: 1.0,        // s: carga máxima (se suelta sola)
-    maxBuffer: 14,       // pulsaciones recordadas (el final de Deadpool es de 12 botones)
+    maxBuffer: 14,
+    spinTurn: 1.6 * Math.PI,   // controles 2: ángulo que hay que girar la palanca para "mantener + girar"       // pulsaciones recordadas (el final de Deadpool es de 12 botones)
     // Si las últimas pulsaciones (más largas que un combo corto) son el inicio de un combo más largo, el corto NO
     // sale: así A›A›A›A›X›X (Tormenta) no dispara A›X a mitad y X›B›Y›B›Y (Ghost Rider) no dispara B›Y.
     longerComboWins: true,

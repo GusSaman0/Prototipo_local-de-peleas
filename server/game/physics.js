@@ -94,7 +94,7 @@ export function moveBody(sim, b, dt) {
   if (b.y <= g + EPS && b.vy <= 0) {
     b.y = g;
     b.vy = 0;
-    b.onGround = true;
+    b.onGround = true; b.airJumps = 0;
   } else {
     b.onGround = false;
   }

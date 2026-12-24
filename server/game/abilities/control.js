@@ -33,9 +33,12 @@ export const grab = {
         const min = b.ch.radius + t.ch.radius + 0.3;
         if (d > min) { const k = Math.min(d - min, params.pull * dt); t.x += (dx / d) * k; t.z += (dz / d) * k; }
       }
+      if (params.carry || params.weapon) t.spunUntil = sim.time + 0.15;   // el atrapado da vueltas (animación de víctima)
       // Wolverine A+B: lo lleva cargando frente a él y al final lo avienta.
       if (params.carry) {
         const off = b.ch.radius + t.ch.radius + 0.15;
+        // Girando (Hulk/Spiderman mantener + girar): el atrapado da vueltas alrededor.
+        if (params.carry.spin) { const a = Math.atan2(b.face.z, b.face.x) + params.carry.spin * dt; b.face = { x: Math.cos(a), z: Math.sin(a) }; }
         t.x = b.x + b.face.x * off; t.z = b.z + b.face.z * off; t.y = b.y + 0.3; t.vx = t.vz = t.vy = 0;
         if (act.t + dt >= act.dur && !act.thrown) {
           act.thrown = true;

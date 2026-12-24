@@ -185,5 +185,6 @@
       "explosion_02.mp3"
     ]
   },
-  "voz": "Risas al lanzar bombas; explosión en cada bomba."
+  "voz": "Risas al lanzar bombas; explosión en cada bomba.",
+  "jugable": false
 }

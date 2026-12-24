@@ -172,5 +172,6 @@
       "final_01.mp3"
     ]
   },
-  "voz": "Esfuerzo más grave."
+  "voz": "Esfuerzo más grave.",
+  "jugable": false
 }

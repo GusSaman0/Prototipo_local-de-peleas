@@ -176,5 +176,6 @@
     "estilo": "cap",
     "ancho": 1.3
   },
-  "icono": "/assets/icons/la-mole.png"
+  "icono": "/assets/icons/la-mole.png",
+  "jugable": false
 }

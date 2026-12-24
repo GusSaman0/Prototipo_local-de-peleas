@@ -4,13 +4,15 @@
   "color": "#e63946",
   "radius": 0.45,
   "height": 1.8,
+  "controles": 2,
   "stats": {
-    "vida": 125,
-    "fuerza": 6,
-    "velocidad": 9,
-    "resistencia": 5,
-    "movilidad": 10,
-    "alcance": 6
+    "hp": 1000,
+    "fuerza": 7,
+    "velocidad": 10,
+    "resistencia": 6,
+    "agilidad": 10,
+    "distancia": 7,
+    "defensa": 7
   },
   "interact": [
     "pickup",
@@ -18,160 +20,232 @@
     "web"
   ],
   "interactDesc": [
-    "Recoger objetos pequeños y medianos",
-    "Atraer cajas y objetos con telaraña (X a distancia)",
-    "Engancharse a postes (se columpia) y pilares (sube)",
-    "Jalar a jugadores derribados con telaraña"
+    "Y: recoger, cargar y lanzar objetos",
+    "A en el aire: doble salto"
   ],
   "moves": {
     "B": {
       "ability": "punch",
-      "name": "Golpe",
-      "desc": "Golpe rápido.",
+      "name": "Golpe básico",
+      "desc": "Cadena de golpes: cada B seguido cambia de golpe.",
       "tipo": "golpe",
-      "anim": "spi/golpe"
+      "anims": [
+        "spm/attack_heavy1",
+        "spm/attack_light1",
+        "spm/attack_light2",
+        "spm/attack_light3",
+        "spm/attack_popup1",
+        "spm/power_7"
+      ]
     },
-    "A+B": {
-      "ability": "projectile",
-      "name": "Telaraña",
-      "desc": "Dispara telaraña que daña a distancia.",
-      "anim": "spi/disparo",
-      "params": {
-        "speed": 20,
-        "range": 10,
-        "damage": 5,
-        "shape": "web",
-        "color": "#f1faee",
-        "cooldown": 1.2
-      },
-      "tipo": "proyectil",
-      "sonido": "telarana"
-    },
-    "A+X": {
-      "ability": "dash",
-      "name": "Impulso",
-      "desc": "Se impulsa hacia donde apuntas.",
-      "anim": "bp/impulso",
-      "params": {
-        "distance": 7,
-        "duration": 0.22,
-        "useStick": true,
-        "cooldown": 0.9
-      },
-      "tipo": "golpe"
-    },
-    "A+Y": {
-      "ability": "mine",
-      "name": "Trampa de telaraña",
-      "desc": "Deja una trampa de telaraña: el primero que la pisa recibe daño y queda aturdido un momento.",
-      "tipo": "area",
-      "anim": "spi/trampa",
-      "params": {
-        "trap": true,
-        "radius": 1.3,
-        "duration": 4,
-        "root": 0,
-        "color": "#f1faee",
-        "cooldown": 3,
-        "damage": 8,
-        "stun": 0.5
-      },
-      "sonido": "telarana"
-    },
-    "X+X": {
-      "ability": "grab",
-      "name": "Jalón de telaraña",
-      "desc": "Lanza una telaraña al rival de enfrente y lo jala hacia él.",
+    "mantener B": {
+      "ability": "charge",
+      "name": "Golpe cargado",
+      "desc": "Mantén B y suelta: más daño mientras más cargas.",
       "tipo": "golpe",
-      "anim": "spi/disparo",
-      "sonido": "telarana",
+      "fuerte": true,
+      "anim": "spm/attack_knockback2",
       "params": {
-        "reach": 7,
-        "duration": 0.7,
-        "damage": 4,
-        "ticks": 1,
-        "pull": 14,
-        "line": "#f1faee",
-        "cooldown": 4,
-        "hold": false
+        "mode": "melee",
+        "minDamage": 12,
+        "maxDamage": 26,
+        "knockback": 13,
+        "knockdownChance": 0.4,
+        "cooldown": 0.8
+      }
+    },
+    "A+A+mantener A": {
+      "ability": "swing",
+      "name": "Columpiarse",
+      "desc": "Después del doble salto mantén A: se columpia hacia donde apuntes.",
+      "tipo": "golpe",
+      "animSeq": [
+        "spm/power_10",
+        "spm/power_15"
+      ],
+      "params": {
+        "speed": 11,
+        "maxTime": 3,
+        "cooldown": 1
+      }
+    },
+    "B+Y": {
+      "ability": "shove",
+      "name": "Empujón",
+      "desc": "Empuja lejos al enemigo de enfrente.",
+      "tipo": "golpe",
+      "anim": "spm/power_11",
+      "params": {
+        "damage": 9,
+        "knockback": 17,
+        "cooldown": 2.5
+      }
+    },
+    "X+Y": {
+      "ability": "buff",
+      "name": "Sentido arácnido",
+      "desc": "Aumenta su defensa unos segundos.",
+      "tipo": "golpe",
+      "anim": "spm/power_19",
+      "params": {
+        "duration": 5,
+        "reduction": 0.45,
+        "cooldown": 10
       }
     },
     "B+X": {
-      "ability": "diveStrike",
-      "name": "Golpe en picada",
-      "desc": "Salta y golpea hacia abajo.",
-      "anim": "spi/picada",
+      "ability": "burst",
+      "name": "Ráfaga de telarañas",
+      "desc": "Dispara varias telarañas seguidas; la última frena al rival.",
+      "tipo": "proyectil",
+      "animSeq": [
+        "spm/power_1_start",
+        "spm/power_1_loop",
+        "spm/power_1_end"
+      ],
       "params": {
-        "jump": 11,
-        "forward": 5,
-        "damage": 13,
-        "radius": 1.8,
-        "knockdown": 1,
-        "cooldown": 2.5
-      },
-      "tipo": "area",
-      "fuerte": true
-    },
-    "B+Y": {
-      "ability": "sweep",
-      "name": "Barrida",
-      "desc": "Golpe a las piernas, puede derribar.",
-      "anim": "spi/barrida",
-      "params": {
-        "damage": 6,
-        "knockdownChance": 0.65,
-        "cooldown": 1.2
-      },
-      "tipo": "golpe",
-      "interrumpe": true
-    },
-    "B+B+Y+A+B": {
-      "ability": "zone",
-      "name": "Red total",
-      "desc": "Cúpula de telaraña: daña y ralentiza a todos alrededor 3 s.",
-      "anim": "spi/trampa",
-      "params": {
-        "radius": 4.5,
-        "damage": 5,
-        "linger": 2,
-        "shape": "webdome",
-        "color": "#f1faee",
+        "count": 6,
+        "every": 0.11,
+        "damage": 3,
+        "speed": 20,
+        "range": 10,
         "effect": {
-          "slow": 3
+          "slow": 1.5
         },
-        "cooldown": 12
-      },
+        "cooldown": 4
+      }
+    },
+    "A+B": {
+      "ability": "diveStrike",
+      "name": "Golpe al piso",
+      "desc": "Salta y cae golpeando el piso alrededor.",
       "tipo": "area",
-      "final": true,
-      "fuerte": true,
-      "sonido": "telarana"
-    }
-  },
-  "pasiva": {
-    "id": "sentidoAracnido",
-    "name": "Sentido arácnido",
-    "desc": "Señal amarilla antes de que lo ataquen (60 % de las veces).",
-    "params": {
-      "chance": 0.6,
-      "lead": 0.35
+      "animSeq": [
+        "spm/power_2",
+        "spm/power_2_loop"
+      ],
+      "params": {
+        "jump": 7,
+        "forward": 2,
+        "radius": 2.2,
+        "damage": 14,
+        "knockback": 8,
+        "cooldown": 5
+      }
+    },
+    "mantener Y+girar": {
+      "ability": "grab",
+      "name": "Giro y lanzamiento",
+      "desc": "Mantén Y y gira la palanca: agarra al rival, lo hace girar golpeando a los demás y lo lanza.",
+      "tipo": "golpe",
+      "interrumpe": true,
+      "animSeq": [
+        "spm/power_3",
+        "spm/power_3",
+        "spm/power_18"
+      ],
+      "params": {
+        "reach": 2.2,
+        "duration": 1.6,
+        "damage": 6,
+        "ticks": 2,
+        "carry": {
+          "spin": 9,
+          "moveFactor": 0.2,
+          "throwDamage": 12,
+          "throwKnockback": 18,
+          "knockdownChance": 0.8
+        },
+        "weapon": {
+          "every": 0.4,
+          "radius": 2.2,
+          "damage": 8,
+          "knockback": 10,
+          "victimDamage": 0
+        },
+        "line": "#ffffff",
+        "cooldown": 8
+      }
+    },
+    "Y+mantener X": {
+      "ability": "rush",
+      "name": "Impulso",
+      "desc": "Toma impulso con telarañas y se lanza al frente golpeando.",
+      "tipo": "golpe",
+      "animSeq": [
+        "spm/power_4",
+        "spm/power_4_loop",
+        "spm/power_4_end"
+      ],
+      "params": {
+        "castTime": 0.2,
+        "speed": 17,
+        "duration": 0.45,
+        "damage": 13,
+        "knockback": 12,
+        "cooldown": 5
+      }
+    },
+    "mantener Y": {
+      "ability": "grab",
+      "name": "Agarre con telaraña",
+      "desc": "Mantén Y quieto: atrapa al rival con telaraña y lo jala.",
+      "tipo": "golpe",
+      "animSeq": [
+        "spm/power_5",
+        "spm/power_5",
+        "spm/power_5_end"
+      ],
+      "params": {
+        "reach": 5,
+        "duration": 1.2,
+        "damage": 6,
+        "ticks": 2,
+        "pull": 7,
+        "line": "#ffffff",
+        "cooldown": 5
+      }
+    },
+    "Y+A": {
+      "ability": "skyLaunch",
+      "name": "Al cielo",
+      "desc": "Lanza al rival al aire, salta tras él y lo remata.",
+      "tipo": "golpe",
+      "interrumpe": true,
+      "animSeq": [
+        "spm/power_8",
+        "spm/power_8_start"
+      ],
+      "params": {
+        "damage": 8,
+        "launch": 14,
+        "finishDamage": 16,
+        "cooldown": 7
+      }
     }
   },
   "modelo": {
-    "textura": "spiderman",
-    "estilo": "spi",
+    "archivo": "/assets/characters/spiderman/spiderman.glb",
     "animaciones": {
-      "zip": "columpio",
-      "dash": "correr"
-    },
-    "velocidades": {
-      "golpe": 2.4,
-      "barrida": 2.5,
-      "picada": 1.6,
-      "caida": 2,
-      "salto": 1.2,
-      "disparo": 2,
-      "columpio": 1.4,
-      "ko": 1.6
+      "idle": "spm_idle",
+      "idleLong": "spm_zone_attilan1_zone1",
+      "run": "spm_run",
+      "walk": "spm_walk",
+      "stop": "spm_power_6",
+      "jump": "spm_jump_start",
+      "doubleJump": "spm_jumpdouble_start",
+      "guard": "spm_blocking",
+      "guardHit": "spm_pain_blocking",
+      "charge": "spm_attack_knockback1",
+      "hurt": "spm_victim5",
+      "spun": "spm_victim10",
+      "tied": "spm_victim3",
+      "held": "spm_victim3",
+      "down": "spm_victim9",
+      "ko": "spm_power_9",
+      "select": "spm_menu_idle",
+      "ready": "spm_menu_action",
+      "start": "spm_menu_goodbye"
     }
   },
   "icono": "/assets/icons/spiderman.png",
@@ -200,5 +274,6 @@
       "web_02.mp3"
     ]
   },
-  "voz": "Esfuerzos y telaraña."
+  "voz": "Esfuerzos y telaraña.",
+  "saltosAire": 1
 }

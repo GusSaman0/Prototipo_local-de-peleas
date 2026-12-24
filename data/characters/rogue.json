@@ -165,5 +165,6 @@
     "textura": "rogue",
     "estilo": "spi"
   },
-  "icono": "/assets/icons/rogue.png"
+  "icono": "/assets/icons/rogue.png",
+  "jugable": false
 }

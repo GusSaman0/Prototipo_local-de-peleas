@@ -165,5 +165,6 @@
       }
     ]
   },
-  "icono": "/assets/icons/deadpool.png"
+  "icono": "/assets/icons/deadpool.png",
+  "jugable": false
 }

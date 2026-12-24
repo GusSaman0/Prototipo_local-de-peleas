@@ -66,7 +66,8 @@ export class Simulation {
       hasShield: ch.interact.includes('plate') || Object.values(ch.moves).some((m) => m.params.requiresShield),
       webLine: null, flash: 0,
       ko: false, respawnT: 0, kos: 0, deaths: 0, hidden: !player.connected,
-      input: new InputBuffer(this.cfg.input, ch.moves),
+      input: new InputBuffer(this.cfg.input, ch.moves, ch.controles),
+      chain: 0, chainT: -9, airJumps: 0, walking: false,
       pushPower: 0,
     };
     b.pushPower = stat(this, b, 'pushPower');
@@ -195,7 +196,8 @@ export class Simulation {
 
     // Entradas -> comandos
     b.dodgeCd = Math.max(0, b.dodgeCd - dt);
-    const { cmds, charging } = b.input.update(now, p.drainEvents(), p.held);
+    const { cmds, charging } = b.input.update(now, p.drainEvents(), p.held, p.input);
+    b.walking = b.input.walking && canAct && !b.action;   // controles 2: Y mantenido + palanca = caminar
     b.charging = canAct ? charging : 0;
     if (canAct) for (const c of cmds) this.execute(b, c);
 
@@ -224,6 +226,7 @@ export class Simulation {
       if (b.flag) speed *= b.weightClass >= 3 ? this.cfg.ctf.heavyCarrierSpeed : this.cfg.ctf.carrierSpeed;
       if (s.smoke > 0) speed *= 1 - s.smoke;
       if (b.charging > 0) speed *= 0.4;
+      if (b.walking) speed *= this.cfg.v2.walkFactor;
       if (b.action?.moveFactor !== undefined) speed *= b.action.moveFactor;
       const carried = b.carry && this.objects.get(b.carry);
       if (carried?.carryMode === 'carry') speed *= b.ch.interactParams.carrySpeed ?? this.cfg.interact.carrySpeedFactor;
@@ -295,7 +298,23 @@ export class Simulation {
 
   execute(b, cmd) {
     const act = b.action;
+    if (cmd.type === 'guard') {   // controles 2: X mantenido = guardia frontal (reduce según "defensa")
+      if (act || b.carryBody) return;
+      const g = this.cfg.v2.guard;
+      b.guarding = true;
+      b.guardFactor = 1 - Math.min(0.95, g.base + g.perDefense * (b.ch.stats.defensa ?? 5));
+      b.action = { type: 'guard', ability: 'guard', params: { minTime: 0.1, maxTime: g.maxTime }, t: 0, moveFactor: g.moveFactor, btn: 'X', keepFace: true, key: null };
+      return;
+    }
     if (cmd.type === 'jump') {
+      // Doble salto (Spiderman): un salto más en el aire.
+      if (!b.onGround && !act && !b.gliding && !b.flight && b.airJumps < (b.ch.saltosAire ?? 0)) {
+        b.airJumps++;
+        b.vy = stat(this, b, 'jump') * 0.9;
+        this.emit({ kind: 'jump', target: b.id, air: true });
+        b.airJumpT = this.time;
+        return;
+      }
       if (act || !b.onGround || b.gliding || b.flight) return;
       const carried = b.carry && this.objects.get(b.carry);
       b.vy = stat(this, b, 'jump') * (carried && carried.type.size !== 'small' ? 0.6 : 1);
@@ -341,6 +360,12 @@ export class Simulation {
       b.action.ability = b.action.ability || move.ability;
       b.action.params = b.action.params || params;
       b.action.key = move.key;
+    }
+    // Cadena de golpes básicos (controles 2): cada B seguido usa la siguiente animación de la lista.
+    if (move.anims) {
+      b.chain = this.time - b.chainT < this.cfg.v2.chainGap ? b.chain + 1 : 0;
+      b.chainT = this.time;
+      if (b.action) b.action.ci = b.chain % move.anims.length;
     }
     const cd = move.params.cooldown ?? (impl.defaultCooldown ? impl.defaultCooldown(this) : this.cfg.combat.defaultCooldown);
     b.cd[cmd.key] = cd;
@@ -682,6 +707,10 @@ export class Simulation {
       if (b.action?.type === 'dodge' && b.action.back) e.rb = 1;
       if (b.action?.type === 'dodge' && b.action.slow) e.rs = 1;
       if (b.form) e.fm = b.form;
+      if (b.walking) e.wk = 1;
+      if (b.spunUntil > this.time) e.sp = 1;
+      if (b.action?.ci != null) e.ci = b.action.ci;
+      if (b.airJumpT != null && this.time - b.airJumpT < 0.6 && !b.onGround) e.dj = 1;
       const kin = recentDamage(b);
       if (kin > 0) e.kc = r(Math.min(1, kin / 60));
       if (b.webLine) e.ln = [r(b.webLine.x), r(b.webLine.y), r(b.webLine.z)];

@@ -210,5 +210,6 @@
       }
     ]
   },
-  "icono": "/assets/icons/gambito.png"
+  "icono": "/assets/icons/gambito.png",
+  "jugable": false
 }

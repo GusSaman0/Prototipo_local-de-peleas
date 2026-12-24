@@ -161,5 +161,6 @@
       "dash": "abo_embestida"
     }
   },
-  "icono": "/assets/icons/abominacion.png"
+  "icono": "/assets/icons/abominacion.png",
+  "jugable": false
 }

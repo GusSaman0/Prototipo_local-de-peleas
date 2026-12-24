@@ -1,0 +1,90 @@
+Hulk
+HP 1800
+Fuerza
+10/10
+
+Velocidad
+4/10
+
+Resistencia
+10/10
+
+Agilidad
+4/10
+
+Ataque a distancia
+3/10
+
+Defensa
+9/10
+
+Animaciones y habilidades
+Idle selector de personaje
+-menu_action
+-menu_idle (loop)
+Inicio partida
+-menu_goodbye
+Idle
+-idle
+Jump
+-jump_start
+-power_4_npc
+-power_4_end_npc
+Run (palanca)
+-run
+Al frenar en seco
+-lunge_land
+
+(palanca + Y)
+-walk
+
+Attacks
+(B)-attack_heavy / attack_light / attack_light2 / attack_trip1 / attack_popup1 / Attack_trip1
+golpe basico
+
+(press B)-attack_knoback1(loop)
+-attack_knoback2
+/
+-power_15
+golpe fuerte cargado
+
+(press X) -blocking
+(daño mientras presionas X) -pain_blocking
+bloquea
+
+(X+B)-power_10
+Empuja a jugador
+
+(pressB+girar palanca)-power_1_start
+-power_1_loop
+-power_1_end
+toma un jugador y gira haciendo daño a su alrededor
+
+(pressB+Y)-power_2_loop
+-power_2_end
+ataca una area frente de el
+
+(Y+B)-power_18
+Teletransporta hacia delante ataque y regresa
+
+(pressY+X) -power_4
+(loop ataque) -power_4_loop
+(end) -power_4_end
+toma al jugador y lo arrastra para terminar golpeandolo
+
+(A+pressB)-power_3
+Salta y ataca fuerte
+
+Siendo atacado
+power_4_npc
+victim2
+victim3
+
+Animaciones de personajes siendo Atacados
+combinaciones de ataques
+(pressY+X)-> -interact_hulk_victim.victim1
+cuando tome un jugador -> -interact_hulk_victim.victim10/interact_hulk_victim.victim2/interact_hulk_victim.victim3/interact_hulk_victim.victim4
+-victim5
+
+Caida
+-zone_strange2.zone14

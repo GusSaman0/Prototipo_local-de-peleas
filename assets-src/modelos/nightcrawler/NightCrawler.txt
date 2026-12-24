@@ -1,0 +1,111 @@
+NightCrawler
+HP 850
+Fuerza
+6/10
+
+Velocidad
+10/10
+
+Resistencia
+5/10
+
+Agilidad
+10/10
+
+Ataque a distancia
+4/10
+
+Defensa
+7/10
+
+Animaciones y habilidades
+Idle selector de personaje
+-menu_action
+-menu_idle (loop)
+Inicio partida
+-menu_goodbye
+Idle
+-idle
+Jump
+-power_4_npc
+-power_4_end_npc
+Run (palanca)
+-run
+
+(palanca + Y)
+-walk
+
+Attacks
+(B)-attack_heavy / attack_light / attack_light2 / attack_trip1 / attack_trip2 /power_13
+golpe basico
+
+(press B)-attack_knoback1(loop)
+-attack_knoback2
+/
+-power_15
+golpe fuerte cargado
+
+(Y) -jog
+hace un dash teletransportandose
+
+(press X) -blocking
+(daño mientras presionas X) -pain_blocking
+bloquea
+
+(A+B)-power_10 /power_20
+Salta y ataca
+
+(X+pressY) -power12
+-power_11
+
+(X+A)-power_16 / power_19
+Empuja al jugador
+
+(B+X)-power_18
+Teletransporta hacia delante ataque y regresa
+
+(pressY+X) -power_1
+(loop ataque) -power_1_loop
+(end) -power_1_end
+toma al jugador y lo teletransporta a otra ubicacion para atacarlo y abandonarlo
+
+(A+pressB)-power_3
+-power_3_loop
+-power_3_end
+Salta y ataca fuerte
+
+(pressB+girar palanca)-power_4
+(loop)-power_4_loop
+(end)-power_4_end
+hace un ataque giratorio hacia delante
+
+(PressY)-telebuddy_grad
+-telebuddy_hold
+-telebuddy_land
+inmovilisa un jugador
+
+Siendo atacado
+power_4_npc
+victim2
+victim3
+
+Animaciones de personajes siendo Atacados
+combinaciones de ataques
+(pressY+X)-> -victim1
+(A+pressB)-> -victim4
+-victim5
+
+soltarse de agarre -victim8
+Caida
+-power_17
+
+HITS
+en caso que lo hagan dar vueltas -victim_10 / -victim_11
+en caso que lo amarren -victim_3
+en caso que lo golpen -victim_5
+
+mucho tiempo sin movimiento -zone_attlian .zone1
+al moverse -zone_attlian .zone5
+
+MUERTE 
+-power_9

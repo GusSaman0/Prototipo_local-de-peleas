@@ -41,7 +41,7 @@ export class Room {
     this.displays.add(ws);
     send(ws, {
       t: MSG.WELCOME, role: 'display', room: this.code, joinUrl: this.joinUrl, qr: this.qrDataUrl,
-      characters: this.characters.characters, pending: this.characters.pending, modes: MODES, audio: this.cfg.audio,
+      characters: this.visibleCharacters(), pending: this.characters.pending, modes: MODES, audio: this.cfg.audio,
     });
     if (this.sim) send(ws, { t: MSG.MATCH, mode: this.mode, ...this.sim.describe() });
     send(ws, this.roomMsg());
@@ -78,7 +78,7 @@ export class Room {
   }
 
   welcome(p) {
-    p.send({ t: MSG.WELCOME, role: 'controller', playerId: p.id, token: p.token, characters: this.characters.characters, pending: this.characters.pending, audio: this.cfg.audio });
+    p.send({ t: MSG.WELCOME, role: 'controller', playerId: p.id, token: p.token, characters: this.visibleCharacters(), pending: this.characters.pending, audio: this.cfg.audio });
   }
 
   // Desconexión accidental: el jugador conserva su lugar mientras la sala siga abierta.
@@ -102,6 +102,11 @@ export class Room {
     this.broadcastRoom();
   }
 
+  // Lista para pantallas y teléfonos: sin las versiones ocultas; jugables primero.
+  visibleCharacters() {
+    return this.characters.characters.filter((c) => !c.oculto).sort((a, b) => (b.jugable - a.jugable));
+  }
+
   // ---------- mensajes ----------
 
   onControllerMessage(p, m) {
@@ -113,7 +118,7 @@ export class Room {
         this.removePlayer(p, 'leave');
         break;
       case MSG.SELECT:
-        if (p.ready || !this.characters.byId.has(m.characterId)) return;
+        if (p.ready || !this.characters.byId.get(m.characterId)?.jugable) return;   // los no jugables solo se ven
         p.characterId = m.characterId;
         this.broadcastRoom();
         break;

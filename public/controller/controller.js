@@ -2,6 +2,8 @@
 import { MSG, PHASE } from '/shared/protocol.js';
 import { Socket } from '/common/ws-client.js';
 import { CharacterSelect } from './select.js';
+
+let screen = null, leaving = null;   // pantalla visible y despedida en curso (menu_goodbye)
 import { Gamepad } from './gamepad.js';
 import { PhoneAudio } from './audio.js';
 
@@ -126,6 +128,11 @@ function route(room) {
   $('padName').textContent = me.name;
   $('padHint').textContent = select.hint(me.characterId);
 
+  // Al salir de la selección (todos listos o empieza la partida), el personaje se despide (menu_goodbye) 1.5 s.
+  if (room.phase !== PHASE.LOBBY && screen === 'select' && me.ready && !room.paused) {
+    if (!leaving) { select.goodbye(); leaving = setTimeout(() => { leaving = null; screen = 'gone'; route(lastRoom); }, 1500); }
+    return;
+  }
   if (room.phase === PHASE.MATCH && me.ready) {
     show('pad');
     $('pausedOverlay').classList.toggle('on', room.paused);
@@ -190,6 +197,7 @@ function setupAudioPanel() {
 }
 
 function show(id) {
+  screen = id;
   for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id);
   document.body.classList.toggle('needs-landscape', id === 'pad' || id === 'select');
 }

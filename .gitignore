@@ -1,3 +1,10 @@
 node_modules/
 .DS_Store
 *.log
+# Fuentes pesadas de la Fase 7 (FBX y texturas originales, ~60 MB): están en el zip "Mejoras personajes_01" de Pablo.
+assets-src/modelos/spiderman/source/
+assets-src/modelos/spiderman/textures/
+assets-src/modelos/hulk/source/
+assets-src/modelos/hulk/textures/
+assets-src/modelos/nightcrawler/source/
+assets-src/modelos/nightcrawler/textures/

@@ -174,5 +174,6 @@
       "rubber_02.mp3"
     ]
   },
-  "voz": "Esfuerzo y sonido de goma."
+  "voz": "Esfuerzo y sonido de goma.",
+  "jugable": false
 }

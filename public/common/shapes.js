@@ -307,7 +307,7 @@ function poseRigged(m, s, time, dt, fx) {
   m.tilt.rotation.set(0, 0, 0);
   m.tilt.position.set(0, 0, 0);
   m.tilt.scale.set(1, 1, 1);
-  m.rig.update(s, s.moving, dt, s.speed || 0, { down: !!(fx & FX.down), fly: !!(fx & FX.fly), stun: !!(fx & FX.stun), freeze: !!(fx & FX.freeze) });
+  m.rig.update(s, s.moving, dt, s.speed || 0, { down: !!(fx & FX.down), fly: !!(fx & FX.fly), stun: !!(fx & FX.stun), freeze: !!(fx & FX.freeze), root: !!(fx & FX.root), flash: !!(fx & FX.flash), guard: !!(fx & FX.guard), prep: !!(fx & FX.prep) });
   for (const e of m.rig.extras) if (e.shield) e.obj.visible = !(fx & FX.noShield) && s.st !== 'ko';
   const mat = m.rig.material;
   mat.opacity = s.st === 'ko' ? 0.6 : fx & FX.invisible ? 0.1 : fx & FX.invuln ? (Math.sin(time * 30) > 0 ? 0.45 : 0.9) : 1;

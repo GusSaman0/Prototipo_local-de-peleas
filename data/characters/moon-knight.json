@@ -202,5 +202,6 @@
       }
     ]
   },
-  "icono": "/assets/icons/moon-knight.png"
+  "icono": "/assets/icons/moon-knight.png",
+  "jugable": false
 }

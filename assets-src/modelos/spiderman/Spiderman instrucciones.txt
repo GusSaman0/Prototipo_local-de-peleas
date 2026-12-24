@@ -1,0 +1,96 @@
+Spiderman
+HP 1000
+Fuerza
+7/10
+
+Velocidad
+10/10
+
+Resistencia
+6/10
+
+Agilidad
+10/10
+
+Ataque a distancia
+7/10
+
+Defensa
+7/10
+
+9/10
+Animaciones y habilidades
+Idle selector de personaje
+-menu_action
+-menu_idle (loop)
+Inicio partida
+-menu_goodbye
+Idle
+-idle
+Jump
+-jump_start
+Run (palanca)
+(end) -power_6
+-run
+(palanca + Y)
+-walk
+Attacks
+(B)-attack_heavy / attack_light / attack_light2 / attack light 3 / attack_popup1 /power_7
+golpe basico
+
+(press B)-attack_knoback1(loop)
+-attack_knoback2
+golpe fuerte cargado
+
+(press X) -blocking
+(daño mientras presionas X) -pain_blocking
+bloquea
+
+(A+A)-jumpdouble_start
+(press A despues de doble A) -power_10
+(loop)-power_15+power_16
+columpiarse
+
+(B+Y) -power_11 
+empuja enemigo
+
+(X+Y) -power_19 
+aumenta su defensa
+
+(B+X) -power_1_start
+(loop) -power_1_loop
+(finish) -power_1_end
+rafaga de telarañas
+
+(A+B) -power_2
+(loop) - power_2_loop
+golpe al piso
+
+(press Y + vueltas palanca) -power_3
+(end)-power_18 
+toma enemigo lo hace girar y lo lanza
+
+(Y+pressX) -power_4
+(loop) -power_4_loop
+(end) -power_4_end
+toma un impulso para lanzarse
+
+(press Y) -power_5
+(loop) -power_5_end
+agarre
+
+(Y+A) -power_8
+(then)-power_8_start
+(loop) -power_8_loop
+lanza enemigo al cielo y lo golpea en el cielo
+
+HITS
+en caso que lo hagan dar vueltas -victim_10 / -victim_11
+en caso que lo amarren -victim_3
+en caso que lo golpen -victim_5
+
+mucho tiempo sin movimiento -zone_attlian .zone1
+al moverse -zone_attlian .zone5
+
+MUERTE 
+-power_9

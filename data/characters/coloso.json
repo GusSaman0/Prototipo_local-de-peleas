@@ -181,5 +181,6 @@
       "select": "col_seleccion"
     }
   },
-  "icono": "/assets/icons/coloso.png"
+  "icono": "/assets/icons/coloso.png",
+  "jugable": false
 }

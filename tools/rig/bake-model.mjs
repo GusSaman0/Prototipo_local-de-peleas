@@ -11,6 +11,7 @@
 //   --rotate 180    si el modelo queda de espaldas
 //   --bones bip     esqueleto Biped de 3ds Max (Bip001_*): se renombra a mixamorig*, se reacomoda como Mixamo y el juego
 //                   reajusta las animaciones de la biblioteca a su postura de reposo (userData.retarget)
+//   --anims-self <prefijo>  guarda todas las animaciones del mismo FBX como <prefijo>_<nombre>
 //   --anim <nombre>=<fbx>  animación propia que se guarda dentro del GLB (para esqueletos que no son de Mixamo)
 //   Con varias mallas con piel, --tex <material>=<textura> asigna cada textura por nombre de material.
 // Ej.: node tools/rig/bake-model.mjs --out public/assets/characters/juggernaut/juggernaut.glb \
@@ -32,9 +33,9 @@ for (let i = 0; i < argv.length; i++) {
 }
 if (!opt.out || !(opt.fbx || opt.obj)) { console.log('uso: node tools/rig/bake-model.mjs --out <glb> --fbx <fbx> [--obj <obj>] [--rig <fbx>] [--tex <img> | --tex mat=<img> ...] [--color #hex] [--rotate 180]'); process.exit(1); }
 const files = {};
-const reg = (p) => { const abs = path.resolve(p); const key = '/f/' + Object.keys(files).length; files[key] = abs; return key; };
+const reg = (p) => { const abs = path.resolve(p); const had = Object.keys(files).find((k) => files[k] === abs); if (had) return had; const key = '/f/' + Object.keys(files).length; files[key] = abs; return key; };
 const spec = {
-  fbx: opt.fbx && reg(opt.fbx), obj: opt.obj && reg(opt.obj), rig: opt.rig && reg(opt.rig), color: opt.color || null, rotate: Number(opt.rotate || 0), bones: opt.bones || null,
+  fbx: opt.fbx && reg(opt.fbx), obj: opt.obj && reg(opt.obj), rig: opt.rig && reg(opt.rig), color: opt.color || null, rotate: Number(opt.rotate || 0), bones: opt.bones || null, animsSelf: opt['anims-self'] || null,
   anims: (opt.anim || []).map((a) => { const [n, fl] = a.split(/=(.+)/); return { name: n, url: reg(fl) }; }),
   tex: opt.tex.map((t) => { const m = t.match(/^([^=]+)=(.+)$/); return m && !fs.existsSync(t) ? { mat: m[1], url: reg(m[2]) } : { mat: null, url: reg(t) }; }),
   name: path.basename(opt.out, '.glb'),
@@ -76,18 +77,22 @@ const b64 = await p.evaluate(async (spec) => {
       up.remove(d);
       for (const m of meshes) m.skeleton.bones = m.skeleton.bones.map((b) => (b === d ? up : b));
     }
-    const byOrig = {}; root.traverse((o) => { if (o.isBone && o.name.startsWith('Bip001_') && !byOrig[o.name]) byOrig[o.name] = o; });
-    for (const [k, v] of Object.entries(BIP)) if (byOrig['Bip001_' + k]) { byOrig['Bip001_' + k].userData.orig = 'Bip001_' + k; byOrig['Bip001_' + k].name = 'mixamorig' + v; }
+    const byOrig = {}; root.traverse((o) => { if (o.isBone && /^Bip0+1_/.test(o.name) && !byOrig[o.name]) byOrig[o.name] = o; });
+    const pre = Object.keys(byOrig)[0]?.match(/^Bip0+1_/)?.[0] || 'Bip001_';   // Bip001_ (Abominación) o Bip01_
+    for (const [k, v] of Object.entries(BIP)) if (byOrig[pre + k]) { byOrig[pre + k].userData.orig = pre + k; byOrig[pre + k].name = 'mixamorig' + v; }
     root.traverse((o) => { if (o.isBone && !o.userData.orig) o.userData.orig = o.name; });
     for (const [c, pa] of Object.entries(PARENT)) { const cb = root.getObjectByName('mixamorig' + c), pb = root.getObjectByName('mixamorig' + pa); if (cb && pb) pb.attach(cb); }
     for (const m of meshes) for (const b of m.skeleton.bones) if (!b.userData.orig) b.userData.orig = b.name;
     console.log('esqueleto Biped -> Mixamo:', Object.keys(byOrig).length, 'huesos, repetidos quitados', dups.length);
   }
   // Animación propia: se reproduce en su FBX original y se reescribe para la jerarquía final (Hips en espacio de escena).
+  // Se quita el desplazamiento horizontal acumulado (root motion): el servidor es quien mueve al jugador.
   async function ownClip(a, scene) {
     const src = await new FBXLoader().loadAsync(a.url);
-    const clip = src.animations[0];
-    const mixer = new THREE.AnimationMixer(src); mixer.clipAction(clip).play();
+    return bakeClip(src, src.animations[0], a.name, scene);
+  }
+  function bakeClip(src, clip, name, scene) {
+    const mixer = new THREE.AnimationMixer(src); const action = mixer.clipAction(clip); action.play();
     const byName = {}; src.traverse((o) => { if (!byName[o.name]) byName[o.name] = o; });
     const bones = []; scene.traverse((o) => { if (o.isBone && byName[o.userData.orig || o.name]) bones.push(o); });
     const fps = 30, n = Math.max(2, Math.round(clip.duration * fps) + 1), times = new Float32Array(n);
@@ -104,11 +109,14 @@ const b64 = await p.evaluate(async (spec) => {
         q[b.name].set([Q.x, Q.y, Q.z, Q.w], i * 4);
       }
     }
+    action.stop(); mixer.uncacheRoot(src);
+    // Sin deriva horizontal: la cadera termina donde empezó (x,z), el resto del vaivén se conserva.
+    const dx = pos[(n - 1) * 3] - pos[0], dz = pos[(n - 1) * 3 + 2] - pos[2];
+    for (let i = 0; i < n; i++) { const k = i / (n - 1); pos[i * 3] -= dx * k; pos[i * 3 + 2] -= dz * k; }
     const tracks = bones.map((b) => new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', times, q[b.name]));
     const hips = bones.find((b) => /Hips$/.test(b.name));
     if (hips) tracks.push(new THREE.VectorKeyframeTrack(hips.name + '.position', times, pos));
-    console.log('animación propia', a.name, clip.duration.toFixed(2) + 's', bones.length, 'huesos');
-    return new THREE.AnimationClip(a.name, clip.duration, tracks);
+    return new THREE.AnimationClip(name, clip.duration, tracks);
   }
 
   // ---- textura: una sola, o atlas de varias (una celda por material del OBJ) ----
@@ -116,13 +124,14 @@ const b64 = await p.evaluate(async (spec) => {
   if (spec.tex.length === 1 && !spec.tex[0].mat) {
     tex = new THREE.CanvasTexture(await (async () => { const im = await loadImg(spec.tex[0].url); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); return c; })());
   } else if (spec.tex.length) {
-    const n = spec.tex.length, cols = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols), C = 2048 / cols | 0;
+    const urls = [...new Set(spec.tex.map((t) => t.url))];   // una celda por imagen (varios materiales pueden compartirla)
+    const n = urls.length, cols = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols), C = 2048 / cols | 0;
     const cv = document.createElement('canvas'); cv.width = C * cols; cv.height = C * rows;
     const g = cv.getContext('2d');
     cells = {};
-    for (let i = 0; i < n; i++) {
-      const { mat, url } = spec.tex[i], col = i % cols, row = Math.floor(i / cols);
-      if (url) { try { g.drawImage(await loadImg(url), col * C, row * C, C, C); } catch (e) { console.log(e.message); } }
+    for (const [i, url] of urls.entries()) { try { g.drawImage(await loadImg(url), (i % cols) * C, Math.floor(i / cols) * C, C, C); } catch (e) { console.log(e.message); } }
+    for (const { mat, url } of spec.tex) {
+      const i = urls.indexOf(url), col = i % cols, row = Math.floor(i / cols);
       cells[mat] = { col, row, cols, rows };
     }
     tex = new THREE.CanvasTexture(cv);
@@ -165,11 +174,12 @@ const b64 = await p.evaluate(async (spec) => {
     console.log('atlas: triángulos sin material identificado', miss, 'de', uv.count / 3);
   };
 
-  let scene;
+  let scene, fbxRoot = null;
   if (spec.fbx) {
     // FBX con piel: Mixamo mete escalas/rotaciones en nodos padre (x100, x1000) y la malla no queda en el espacio de
     // los huesos. Se aplana: Hips cuelga directo de la escena con su transformación mundial y la malla se hornea en mundo.
     const root = await new FBXLoader().loadAsync(spec.fbx);
+    if (spec.animsSelf) fbxRoot = await new FBXLoader().loadAsync(spec.fbx);   // copia intacta para reproducir sus clips
     const meshes = []; let hips = null;
     root.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); else if (o.isMesh) o.visible = false; });
     for (const m of meshes) m.skeleton.pose();
@@ -206,6 +216,9 @@ const b64 = await p.evaluate(async (spec) => {
   if (spec.rotate) scene.rotation.y += spec.rotate * Math.PI / 180;
   const clips = [];
   for (const a of spec.anims) clips.push(await ownClip(a, scene));
+  // --anims-self <prefijo>: todas las animaciones del propio FBX (modelos con biblioteca propia, p. ej. MUA).
+  if (spec.animsSelf && fbxRoot) for (const c of fbxRoot.animations) clips.push(bakeClip(fbxRoot, c, spec.animsSelf + '_' + c.name.replace(/[^A-Za-z0-9]+/g, '_'), scene));
+  console.log('animaciones propias:', clips.length);
   if (spec.bones === 'bip') scene.userData.retarget = true;
   const glb = await new GLTFExporter().parseAsync(scene, { binary: true, animations: clips, onlyVisible: true, maxTextureSize: 2048 });
   const bytes = new Uint8Array(glb); let s = '';

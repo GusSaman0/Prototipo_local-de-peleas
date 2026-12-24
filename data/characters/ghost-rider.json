@@ -158,5 +158,6 @@
       }
     ]
   },
-  "icono": "/assets/icons/ghost-rider.png"
+  "icono": "/assets/icons/ghost-rider.png",
+  "jugable": false
 }

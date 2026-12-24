@@ -188,3 +188,12 @@ Copia un JSON de `data/characters/`, cambia `id`, `name`, `color`, `stats` y en 
 Modo coliseo, mapas elaborados, voces y efectos de audio, animaciones propias de los personajes nuevos y los 15 de "Próximamente".
 
 > Nota: los personajes, iconos y texturas son de Marvel. Sirven para el prototipo privado; hay que reemplazarlos antes de publicar o vender el juego.
+
+## Fase 7: controles nuevos y personajes rehechos
+
+- **Controles 2** (personajes con `"controles": 2`): palanca = moverse, **A** salto, **B** ataque, **X** guardia (mantener), **Y** acción (recoger/cargar objetos). Y mantenido + palanca = caminar.
+- Entradas nuevas en los JSON: `"mantener B"`, `"A+mantener B"` (secuencia que termina manteniendo), `"mantener B+Y"`, `"mantener B+girar"` (mantener y dar una vuelta a la palanca). `"anims"`: cadena de golpes de B (cada B seguido usa la siguiente). `"animSeq"`: [inicio, bucle, final].
+- Fichas nuevas: `hp` (se divide entre `config.v2.hpScale` = 8 para el juego), `agilidad`, `distancia` y `defensa` (la defensa sube la reducción de la guardia).
+- Solo **Spiderman, Hulk y Nightcrawler** son jugables (`"jugable": false` en los demás: se ven en gris, "No jugable"). Sus versiones anteriores quedan como `*-clasico.json` ocultas, solo para pruebas.
+- Modelos con esqueleto Biped (Bip01) y todas sus animaciones dentro del GLB: `node tools/rig/bake-model.mjs --out <glb> --fbx <fbx> --bones bip --anims-self spm --rotate -90 --tex ...`. Animaciones de estado en `modelo.animaciones` (idle, idleLong, run, walk, stop, jump, doubleJump, guard, guardHit, charge, hurt, spun, tied, held, down, ko, select, ready, start).
+- Habilidades nuevas en `server/game/abilities/v2.js`: blinkStrike, teleGrab, skyLaunch, swing, burst, shove.
