@@ -280,7 +280,7 @@ export class InputBuffer {
     if (btn === 'X') {
       if (late) return;
       // "mantener X en movimiento" (impulso de Spiderman): sale al cumplir el tiempo con X apretada y moviéndose.
-      if (this.moves['X:move']?.atHold && this.stickMoving) { this.xMoveHold = { t: this.nowT ?? 0 }; return; }
+      if (this.moves['X:move']?.atHold && this.stickMoving) { this.xMoveHold = { t: this.nowT ?? 0 }; cmds.push({ type: 'guard', moving: true, onlyWall: true }); return; }
       cmds.push({ type: 'guard', moving: this.stickMoving });
       return;
     }

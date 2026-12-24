@@ -15,11 +15,13 @@
     "defensa": 7
   },
   "interact": [
+    "trepar",
     "pickup",
     "grab",
     "web"
   ],
   "interactDesc": [
+    "X junto a un muro: trepa (palanca hacia el muro sube; A salta)",
     "Y en el aire: telaraña a los círculos blancos",
     "Y en el piso: acerca un objeto o rival",
     "A en el aire: doble salto"

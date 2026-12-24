@@ -300,10 +300,34 @@ export class Simulation {
     this.emit({ kind: 'throwBody', target: b.id, by: t.id, ally: cb.ally });
   }
 
+  // Pegarse a la pared fija y alta más cercana que esté tocando (misma acción que tras chocar columpiándose).
+  startWallClimb(b) {
+    let best = null;
+    for (const o of this.objects.values()) {
+      if (o.dead || !isSolid(o) || o.type.movable || o.type.h < 1.5) continue;
+      if (b.y >= o.y + o.type.h - 0.3 || b.y + b.ch.height <= o.y) continue;
+      const hw = o.type.w / 2, hd = o.type.d / 2;
+      const cx = Math.max(o.x - hw, Math.min(b.x, o.x + hw)), cz = Math.max(o.z - hd, Math.min(b.z, o.z + hd));
+      const dx = b.x - cx, dz = b.z - cz, d = Math.hypot(dx, dz);
+      if (d < 1e-4 || d > b.ch.radius + 0.45) continue;
+      if (!best || d < best.d) best = { o, d, n: { x: dx / d, z: dz / d } };
+    }
+    if (!best) return false;
+    const swingMove = Object.values(b.moves).find((m) => m.ability === 'swing');
+    b.action = { type: 'wall', ability: 'swing', params: swingMove?.params || {}, t: 0, lockMove: true, wall: best.o.uid, n: best.n, aUp: true, loose: 0, wt: 0, key: null, uid: this.nextUid() };
+    b.face = { x: -best.n.x, z: -best.n.z };
+    b.onGround = false;
+    this.emit({ kind: 'wall', target: b.id });
+    return true;
+  }
+
   execute(b, cmd) {
     const act = b.action;
     if (cmd.type === 'guard') {   // controles 2: X mantenido = guardia frontal (reduce según "defensa")
       if (act || b.carryBody) return;
+      // Spiderman junto a un muro: X lo trepa (gana sobre impulso y guardia).
+      if (b.ch.interact.includes('trepar') && this.startWallClimb(b)) { b.input.xMoveHold = null; return; }
+      if (cmd.onlyWall) return;
       // X según el contexto (Nightcrawler): con la palanca = "X en movimiento"; con un rival cerca = "X cerca".
       if (cmd.moving && b.moves['X:move'] && !(b.cd['X:move'] > 0)) return this.execute(b, { type: 'move', key: 'X:move' });
       const near = b.moves['X:near'];
