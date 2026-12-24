@@ -217,6 +217,18 @@ export class Effects {
         }
         break;
       }
+      case 'portal': {   // portal de Strange: aro de chispas de pie + disco oscuro
+        parts.holder = new THREE.Group(); parts.holder.position.y = a.r * 1.05;
+        parts.disc = new THREE.Mesh(new THREE.CircleGeometry(a.r * 0.92, 40), basic('#1a0f2e', { opacity: 0.75, side: THREE.DoubleSide }));
+        parts.ring = new THREE.Mesh(new THREE.TorusGeometry(a.r, 0.07, 6, 48), basic(a.c, { opacity: 0.95 }));
+        parts.ring2 = new THREE.Mesh(new THREE.TorusGeometry(a.r * 1.08, 0.03, 4, 48), basic('#ffd166', { opacity: 0.8 }));
+        parts.holder.add(parts.disc, parts.ring, parts.ring2);
+        // De frente a la cámara para que siempre se lea (la cámara mira desde +z).
+        parts.floor = new THREE.Mesh(new THREE.RingGeometry(a.r * 0.7, a.r * 0.8, 32), basic(a.c, { opacity: 0.5, side: THREE.DoubleSide }));
+        parts.floor.rotation.x = -Math.PI / 2; parts.floor.position.y = 0.04;
+        g.add(parts.holder, parts.floor);
+        break;
+      }
       case 'explosion': {
         parts.ball = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), basic(a.c, { opacity: 0.85 }));
         g.add(parts.ball);
@@ -312,6 +324,13 @@ export class Effects {
           p.material.opacity = 0.85 * (1 - f);
         }
         break;
+      case 'portal': {
+        const k = Math.min(1, f * 12, (1 - f) * 12);   // abre y cierra
+        P.holder.scale.setScalar(Math.max(0.01, k));
+        P.ring.rotation.z = time * 2.5; P.ring2.rotation.z = -time * 1.7;
+        P.ring.material.opacity = 0.75 + 0.25 * Math.abs(Math.sin(time * 9));
+        break;
+      }
       case 'explosion':
         P.ball.scale.setScalar(a.r * (0.35 + f * 0.75));
         P.ball.material.opacity = 0.9 * (1 - f);

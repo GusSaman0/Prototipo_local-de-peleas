@@ -244,6 +244,7 @@ export class RigAnimator {
     else if (s.sp && has(A.spun)) { key = 'spun'; clip = A.spun; }
     else if (flags.root && has(A.tied)) { key = 'tied'; clip = A.tied; }
     else if ((flags.stun || t.hitT > 0) && has(A.hurt)) { key = 'hurt'; clip = (s.spun && has(A.spun)) ? A.spun : A.hurt; once = true; }
+    else if (flags.fly && has(A.fly)) { key = moving && has(A.flyMove) ? 'flyMove' : 'fly'; clip = key === 'flyMove' ? A.flyMove : A.fly; }   // vuelo (Strange)
     else if (st === 'air' || (s.y ?? 0) - (s.gy ?? 0) > 0.25) {
       key = s.dj ? 'dj' : 'air'; clip = s.dj && has(A.doubleJump) ? A.doubleJump : A.jump || A.air; once = true;
     }
@@ -257,6 +258,11 @@ export class RigAnimator {
       // La animación se sienta a ~1.9 m (escala del personaje): se baja o sube a la altura del objeto, poco a poco mientras sube.
       const seatAt = (this.modelo.alturaAsiento ?? 1.9) * (this.root.scale.y / this.baseScale);
       sitOff = ((s.eh ?? seatAt) - seatAt) * Math.min(1, t.sitT / Math.max(0.1, d));
+    }
+    else if (Array.isArray(A.esperaAzar) && t.idleT >= (this.modelo.esperaTras ?? 6) && has(A.esperaAzar[0])) {
+      // Espera (Strange): una de las poses al azar, elegida cada vez que se queda quieto.
+      t.pick ??= A.esperaAzar[Math.floor(Math.random() * A.esperaAzar.length)];
+      key = 'bored:' + t.pick; clip = has(t.pick) ? t.pick : A.esperaAzar[0];
     }
     else if (Array.isArray(A.bored) && t.idleT >= (this.modelo.esperaTras ?? 6) && has(A.bored[0])) {
       // Espera (Venom): las poses de aburrido en orden; luego repite desde la segunda.
@@ -272,6 +278,7 @@ export class RigAnimator {
     t.runT = key === 'run' ? t.runT + dt : key === 'stop' ? 0 : key === 'walk' ? 0 : t.runT * (key === 'idle' ? 0 : 1);
     if (t.stopT > 0) t.stopT -= dt;
     t.idleT = key === 'idle' || key === 'idleLong' || key.startsWith('bored') ? t.idleT + dt : 0;
+    if (!t.idleT) t.pick = null;
     if (!has(clip)) clip = A.idle;
     const restarted = (s.at ?? 0) + 0.02 < this.lastAt && key.startsWith('mv:');
     this.lastAt = s.at ?? 0;

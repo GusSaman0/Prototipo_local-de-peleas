@@ -1,0 +1,72 @@
+Doc Strange
+HP 950
+Fuerza
+4/10
+
+Velocidad
+6/10
+
+Resistencia
+6/10
+
+Agilidad
+7/10
+
+Ataque a distancia
+10/10
+
+Defensa
+9/10
+
+Animaciones y habilidades
+Idle selector de personaje
+-menu_action
+-menu_idle (loop)
+Inicio partida
+-menu_goodbye
+Idle
+-idle
+Jump
+-jump_start+jumpdouble_start
+
+(A+pressA)-fly_fast
+vuela el tiempo que guste
+
+Run (palanca)
+-run
+
+(palanca + Y)
+-walk
+
+Attacks
+(B)-power_3/attack_heavy / attack_light / attack_light2 / attack_light3 /Attack_popup1
+proyectiles
+
+(press B)-attack_knoback1(loop)
+-attack_knoback2
+golpe fuerte cargado
+
+(press X) -blocking
+(daño mientras presionas X) -pain_blocking
+bloquea
+
+(X+B)-attack_stun1+attack_stun2
+desorienta un jugador
+
+(pressY)-power_10
+Genera un portal en ubicación random
+
+(Y+X)-power_11+power_12/power_7
+Genera un escudo
+
+(X+A)-power_13
+Levanta a los jugadores cercanos
+
+(X+pressY) -power_1_loop+power_1_end
+Congela un jugador
+
+si recibe daño
+-power_4
+
+Esperando
+-zone_strange.zone3 / zone_strange.zone4 (random)

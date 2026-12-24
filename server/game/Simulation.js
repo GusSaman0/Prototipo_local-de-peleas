@@ -216,7 +216,8 @@ export class Simulation {
     if (b.flight) {
       const f = b.flight;
       f.t += dt;
-      if (f.t >= f.dur || (s.freeze > 0 && sc.freeze.endsFlight) || (s.root > 0 && sc.root.endsFlight) || s.down > 0 || b.flag) endFlight(this, b);
+      // whileHeld (Strange A›mantener A): vuela mientras mantenga el botón; al soltarlo baja.
+      if ((f.whileHeld && f.t > 0.25 && !p.held[f.whileHeld]) || f.t >= f.dur || (s.freeze > 0 && sc.freeze.endsFlight) || (s.root > 0 && sc.root.endsFlight) || s.down > 0 || b.flag) endFlight(this, b);
       else b.vy = (b.groundY + f.height - b.y) * this.cfg.flight.riseSpeed;
     }
 
@@ -743,6 +744,17 @@ export class Simulation {
           const t = inside[Math.floor(Math.random() * inside.length)];
           const ang = Math.random() * Math.PI * 2, rr = Math.random() * a.radius;
           this.spawnArea({ shape: 'bolt', color: a.color, x: t ? t.x : a.x + Math.cos(ang) * rr, y: 0, z: t ? t.z : a.z + Math.sin(ang) * rr, radius: 1.1, fuse: 0.25, follow: t?.id ?? null, owner: a.owner, strike: { damage: a.storm.damage, stun: a.storm.stun, knockback: 2, tipo: 'area' } });
+        }
+      }
+      if (a.portal) {   // portal de Strange: quien entra (rival o aliado) sale por el otro extremo
+        const P = a.portal;
+        for (const b of this.bodies.values()) {
+          if (b.ko || b.hidden || b.heldBy != null || (P.cd.get(b.id) ?? 0) > this.time) continue;
+          if (Math.hypot(b.x - a.x, b.z - a.z) > a.radius * 0.8 || b.y - (b.groundY ?? 0) > 1.2) continue;
+          b.x = P.ex + (b.x - a.x); b.z = P.ez + (b.z - a.z); b.y = groundAt(this, b.x, b.z, b.ch.radius, 50) ?? 0; b.vy = 0;
+          P.cd.set(b.id, this.time + 1.2);
+          this.spawnArea({ shape: 'puff', color: a.color, x: b.x, y: b.y, z: b.z, radius: 0.9, linger: 0.5, owner: a.owner, visualOnly: true });
+          this.emit({ kind: 'portal', target: b.id, by: a.owner });
         }
       }
       if (a.effect?.slowAura) {   // viento: ralentiza a los rivales dentro

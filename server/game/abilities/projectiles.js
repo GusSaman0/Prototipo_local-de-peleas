@@ -62,9 +62,9 @@ export const projectile = {
     b.action = { type: 'cast', t: 0, moveFactor: 0.4 };
     return true;
   },
-  update(sim, b, act, dt) {
+  update(sim, b, act, dt, params = {}) {
     act.t += dt;
-    return act.t >= 0.2;
+    return act.t >= (params.castTime ?? 0.2);   // castTime: deja ver la animación del disparo (Strange)
   },
   gravity: BOMB_GRAVITY,
 };

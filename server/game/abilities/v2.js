@@ -5,6 +5,7 @@ import { meleeHit } from './melee.js';
 import { aimAssist } from './projectiles.js';
 import { dash } from './movement.js';
 import { interact } from '../interact.js';
+import { isSolid, circleBoxPush, groundAt } from '../physics.js';
 
 // Enemigo más cercano frente a b dentro de reach (desde el borde del cuerpo).
 function frontTarget(sim, b, reach, cone = 0.4) {
@@ -358,4 +359,30 @@ export const possess = {
   },
 };
 
-export const V2_ABILITIES = { blinkStrike, teleGrab, skyLaunch, swing, burst, shove, rage, clawDrain, escape, possess };
+// Strange mantener Y: abre un portal junto a él; la salida es un punto al azar del mapa en suelo libre.
+// Lo cruza cualquiera (rival o aliado) y se cierra solo. Se dibujan los dos extremos. params: duration, radius, minDist
+export const portal = {
+  start(sim, b, p) {
+    const r = p.radius ?? 1.1, x = b.x + b.face.x * 1.8, z = b.z + b.face.z * 1.8;
+    const hw = sim.map.width / 2 - 1.5, hd = sim.map.depth / 2 - 1.5;
+    let ex = null, ez = null;
+    for (let i = 0; i < 80 && ex == null; i++) {
+      const cx = (Math.random() * 2 - 1) * hw, cz = (Math.random() * 2 - 1) * hd;
+      if (Math.hypot(cx - x, cz - z) < (p.minDist ?? 8)) continue;
+      let free = true;
+      for (const o of sim.objects.values()) if (isSolid(o) && circleBoxPush(cx, cz, r + 0.4, o)) { free = false; break; }
+      if (free && (groundAt(sim, cx, cz, 0.5, 50) ?? 0) < 0.3) { ex = cx; ez = cz; }
+    }
+    if (ex == null) { ex = -x; ez = -z; }
+    const dur = p.duration ?? 5, color = p.color || '#ff9f1c';
+    const link = { cd: new Map(), ex, ez };
+    sim.spawnArea({ shape: 'portal', color, x, y: 0, z, radius: r, linger: dur, owner: b.id, portal: link, ex, ez });
+    sim.spawnArea({ shape: 'portal', color, x: ex, y: 0, z: ez, radius: r, linger: dur, owner: b.id, portal: { cd: link.cd, ex: x, ez: z }, ex: x, ez: z });
+    sim.emit({ kind: 'portalOpen', by: b.id });
+    b.action = { type: 'cast', t: 0, dur: p.castTime ?? 1, moveFactor: 0 };
+    return true;
+  },
+  update(sim, b, act, dt) { act.t += dt; return act.t >= act.dur; },
+};
+
+export const V2_ABILITIES = { blinkStrike, teleGrab, skyLaunch, swing, burst, shove, rage, clawDrain, escape, possess, portal };

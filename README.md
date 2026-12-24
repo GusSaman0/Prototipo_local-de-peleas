@@ -228,6 +228,15 @@ Modo coliseo, mapas elaborados, voces y efectos de audio, animaciones propias de
 - Pose de aburrido tras 6 s quieto. Caída y KO = death_gen (recortado para que no se levante: `"clip@t"` en animaciones).
 - Prueba: /home/user/scripts/t13.mjs (fuera del repo).
 
+## Doctor Strange
+
+- Modelo `public/assets/characters/strange/strange.glb` (prefijo `str_`). El FBX traía un hueso `Bip01` suelto en la piel que dejaba el GLB roto; bake-model ahora lo cambia por la cadera.
+- B = proyectil por cada B (cadena de 6 animaciones); mantener B = disparo cargado; X›B desorienta; Y›X escudo 4 s; X›A levanta a los cercanos (3.5 m); X›mantener Y proyectil que congela 2.2 s.
+- A›mantener A = vuela mientras mantenga A (flight con `whileHeld`); al soltar baja.
+- Mantener Y = portal (5 s) junto a él con salida al azar en suelo libre a 8 m o más; lo cruza cualquiera. Área `portal` en el servidor y en effects.js.
+- Espera: una de `esperaAzar` al azar. Sin derribo/KO propios: usa zone_strange1_zone3 (acostado).
+- Prueba: /home/user/scripts/t14.mjs (fuera del repo).
+
 ## Opciones de pantalla
 
 En la pausa (P) de la PC: mostrar u ocultar los avisos de arriba (también con la tecla T; vienen ocultos) y el marcador. En el teléfono, en Salir: mostrar u ocultar el ping. Se recuerdan en cada navegador.

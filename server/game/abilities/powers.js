@@ -43,7 +43,7 @@ export const flight = {
   start(sim, b, params) {
     if (b.flight) { endFlight(sim, b); return true; }   // repetir el combo aterriza
     const f = sim.cfg.flight;
-    b.flight = { t: 0, dur: params.duration ?? f.duration, height: params.height ?? f.height, speedMul: params.speedMul ?? f.speedMul };
+    b.flight = { t: 0, dur: params.duration ?? f.duration, height: params.height ?? f.height, speedMul: params.speedMul ?? f.speedMul, whileHeld: params.whileHeld };
     b.vy = f.riseSpeed;
     b.onGround = false;
     sim.dropCarried(b);
@@ -157,7 +157,7 @@ export const barrier = {
     b.barrierHp = params.hp ?? 30;
     b.barrierShock = params.shock ?? 0;
     b.barrierColor = params.color || '#ffd60a';
-    b.action = cast(0.2, 0.5);
+    b.action = cast(params.castTime ?? 0.2, 0.5);
     return true;
   },
   ...doneCast,

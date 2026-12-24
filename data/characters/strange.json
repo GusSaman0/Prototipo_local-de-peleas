@@ -1,0 +1,235 @@
+{
+  "id": "strange",
+  "name": "Doctor Strange",
+  "color": "#c1121f",
+  "radius": 0.45,
+  "height": 1.85,
+  "controles": 2,
+  "stats": {
+    "hp": 950,
+    "fuerza": 4,
+    "velocidad": 6,
+    "resistencia": 6,
+    "agilidad": 7,
+    "distancia": 10,
+    "defensa": 9
+  },
+  "interact": [
+    "pickup",
+    "grab",
+    "climb"
+  ],
+  "interactDesc": [
+    "Y: recoger y lanzar objetos",
+    "Mantén Y: portal a un punto al azar",
+    "Mantén Y con la palanca: caminar"
+  ],
+  "lineColor": "#ffd166",
+  "moves": {
+    "B": {
+      "ability": "projectile",
+      "name": "Proyectil místico",
+      "desc": "Cada B lanza un proyectil.",
+      "tipo": "proyectil",
+      "anims": [
+        "str/power_3",
+        "str/attack_heavy1",
+        "str/attack_light1",
+        "str/attack_light2",
+        "str/attack_light3",
+        "str/attack_popup1"
+      ],
+      "params": {
+        "damage": 6,
+        "speed": 20,
+        "range": 11,
+        "color": "#ff9f1c",
+        "shape": "orb",
+        "size": 0.35,
+        "knockback": 1.5,
+        "castTime": 0.35,
+        "cooldown": 0.15
+      }
+    },
+    "mantener B": {
+      "ability": "charge",
+      "name": "Disparo cargado",
+      "desc": "Mantén B y suelta.",
+      "tipo": "proyectil",
+      "fuerte": true,
+      "anim": "str/attack_knockback2",
+      "params": {
+        "mode": "shot",
+        "minDamage": 10,
+        "maxDamage": 24,
+        "knockback": 11,
+        "speed": 22,
+        "range": 13,
+        "color": "#ff9f1c",
+        "knockdownChance": 0.3,
+        "cooldown": 0.8
+      }
+    },
+    "X+B": {
+      "ability": "strike",
+      "name": "Desorientar",
+      "desc": "X y luego B: deja al rival desorientado.",
+      "tipo": "golpe",
+      "animSeq": [
+        "str/attack_stun1",
+        "str/attack_stun2"
+      ],
+      "params": {
+        "windup": 0.3,
+        "active": 0.15,
+        "recovery": 0.5,
+        "damage": 7,
+        "knockback": 1,
+        "lift": 0,
+        "stun": 1.6,
+        "effect": {
+          "slow": 2
+        },
+        "reachMul": 1.6,
+        "cooldown": 5
+      }
+    },
+    "Y+X": {
+      "ability": "barrier",
+      "name": "Escudo",
+      "desc": "Y y luego X: escudo místico.",
+      "animSeq": [
+        "str/power_11",
+        "str/power_12"
+      ],
+      "params": {
+        "duration": 4,
+        "hp": 40,
+        "color": "#ff9f1c",
+        "castTime": 1.1,
+        "cooldown": 12
+      }
+    },
+    "X+A": {
+      "ability": "zone",
+      "name": "Levitar rivales",
+      "desc": "X y luego A: levanta a los rivales cercanos.",
+      "tipo": "area",
+      "anim": "str/power_13",
+      "params": {
+        "radius": 3.5,
+        "damage": 6,
+        "lift": 10,
+        "knockback": 1,
+        "stun": 1.2,
+        "color": "#ffd166",
+        "linger": 0.6,
+        "cooldown": 10
+      }
+    },
+    "X+mantener Y": {
+      "ability": "projectile",
+      "name": "Congelar",
+      "desc": "X y mantén Y: congela a un rival.",
+      "tipo": "proyectil",
+      "animSeq": [
+        "str/power_1_loop",
+        "str/power_1_loop",
+        "str/power_1_end"
+      ],
+      "params": {
+        "damage": 4,
+        "speed": 16,
+        "range": 10,
+        "color": "#a2d2ff",
+        "shape": "orb",
+        "size": 0.45,
+        "knockback": 0,
+        "effect": {
+          "freeze": 2.2
+        },
+        "castTime": 0.5,
+        "cooldown": 9
+      }
+    },
+    "mantener Y": {
+      "ability": "portal",
+      "name": "Portal",
+      "desc": "Mantén Y: abre un portal a un punto al azar del mapa.",
+      "anim": "str/power_10",
+      "params": {
+        "duration": 5,
+        "radius": 1.1,
+        "minDist": 8,
+        "castTime": 1.2,
+        "cooldown": 10
+      }
+    },
+    "A+mantener A": {
+      "ability": "flight",
+      "name": "Volar",
+      "desc": "A y mantén A: vuela mientras lo mantengas.",
+      "anim": "str/fly_idle",
+      "params": {
+        "whileHeld": "A",
+        "duration": 9999,
+        "height": 2.6,
+        "speedMul": 1.2,
+        "cooldown": 0.5
+      }
+    }
+  },
+  "modelo": {
+    "archivo": "/assets/characters/strange/strange.glb",
+    "animaciones": {
+      "idle": "str_idle",
+      "run": "str_run",
+      "walk": "str_walk",
+      "jump": "str_jump_start",
+      "guard": "str_blocking",
+      "guardHit": "str_pain_blocking",
+      "charge": "str_attack_knockback1",
+      "hurt": "str_power_4",
+      "spun": "str_victim2",
+      "tied": "str_victim2",
+      "held": "str_victim2",
+      "down": "str_zone_strange1_zone3",
+      "ko": "str_zone_strange1_zone3",
+      "fly": "str_fly_idle",
+      "flyMove": "str_fly_fast",
+      "select": "str_menu_idle",
+      "ready": "str_menu_action",
+      "start": "str_menu_goodbye",
+      "esperaAzar": [
+        "str_zone_strange1_zone3",
+        "str_zone_strange1_zone4"
+      ]
+    }
+  },
+  "icono": "/assets/icons/strange.png",
+  "sonidos": {
+    "esfuerzo": [
+      "effort_01.mp3",
+      "effort_02.mp3",
+      "effort_03.mp3"
+    ],
+    "dano": [
+      "hurt_01.mp3",
+      "hurt_02.mp3"
+    ],
+    "muerte": [
+      "death_01.mp3"
+    ],
+    "habilidad": [
+      "special_01.mp3",
+      "special_02.mp3"
+    ],
+    "final": [
+      "final_01.mp3"
+    ],
+    "rugido": [
+      "roar_01.mp3"
+    ]
+  },
+  "voz": "Grave, serena y teatral."
+}

@@ -77,6 +77,13 @@ const b64 = await p.evaluate(async (spec) => {
       up.remove(d);
       for (const m of meshes) m.skeleton.bones = m.skeleton.bones.map((b) => (b === d ? up : b));
     }
+    // Huesos de la piel que quedaron fuera del árbol (repetidos en otra rama): se cambian por el del mismo nombre que sí está.
+    const inTree = new Map(); root.traverse((o) => { if (o.isBone && !inTree.has(o.name)) inTree.set(o.name, o); });
+    for (const m of meshes) m.skeleton.bones = m.skeleton.bones.map((b) => {
+      let a = b; while (a && a !== root) a = a.parent;
+      if (a === root) return b;
+      const r = inTree.get(b.name); console.log('hueso fuera del árbol:', b.name, r ? '-> reemplazado' : '-> sin reemplazo'); return r || b;
+    });
     const byOrig = {}; root.traverse((o) => { if (o.isBone && /^Bip0+1_/.test(o.name) && !byOrig[o.name]) byOrig[o.name] = o; });
     const pre = Object.keys(byOrig)[0]?.match(/^Bip0+1_/)?.[0] || 'Bip001_';   // Bip001_ (Abominación) o Bip01_
     for (const [k, v] of Object.entries(BIP)) if (byOrig[pre + k]) { byOrig[pre + k].userData.orig = pre + k; byOrig[pre + k].name = 'mixamorig' + v; }
@@ -188,6 +195,21 @@ const b64 = await p.evaluate(async (spec) => {
     if (spec.bones === 'bip') prepareBip(root, meshes);
     root.traverse((o) => { if (o.isBone && /Hips$/.test(o.name) && !hips) hips = o; });
     for (const m of meshes) m.skeleton.pose();
+    root.updateMatrixWorld(true);
+    // Huesos de la piel fuera de la rama de la cadera (p. ej. Bip01 suelto de Strange): se cuelgan de la cadera para que se exporten.
+    // Si es un ancestro de la cadera (Bip01, que se mueve con ella), se usa la cadera en su lugar.
+    for (const m of meshes) {
+      let changed = false;
+      const out = m.skeleton.bones.map((b) => {
+        let a = b; while (a && a !== hips) a = a.parent;
+        if (a) return b;
+        let up = hips.parent; while (up && up !== b) up = up.parent;
+        changed = true;
+        if (up === b) { console.log('hueso fuera de la cadera:', b.name, '-> se usa la cadera'); return hips; }
+        console.log('hueso fuera de la cadera:', b.name, '-> cuelga de la cadera'); hips.attach(b); return b;
+      });
+      if (changed) m.skeleton = new THREE.Skeleton(out);
+    }
     root.updateMatrixWorld(true);
     scene = new THREE.Group(); scene.name = spec.name;
     const hw = hips.matrixWorld.clone();
