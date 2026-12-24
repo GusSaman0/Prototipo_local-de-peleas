@@ -81,6 +81,9 @@ function loadGlb(url) {
   }
   return glbCache.get(url);
 }
+// Escena GLB compartida (piezas de calle): quien la use clona o reutiliza geometrías y materiales.
+export const glbScene = (url) => loadGlb(url);
+
 export async function glbModel(type) {
   const src = await loadGlb(type.modelo.archivo);
   const group = src.clone(true);   // comparte geometrías y materiales
@@ -90,6 +93,7 @@ export async function glbModel(type) {
   const bb = new THREE.Box3().setFromObject(stages[0] || group);
   const hgt = bb.max.y - bb.min.y;
   if (type.h && hgt > 0 && Math.abs(hgt - type.h) > 0.02) group.scale.setScalar(type.h / hgt);
+  if (type.modelo.giro) group.rotation.y = type.modelo.giro * Math.PI / 180;   // carros a lo largo de x
   return { group, stages: stages.filter(Boolean) };
 }
 

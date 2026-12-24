@@ -4,65 +4,297 @@
   "width": 40,
   "depth": 28,
   "spawns": [
-    [-14, -6.5],
-    [14, 8],
-    [-14, 4],
-    [14, -8],
-    [0, -10],
-    [0, 10],
-    [-8, 0],
-    [8, 0],
-    [-17, 0],
-    [17, 0],
-    [-6, -11],
-    [6, 11]
+    [
+      -14,
+      -6.5
+    ],
+    [
+      14,
+      8
+    ],
+    [
+      -14,
+      4
+    ],
+    [
+      14,
+      -8
+    ],
+    [
+      0,
+      -10
+    ],
+    [
+      0,
+      10
+    ],
+    [
+      -8,
+      0
+    ],
+    [
+      8,
+      0
+    ],
+    [
+      -17,
+      0
+    ],
+    [
+      17,
+      0
+    ],
+    [
+      -6,
+      -11
+    ],
+    [
+      6,
+      11
+    ]
   ],
   "objects": [
-    { "type": "pilar", "x": -9, "z": -5 },
-    { "type": "pilar", "x": 9, "z": 5 },
-    { "type": "caja", "x": -4, "z": 6 },
-    { "type": "caja", "x": -2.6, "z": 6 },
-    { "type": "caja", "x": 5, "z": -6 },
-    { "type": "caja", "x": 13, "z": -2 },
-    { "type": "barril", "x": -12, "z": 3 },
-    { "type": "barril", "x": 3, "z": 1.5 },
-    { "type": "piedra", "x": -6, "z": -1 },
-    { "type": "piedra", "x": 6, "z": -1.5 },
-    { "type": "piedra", "x": 0, "z": 8 },
-    { "type": "botiquin", "x": -9, "z": -12 },
-    { "type": "botiquin", "x": 16, "z": 11 },
-    { "type": "terminal", "x": -2, "z": -12.4, "target": "puerta-norte" },
-    { "type": "compuerta", "x": 4, "z": -9, "tag": "puerta-norte" },
-    { "type": "poste", "x": -4, "z": -3 },
-    { "type": "poste", "x": 4, "z": 3 },
-    { "type": "poste", "x": 15, "z": -8 },
-    { "type": "poste", "x": -10, "z": 11 },
-    { "type": "placa", "x": 10, "z": -11, "target": "puerta-este" },
-    { "type": "compuerta", "x": 16, "z": -3, "tag": "puerta-este" },
-    { "type": "edificio-03", "x": -14.5, "z": -11.0 },
-    { "type": "edificio-09", "x": 12.5, "z": 11.9 },
-    { "type": "edificio-01", "x": -15, "z": 8.5 },
-    { "type": "telefono", "x": -6.5, "z": -4 },
-    { "type": "refresquera", "x": 6, "z": 4 },
-    { "type": "bote", "x": 3.8, "z": -4 },
-    { "type": "bote", "x": -3.8, "z": 4.2 },
-    { "type": "buzon", "x": 8.5, "z": -3.4 },
-    { "type": "parquimetro", "x": -8, "z": 3.2 },
-    { "type": "parquimetro", "x": 8, "z": -3.2 },
-    { "type": "barrera", "x": 11, "z": -3.5 }
+    {
+      "type": "pilar",
+      "x": -9,
+      "z": -5
+    },
+    {
+      "type": "pilar",
+      "x": 9,
+      "z": 5
+    },
+    {
+      "type": "caja",
+      "x": -4,
+      "z": 6
+    },
+    {
+      "type": "caja",
+      "x": -2.6,
+      "z": 6
+    },
+    {
+      "type": "caja",
+      "x": 5,
+      "z": -6
+    },
+    {
+      "type": "caja",
+      "x": 13,
+      "z": -2
+    },
+    {
+      "type": "barril",
+      "x": -12,
+      "z": 3
+    },
+    {
+      "type": "barril",
+      "x": 3,
+      "z": 1.5
+    },
+    {
+      "type": "piedra",
+      "x": -6,
+      "z": -1
+    },
+    {
+      "type": "piedra",
+      "x": 6,
+      "z": -1.5
+    },
+    {
+      "type": "piedra",
+      "x": 0,
+      "z": 8
+    },
+    {
+      "type": "botiquin",
+      "x": -9,
+      "z": -12
+    },
+    {
+      "type": "botiquin",
+      "x": 16,
+      "z": 11
+    },
+    {
+      "type": "terminal",
+      "x": -2,
+      "z": -12.4,
+      "target": "puerta-norte"
+    },
+    {
+      "type": "compuerta",
+      "x": 4,
+      "z": -9,
+      "tag": "puerta-norte"
+    },
+    {
+      "type": "poste",
+      "x": -4,
+      "z": -3
+    },
+    {
+      "type": "poste",
+      "x": 4,
+      "z": 3
+    },
+    {
+      "type": "poste",
+      "x": 15,
+      "z": -8
+    },
+    {
+      "type": "poste",
+      "x": -10,
+      "z": 11
+    },
+    {
+      "type": "placa",
+      "x": 10,
+      "z": -11,
+      "target": "puerta-este"
+    },
+    {
+      "type": "compuerta",
+      "x": 16,
+      "z": -3,
+      "tag": "puerta-este"
+    },
+    {
+      "type": "edificio-03",
+      "x": -14.5,
+      "z": -11.0
+    },
+    {
+      "type": "edificio-09",
+      "x": 12.5,
+      "z": 11.9
+    },
+    {
+      "type": "edificio-01",
+      "x": -15,
+      "z": 8.5
+    },
+    {
+      "type": "telefono",
+      "x": -6.5,
+      "z": -4
+    },
+    {
+      "type": "refresquera",
+      "x": 6,
+      "z": 4
+    },
+    {
+      "type": "bote",
+      "x": 3.8,
+      "z": -4
+    },
+    {
+      "type": "bote",
+      "x": -3.8,
+      "z": 4.2
+    },
+    {
+      "type": "buzon",
+      "x": 8.5,
+      "z": -3.4
+    },
+    {
+      "type": "parquimetro",
+      "x": -8,
+      "z": 3.2
+    },
+    {
+      "type": "parquimetro",
+      "x": 8,
+      "z": -3.2
+    },
+    {
+      "type": "barrera",
+      "x": 11,
+      "z": -3.5
+    },
+    {
+      "type": "carro-4-x",
+      "x": -15,
+      "z": -1.6
+    },
+    {
+      "type": "carro-3-x",
+      "x": 14,
+      "z": 1.6
+    },
+    {
+      "type": "carro-1",
+      "x": 1.6,
+      "z": 10
+    }
   ],
   "suelo": {
     "base": "tierra",
     "metros": 4,
     "zonas": [
-      { "tipo": "carretera", "x": 0, "z": 0, "w": 40, "d": 5 },
-      { "tipo": "carretera", "x": 0, "z": 0, "w": 5, "d": 28 },
-      { "tipo": "cemento", "x": -14, "z": -11.5, "w": 9, "d": 5 },
-      { "tipo": "cemento", "x": 12, "z": 12, "w": 9, "d": 4 },
-      { "tipo": "cemento", "x": -15, "z": 8, "w": 9, "d": 5 },
-      { "tipo": "cemento", "x": -9, "z": -5, "w": 4.5, "d": 4.5 },
-      { "tipo": "cemento", "x": 9, "z": 5, "w": 4.5, "d": 4.5 },
-      { "tipo": "cemento", "x": 12, "z": -8, "w": 10, "d": 9 }
+      {
+        "tipo": "carretera",
+        "x": 0,
+        "z": 0,
+        "w": 40,
+        "d": 5
+      },
+      {
+        "tipo": "carretera",
+        "x": 0,
+        "z": 0,
+        "w": 5,
+        "d": 28
+      },
+      {
+        "tipo": "cemento",
+        "x": -14,
+        "z": -11.5,
+        "w": 9,
+        "d": 5
+      },
+      {
+        "tipo": "cemento",
+        "x": 12,
+        "z": 12,
+        "w": 9,
+        "d": 4
+      },
+      {
+        "tipo": "cemento",
+        "x": -15,
+        "z": 8,
+        "w": 9,
+        "d": 5
+      },
+      {
+        "tipo": "cemento",
+        "x": -9,
+        "z": -5,
+        "w": 4.5,
+        "d": 4.5
+      },
+      {
+        "tipo": "cemento",
+        "x": 9,
+        "z": 5,
+        "w": 4.5,
+        "d": 4.5
+      },
+      {
+        "tipo": "cemento",
+        "x": 12,
+        "z": -8,
+        "w": 10,
+        "d": 9
+      }
     ]
-  }
+  },
+  "notas": ""
 }

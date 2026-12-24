@@ -4,10 +4,11 @@ import { createCharacterModel, poseCharacter, createObjectModel, disposeModel, o
 import { updateSeeThrough, seeThroughObject } from '/common/seethrough.js';
 import { loadRig } from '/common/rigged.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Nameplates } from './nameplates.js';
 import { FollowCamera } from './camera.js';
 import { Effects } from './effects.js';
-import { groundMaterial, tiledBoxGeometry, tiledMaterial, glbModel } from '/common/models.js';
+import { groundMaterial, tiledBoxGeometry, tiledMaterial, glbModel, glbScene } from '/common/models.js';
 
 // Retraso de interpolación ADAPTATIVO: parte de ~2 estados (70 ms) y crece si los estados llegan con jitter
 // (WiFi saturado o en ahorro de energía), para que la imagen no se congele y brinque. Baja solo si la red mejora.
@@ -108,10 +109,73 @@ export class Renderer {
     this.scene.add(g);
     this.mapGroup = g;
     this.active = true;
+    if (map.suelo && map.suelo.calles !== false) this.buildRoads(map);
+  }
+
+  // Calles con los módulos del paquete de Pablo sobre las zonas "carretera": cruces donde se juntan dos calles
+  // y rectas en medio (con paso peatonal junto a cada cruce). Planas, encima de la textura, sin colisión.
+  async buildRoads(map) {
+    const roads = map.suelo.zonas.filter((z) => z.tipo === 'carretera');
+    if (!roads.length) return;
+    let src; try { src = await glbScene('/assets/objects/calle/calles.glb'); } catch { return; }
+    if (this.map !== map) return;
+    const piece = {}; src.traverse((o) => { if (o.isMesh) piece[o.name] = o; });
+    if (!piece.recta || !piece.cruce) return;
+    const g = new THREE.Group(); g.name = 'calles';
+    const mat = piece.recta.material.clone(); Object.assign(mat, { polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -12 });
+    // pieza (1 de ancho en x, "largo" en z) -> rectángulo (cx, cz) de ancho W y largo L; horiz = la calle va a lo largo de x
+    const put = (name, cx, cz, W, L, horiz, flip) => {
+      const m = new THREE.Mesh(piece[name].geometry, mat);
+      const len = name === 'recta' || name === 'paso' ? 1.5 : 1;
+      m.scale.set(W, 1, L / len);
+      m.rotation.y = (horiz ? Math.PI / 2 : 0) + (flip ? Math.PI : 0);
+      m.position.set(cx, 0.006, cz);
+      m.updateMatrix(); parts.push(m.geometry.clone().applyMatrix4(m.matrix));
+    };
+    const parts = [];
+    const hw = map.width / 2, hd = map.depth / 2;
+    for (const r of roads) {
+      const horiz = r.w >= r.d, W = Math.min(horiz ? r.d : r.w, horiz ? map.depth : map.width);
+      const c0 = horiz ? r.x : r.z, along = horiz ? r.w : r.d, lim = horiz ? hw : hd;
+      const a0 = Math.max(-lim, c0 - along / 2), a1 = Math.min(lim, c0 + along / 2);
+      // Cruces con las calles perpendiculares.
+      const cross = roads.filter((o) => o !== r && (o.w >= o.d) !== horiz).map((o) => {
+        const oc = horiz ? o.x : o.z, ow = horiz ? o.w : o.d, oa = horiz ? o.z : o.x, ol = horiz ? o.d : o.w;
+        const me = horiz ? r.z : r.x;
+        return Math.abs(oa - me) <= ol / 2 && oc >= a0 && oc <= a1 ? { c: oc, half: ow / 2 } : null;
+      }).filter(Boolean).sort((p, q) => p.c - q.c);
+      const me = horiz ? r.z : r.x;
+      if (horiz) for (const c of cross) put('cruce', c.c, me, W, c.half * 2, true);   // cada cruce una vez (desde la horizontal)
+      // Tramos entre cruces.
+      let s = a0;
+      const cuts = [...cross.map((c) => [c.c - c.half, c.c + c.half]), [a1, a1]];
+      for (const [e, next] of cuts) {
+        const len = e - s;
+        if (len > 0.3) {
+          const n = Math.max(1, Math.round(len / (1.5 * W))), seg = len / n;
+          for (let i = 0; i < n; i++) {
+            const mid = s + seg * (i + 0.5);
+            const nearEnd = i === n - 1 && e < a1, nearStart = i === 0 && s > a0;
+            const name = (nearEnd || nearStart) && piece.paso ? 'paso' : 'recta';
+            // El paso peatonal del módulo está en su extremo -z: se gira para que quede junto al cruce.
+            const flip = horiz ? nearStart : nearEnd;
+            put(name, horiz ? mid : me, horiz ? me : mid, W, seg, horiz, flip);
+          }
+        }
+        s = next;
+      }
+    }
+    // Todo en una sola malla: una llamada de dibujo para todas las calles.
+    const merged = mergeGeometries(parts.map((q) => { for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(k)) q.deleteAttribute(k); return q; }));
+    parts.forEach((q) => q.dispose());
+    if (merged) g.add(new THREE.Mesh(merged, mat));
+    this.scene.add(g);
+    this.roadGroup = g;
   }
 
   clearMatch() {
     if (this.mapGroup) { this.scene.remove(this.mapGroup); disposeModel({ group: this.mapGroup }); this.mapGroup = null; }
+    if (this.roadGroup) { this.scene.remove(this.roadGroup); this.roadGroup.children[0]?.geometry.dispose(); this.roadGroup = null; }
     for (const m of this.models.values()) { this.scene.remove(m.group); disposeModel(m); }
     for (const m of this.objModels.values()) { this.scene.remove(m.group); disposeModel(m); }
     this.models.clear();

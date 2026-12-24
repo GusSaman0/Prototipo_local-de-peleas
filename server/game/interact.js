@@ -68,7 +68,7 @@ export function interact(sim, b) {
     else if (t.terminal && can.has('terminal')) prio = 5;
     else if (t.gate && can.has('fuerzaBruta')) prio = 5;
     else if (t.size === 'medium' && t.reactsToAbilities && can.has('overload')) prio = 4;
-    else if (t.grab && can.has('grab')) prio = 3;
+    else if (t.grab && can.has('grab') && (!t.soloFuertes || b.ch.stats.fuerza >= (cfg.fuerzaPesado ?? 9))) prio = 3;
     else if ((t.size === 'medium' || t.size === 'large') && !t.gate && !t.plate && can.has('climb') && t.h <= 5) prio = 2;
     if (!prio) continue;
     const score = prio * 10 - d;
@@ -87,7 +87,7 @@ export function interact(sim, b) {
     else if (best.prio === 5 && t.gate) { o.open = !o.open; o.forcedUntil = sim.time + (b.ch.interactParams.forceTime ?? 10); sim.emit({ kind: 'force', uid: o.uid, by: b.id }); }   // compuerta a la fuerza
     else if (best.prio === 5) { toggleGates(sim, o.target); sim.emit({ kind: 'terminal', uid: o.uid, by: b.id }); }
     else if (best.prio === 4) overload(sim, b, o);
-    else if (best.prio === 3) carry(b, o, b.ch.interactParams.levantaPesado || stat(sim, b, 'pushPower') >= t.weight ? 'carry' : 'drag');
+    else if (best.prio === 3) carry(b, o, t.soloFuertes || b.ch.interactParams.levantaPesado || stat(sim, b, 'pushPower') >= t.weight ? 'carry' : 'drag');
     else if (best.prio === 2) climb(sim, b, o);
     return true;
   }

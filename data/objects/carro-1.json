@@ -1,0 +1,25 @@
+{
+  "id": "carro-1",
+  "name": "Sedán",
+  "shape": "box",
+  "color": "#8d99ae",
+  "reactsToAbilities": true,
+  "size": "large",
+  "weight": 300,
+  "hp": 110,
+  "movable": true,
+  "grab": true,
+  "soloFuertes": true,
+  "throwDamage": 30,
+  "cover": true,
+  "respawn": 45,
+  "dims": [
+    1.55,
+    1.47,
+    3.6
+  ],
+  "modelo": {
+    "archivo": "calle/carro-1.glb",
+    "etapas": 3
+  }
+}

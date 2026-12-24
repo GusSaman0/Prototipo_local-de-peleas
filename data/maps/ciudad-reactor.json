@@ -5,98 +5,469 @@
   "width": 52,
   "depth": 32,
   "spawns": [
-    [6.5, 0.0],
-    [5.6, 2.2],
-    [3.3, 3.9],
-    [0.0, 4.5],
-    [-3.2, 3.9],
-    [-5.6, 2.2],
-    [-6.5, 0.0],
-    [-5.6, -2.2],
-    [-3.3, -3.9],
-    [-0.0, -4.5],
-    [3.3, -3.9],
-    [5.6, -2.3]
+    [
+      6.5,
+      0.0
+    ],
+    [
+      5.6,
+      2.2
+    ],
+    [
+      3.3,
+      3.9
+    ],
+    [
+      0.0,
+      4.5
+    ],
+    [
+      -3.2,
+      3.9
+    ],
+    [
+      -5.6,
+      2.2
+    ],
+    [
+      -6.5,
+      0.0
+    ],
+    [
+      -5.6,
+      -2.2
+    ],
+    [
+      -3.3,
+      -3.9
+    ],
+    [
+      -0.0,
+      -4.5
+    ],
+    [
+      3.3,
+      -3.9
+    ],
+    [
+      5.6,
+      -2.3
+    ]
   ],
   "npcSpawns": [
-    [-11, -15.5],
-    [24, -14],
-    [-11, 15.5],
-    [24, 14],
-    [0, -15],
-    [4.8, 15.3],
-    [-25, -7],
-    [25, 7]
+    [
+      -11,
+      -15.5
+    ],
+    [
+      24,
+      -14
+    ],
+    [
+      -11,
+      15.5
+    ],
+    [
+      24,
+      14
+    ],
+    [
+      0,
+      -15
+    ],
+    [
+      4.8,
+      15.3
+    ],
+    [
+      -25,
+      -7
+    ],
+    [
+      25,
+      7
+    ]
   ],
-  "bossSpawn": [0, -9],
+  "bossSpawn": [
+    0,
+    -9
+  ],
   "objects": [
-    { "type": "reactor", "x": 0, "z": 0 },
-    { "type": "piedra", "x": -4.5, "z": -3 },
-    { "type": "piedra", "x": 4.5, "z": 3 },
-    { "type": "piedra", "x": -4.5, "z": 3 },
-    { "type": "piedra", "x": 4.5, "z": -3 },
-    { "type": "barril", "x": -3, "z": 0.2 },
-    { "type": "barril", "x": 3, "z": -0.2 },
-    { "type": "pilar", "x": -23, "z": -5 },
-    { "type": "pilar", "x": -23, "z": 5 },
-    { "type": "barril", "x": -17, "z": -1 },
-    { "type": "barril", "x": -16, "z": -0.2 },
-    { "type": "barril", "x": -17.4, "z": 0.6 },
-    { "type": "barril", "x": -21, "z": 1.5 },
-    { "type": "barril", "x": -20, "z": 2.3 },
-    { "type": "caja", "x": -15, "z": 8 },
-    { "type": "caja", "x": -13.8, "z": 8 },
-    { "type": "caja", "x": -15, "z": 9.2 },
-    { "type": "poste", "x": 16, "z": -10 },
-    { "type": "poste", "x": 23, "z": -3.5 },
-    { "type": "poste", "x": 23, "z": 3.5 },
-    { "type": "poste", "x": 16, "z": 10 },
-    { "type": "terminal", "x": 14.2, "z": -13.2, "target": "puerta-tec" },
-    { "type": "compuerta", "x": 19.5, "z": -6.5, "tag": "puerta-tec" },
-    { "type": "placa", "x": 14.5, "z": 12.5, "target": "puerta-tec2" },
-    { "type": "compuerta", "x": 19.5, "z": 6.5, "tag": "puerta-tec2" },
-    { "type": "caja", "x": 20, "z": 0 },
-    { "type": "caja", "x": 21.2, "z": 0 },
-    { "type": "caja", "x": -7, "z": 11 },
-    { "type": "caja", "x": -5.8, "z": 11 },
-    { "type": "caja", "x": -7, "z": 12.2 },
-    { "type": "caja", "x": -5.8, "z": 12.2 },
-    { "type": "barril", "x": 6, "z": 11 },
-    { "type": "barril", "x": 7.2, "z": 11.6 },
-    { "type": "barril", "x": 6.4, "z": 12.6 },
-    { "type": "botiquin", "x": -11, "z": -13.5 },
-    { "type": "botiquin", "x": 11, "z": 13.5 },
-    { "type": "botiquin", "x": -25, "z": 0 },
-    { "type": "botiquin", "x": 25, "z": 13.5 },
-    { "type": "edificio-07", "x": -5.3, "z": -12.9 },
-    { "type": "edificio-05", "x": 5.6, "z": -13 },
-    { "type": "edificio-04", "x": -19.5, "z": -12.4 },
-    { "type": "edificio-10", "x": -20, "z": 12.9 },
-    { "type": "edificio-06", "x": -16.5, "z": -3.6 },
-    { "type": "edificio-08", "x": 0, "z": 13.5 },
-    { "type": "telefono", "x": -8.6, "z": -9.3 },
-    { "type": "refresquera", "x": 8.8, "z": -9.6 },
-    { "type": "buzon", "x": -3.5, "z": -9.4 },
-    { "type": "parquimetro", "x": -6, "z": -5 },
-    { "type": "parquimetro", "x": 6, "z": 5 },
-    { "type": "bote", "x": -9, "z": 4.8 },
-    { "type": "bote", "x": 9, "z": -4.8 },
-    { "type": "bote", "x": -3, "z": 9.4 },
-    { "type": "barrera", "x": -17, "z": 7 },
-    { "type": "barrera", "x": -17, "z": -7.2 }
+    {
+      "type": "reactor",
+      "x": 0,
+      "z": 0
+    },
+    {
+      "type": "piedra",
+      "x": -4.5,
+      "z": -3
+    },
+    {
+      "type": "piedra",
+      "x": 4.5,
+      "z": 3
+    },
+    {
+      "type": "piedra",
+      "x": -4.5,
+      "z": 3
+    },
+    {
+      "type": "piedra",
+      "x": 4.5,
+      "z": -3
+    },
+    {
+      "type": "barril",
+      "x": -3,
+      "z": 0.2
+    },
+    {
+      "type": "barril",
+      "x": 3,
+      "z": -0.2
+    },
+    {
+      "type": "pilar",
+      "x": -23,
+      "z": -5
+    },
+    {
+      "type": "pilar",
+      "x": -23,
+      "z": 5
+    },
+    {
+      "type": "barril",
+      "x": -17,
+      "z": -1
+    },
+    {
+      "type": "barril",
+      "x": -16,
+      "z": -0.2
+    },
+    {
+      "type": "barril",
+      "x": -17.4,
+      "z": 0.6
+    },
+    {
+      "type": "barril",
+      "x": -21,
+      "z": 1.5
+    },
+    {
+      "type": "barril",
+      "x": -20,
+      "z": 2.3
+    },
+    {
+      "type": "caja",
+      "x": -15,
+      "z": 8
+    },
+    {
+      "type": "caja",
+      "x": -13.8,
+      "z": 8
+    },
+    {
+      "type": "caja",
+      "x": -15,
+      "z": 9.2
+    },
+    {
+      "type": "poste",
+      "x": 16,
+      "z": -10
+    },
+    {
+      "type": "poste",
+      "x": 23,
+      "z": -3.5
+    },
+    {
+      "type": "poste",
+      "x": 23,
+      "z": 3.5
+    },
+    {
+      "type": "poste",
+      "x": 16,
+      "z": 10
+    },
+    {
+      "type": "terminal",
+      "x": 14.2,
+      "z": -13.2,
+      "target": "puerta-tec"
+    },
+    {
+      "type": "compuerta",
+      "x": 19.5,
+      "z": -6.5,
+      "tag": "puerta-tec"
+    },
+    {
+      "type": "placa",
+      "x": 14.5,
+      "z": 12.5,
+      "target": "puerta-tec2"
+    },
+    {
+      "type": "compuerta",
+      "x": 19.5,
+      "z": 6.5,
+      "tag": "puerta-tec2"
+    },
+    {
+      "type": "caja",
+      "x": 20,
+      "z": 0
+    },
+    {
+      "type": "caja",
+      "x": 21.2,
+      "z": 0
+    },
+    {
+      "type": "caja",
+      "x": -7,
+      "z": 11
+    },
+    {
+      "type": "caja",
+      "x": -5.8,
+      "z": 11
+    },
+    {
+      "type": "caja",
+      "x": -7,
+      "z": 12.2
+    },
+    {
+      "type": "caja",
+      "x": -5.8,
+      "z": 12.2
+    },
+    {
+      "type": "barril",
+      "x": 6,
+      "z": 11
+    },
+    {
+      "type": "barril",
+      "x": 7.2,
+      "z": 11.6
+    },
+    {
+      "type": "barril",
+      "x": 6.4,
+      "z": 12.6
+    },
+    {
+      "type": "botiquin",
+      "x": -11,
+      "z": -13.5
+    },
+    {
+      "type": "botiquin",
+      "x": 11,
+      "z": 13.5
+    },
+    {
+      "type": "botiquin",
+      "x": -25,
+      "z": 0
+    },
+    {
+      "type": "botiquin",
+      "x": 25,
+      "z": 13.5
+    },
+    {
+      "type": "edificio-07",
+      "x": -5.3,
+      "z": -12.9
+    },
+    {
+      "type": "edificio-05",
+      "x": 5.6,
+      "z": -13
+    },
+    {
+      "type": "edificio-04",
+      "x": -19.5,
+      "z": -12.4
+    },
+    {
+      "type": "edificio-10",
+      "x": -20,
+      "z": 12.9
+    },
+    {
+      "type": "edificio-06",
+      "x": -16.5,
+      "z": -3.6
+    },
+    {
+      "type": "edificio-08",
+      "x": 0,
+      "z": 13.5
+    },
+    {
+      "type": "telefono",
+      "x": -8.6,
+      "z": -9.3
+    },
+    {
+      "type": "refresquera",
+      "x": 8.8,
+      "z": -9.6
+    },
+    {
+      "type": "buzon",
+      "x": -3.5,
+      "z": -9.4
+    },
+    {
+      "type": "parquimetro",
+      "x": -6,
+      "z": -5
+    },
+    {
+      "type": "parquimetro",
+      "x": 6,
+      "z": 5
+    },
+    {
+      "type": "bote",
+      "x": -9,
+      "z": 4.8
+    },
+    {
+      "type": "bote",
+      "x": 9,
+      "z": -4.8
+    },
+    {
+      "type": "bote",
+      "x": -3,
+      "z": 9.4
+    },
+    {
+      "type": "barrera",
+      "x": -17,
+      "z": 7
+    },
+    {
+      "type": "barrera",
+      "x": -17,
+      "z": -7.2
+    },
+    {
+      "type": "carro-1-x",
+      "x": -5,
+      "z": -7.8
+    },
+    {
+      "type": "carro-3-x",
+      "x": 4,
+      "z": -7.8
+    },
+    {
+      "type": "carro-2-x",
+      "x": -4.5,
+      "z": 7.8
+    },
+    {
+      "type": "carro-5-x",
+      "x": -23,
+      "z": 7.8
+    },
+    {
+      "type": "carro-4",
+      "x": 11.8,
+      "z": -2
+    },
+    {
+      "type": "carro-5",
+      "x": -11.8,
+      "z": 2
+    },
+    {
+      "type": "carro-2",
+      "x": 14.5,
+      "z": -2.5
+    },
+    {
+      "type": "carro-1",
+      "x": 14.5,
+      "z": 2.5
+    }
   ],
   "suelo": {
     "base": "tierra",
     "metros": 4,
     "zonas": [
-      { "tipo": "carretera", "x": 0, "z": -7, "w": 52, "d": 3 },
-      { "tipo": "carretera", "x": 0, "z": 7, "w": 52, "d": 3 },
-      { "tipo": "carretera", "x": -11, "z": 0, "w": 3, "d": 32 },
-      { "tipo": "carretera", "x": 11, "z": 0, "w": 3, "d": 32 },
-      { "tipo": "cemento", "x": 0, "z": 0, "w": 19, "d": 11 },
-      { "tipo": "cemento", "x": 19.5, "z": 0, "w": 13, "d": 32 },
-      { "tipo": "cemento", "x": -6, "z": -12.5, "w": 9, "d": 5 },
-      { "tipo": "cemento", "x": 6, "z": -12.5, "w": 9, "d": 5 }
+      {
+        "tipo": "carretera",
+        "x": 0,
+        "z": -7,
+        "w": 52,
+        "d": 3
+      },
+      {
+        "tipo": "carretera",
+        "x": 0,
+        "z": 7,
+        "w": 52,
+        "d": 3
+      },
+      {
+        "tipo": "carretera",
+        "x": -11,
+        "z": 0,
+        "w": 3,
+        "d": 32
+      },
+      {
+        "tipo": "carretera",
+        "x": 11,
+        "z": 0,
+        "w": 3,
+        "d": 32
+      },
+      {
+        "tipo": "cemento",
+        "x": 0,
+        "z": 0,
+        "w": 19,
+        "d": 11
+      },
+      {
+        "tipo": "cemento",
+        "x": 19.5,
+        "z": 0,
+        "w": 13,
+        "d": 32
+      },
+      {
+        "tipo": "cemento",
+        "x": -6,
+        "z": -12.5,
+        "w": 9,
+        "d": 5
+      },
+      {
+        "tipo": "cemento",
+        "x": 6,
+        "z": -12.5,
+        "w": 9,
+        "d": 5
+      }
     ]
   }
 }

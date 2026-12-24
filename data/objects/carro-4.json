@@ -1,0 +1,25 @@
+{
+  "id": "carro-4",
+  "name": "Deportivo",
+  "shape": "box",
+  "color": "#e9c46a",
+  "reactsToAbilities": true,
+  "size": "large",
+  "weight": 300,
+  "hp": 110,
+  "movable": true,
+  "grab": true,
+  "soloFuertes": true,
+  "throwDamage": 30,
+  "cover": true,
+  "respawn": 45,
+  "dims": [
+    1.53,
+    1.05,
+    3.6
+  ],
+  "modelo": {
+    "archivo": "calle/carro-4.glb",
+    "etapas": 3
+  }
+}

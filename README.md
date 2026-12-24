@@ -211,6 +211,11 @@ Modo coliseo, mapas elaborados, voces y efectos de audio, animaciones propias de
 - **Zona translúcida**: cuando un personaje queda detrás de un objeto alto, solo el círculo del objeto que lo tapa se aclara con un tramado (shader en `public/common/seethrough.js`, hasta 12 personajes, sin ordenar transparencias). Lo demás del objeto se ve normal.
 - Los modelos de objetos se precargan y compilan en el lobby (`objectModels` del WELCOME), igual que los personajes.
 
+## Calles y carros
+- El piso de las zonas `carretera` se arma con módulos de calle (recta, cruce, paso peatonal junto a cada cruce), planos y sin escalones; todo va en una sola malla. `"suelo": { "calles": false }` vuelve al piso simple.
+- 5 carros (`carro-1` a `carro-5`; `-x` = girado 90°). Son cobertura, se destruyen en 3 etapas (entero, abollado y oscuro, quemado sin llantas) y reaparecen a los 45 s. Solo los personajes con fuerza ≥ 9 (Hulk, Venom) los levantan (Y) y los lanzan (B); `config.interact.fuerzaPesado`.
+- Regenerar: `node tools/assets/cars.mjs` (lee `assets-src/modelos/carros/`) y `CHROME=/usr/bin/google-chrome node tools/assets/roads.mjs "<fbx>" <png>`. Ninguno de los dos paquetes trae licencia: confirmarla antes de publicar.
+
 ## Wolverine
 
 - Modelo `public/assets/characters/wolverine/wolverine.glb` (41 animaciones con prefijo `wol_`), hecho con `node tools/rig/bake-model.mjs --out public/assets/characters/wolverine/wolverine.glb --fbx assets-src/modelos/wolverine/source/03_wolverine.fbx --bones bip --anims-self wol --rotate -90 --tex assets-src/modelos/wolverine/textures/0304_d.png`. Ficha de Pablo en `assets-src/modelos/wolverine/Wolverine.txt`.
