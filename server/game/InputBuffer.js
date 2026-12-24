@@ -22,6 +22,9 @@ export function canonicalKey(raw) {
   if (holdThen) return `hold:${holdThen[2]}+${holdThen[4]}`;
   // Controles 2 (Fase 7): "mantener B+girar" (mantener y dar vueltas a la palanca) y "A+mantener B" (secuencia que
   // termina manteniendo el último botón).
+  // "girar+B": dar vueltas a la palanca y luego apretar B (Nightcrawler).
+  const spinThen = s.match(/^(GIRAR|VUELTAS|SPIN)(\s+PALANCA)?\s*\+\s*([ABXY])$/);
+  if (spinThen) return `spin+${spinThen[3]}`;
   const spin = s.match(/^(MANTENER|HOLD)[\s:]*([ABXY])\s*\+\s*(GIRAR|VUELTAS|SPIN)/);
   if (spin) return `hold:${spin[2]}+spin`;
   const seqHold = s.match(/^([ABXY](?:\s*\+\s*[ABXY])*)\s*\+\s*(MANTENER|HOLD)[\s:]*([ABXY])$/);
@@ -31,10 +34,10 @@ export function canonicalKey(raw) {
   return parts.join('+');
 }
 
-export function isSequenceKey(key) { return !key.includes('hold:') && key.includes('+'); }
+export function isSequenceKey(key) { return !key.includes('hold:') && !key.startsWith('spin+') && key.includes('+'); }
 // Etiqueta legible: "A+hold:B" -> "A › Mantener B", "hold:B+spin" -> "Mantener B y girar palanca".
 export function keyLabel(key) {
-  return key.replace(/^([ABXY]):move$/, '$1 en movimiento').replace(/^([ABXY]):near$/, '$1 cerca de un rival').replace(/hold:([ABXY])\+spin/, 'Mantener $1 y girar palanca').replace(/hold:([ABXY])\+([ABXY])/, 'Mantener $1›$2').replace(/hold:([ABXY])/, 'Mantener $1').replace(/\+(?=[A-Z])/g, ' › ');
+  return key.replace(/^spin\+([ABXY])$/, 'Girar palanca › $1').replace(/^([ABXY]):move$/, '$1 en movimiento').replace(/^([ABXY]):near$/, '$1 cerca de un rival').replace(/hold:([ABXY])\+spin/, 'Mantener $1 y girar palanca').replace(/hold:([ABXY])\+([ABXY])/, 'Mantener $1›$2').replace(/hold:([ABXY])/, 'Mantener $1').replace(/\+(?=[A-Z])/g, ' › ');
 }
 
 export class InputBuffer {
@@ -63,10 +66,12 @@ export class InputBuffer {
       this.seqHolds = Object.keys(moves).map((k) => k.match(/^((?:[ABXY]\+)+)hold:([ABXY])$/)).filter(Boolean)
         .map((m) => ({ key: m[0], prefix: m[1].slice(0, -1).split('+'), btn: m[2] })).sort((a, b) => b.prefix.length - a.prefix.length);
       // Mantener sin más combinaciones sale en cuanto se cumple el tiempo (agarre); con combinaciones, al soltar.
-      this.holdAtThreshold = new Set([...this.holdKeys].filter((btn) => moves[`hold:${btn}`] && !Object.keys(moves).some((k) => k.startsWith(`hold:${btn}+`)) && moves[`hold:${btn}`].ability !== 'charge'));
+      this.holdAtThreshold = new Set([...this.holdKeys].filter((btn) => moves[`hold:${btn}`] && (moves[`hold:${btn}`].atHold || !Object.keys(moves).some((k) => k.startsWith(`hold:${btn}+`))) && moves[`hold:${btn}`].ability !== 'charge'));
+      this.spinThen = new Set(Object.keys(moves).filter((k) => /^spin\+[ABXY]$/.test(k)).map((k) => k[5]));
     }
     this.pending = null;          // { key, btn, t, fallback } secuencia que termina manteniendo un botón
     this.spinAcc = 0; this.spinLast = null;
+    this.free = { acc: 0, last: null, t: 0 };   // vueltas de la palanca sin botón ("girar+B")
     this.walking = false;
     this.seq = [];
     this.consumed = new Set();    // botones cuyo "soltar" ya no debe hacer nada (usados en una secuencia)
@@ -76,6 +81,7 @@ export class InputBuffer {
   // events: [{ btn, t, down }] en orden. held: { A, B, X, Y }.
   update(now, events, held, stick = null) {
     const cmds = [];
+    if (this.v2 && this.spinThen?.size) this.trackSpin(now, stick);
     this.stickMoving = !!stick && Math.hypot(stick.mx, stick.my) > 0.3;
     for (const ev of events) {
       if (ev.down) { this.onDown(ev, cmds); this.down[ev.btn] = ev.t; }
@@ -207,7 +213,22 @@ export class InputBuffer {
   }
 
   // ---------- controles 2 ----------
+  // Suma el giro de la palanca; se olvida si la palanca se suelta o pasan 1.2 s sin completar la vuelta.
+  trackSpin(now, stick) {
+    const f = this.free;
+    if (!stick || Math.hypot(stick.mx, stick.my) < 0.5) { if (now - f.t > 0.5) { f.acc = 0; f.last = null; } return; }
+    const ang = Math.atan2(stick.my, stick.mx);
+    if (f.last != null) { let d = ang - f.last; d = Math.atan2(Math.sin(d), Math.cos(d)); f.acc = f.acc && Math.sign(d) !== Math.sign(f.acc) && Math.abs(d) > 0.2 ? d : f.acc + d; }
+    f.last = ang; f.t = now;
+  }
+
   onDownV2(ev, cmds) {
+    // 0) Girar la palanca y luego el botón: sale solo si la vuelta está completa (y reciente).
+    if (this.spinThen?.has(ev.btn) && Math.abs(this.free.acc) >= (this.cfg.spinTurn ?? 1.6 * Math.PI) && ev.t - this.free.t < 0.6) {
+      cmds.push({ type: 'move', key: `spin+${ev.btn}` });
+      this.free.acc = 0; this.free.last = null; this.seq = []; this.consumed.add(ev.btn);
+      return;
+    }
     const { seqGap, maxBuffer, holdThreshold } = this.cfg;
     if (this.seq.length && ev.t - this.seq[this.seq.length - 1].t > seqGap) this.seq = [];
     this.seq.push(ev);
@@ -298,5 +319,5 @@ export class InputBuffer {
     }
   }
 
-  reset() { this.seq = []; this.consumed.clear(); this.holding = null; this.down = {}; this.pending = null; this.walking = false; }
+  reset() { this.seq = []; this.consumed.clear(); this.holding = null; this.down = {}; this.pending = null; this.walking = false; this.free = { acc: 0, last: null, t: 0 }; }
 }

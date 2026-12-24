@@ -127,3 +127,5 @@ h3 small { text-transform: none; letter-spacing: 0; }
 .cbtn.pending { opacity: .45; filter: grayscale(1); pointer-events: none; }
 .cbtn.pending small { display: block; font-size: 9px; color: var(--muted, #8b8fa8); }
 .ping { position: fixed; top: 4px; right: 8px; font: 11px monospace; opacity: 0.8; z-index: 20; pointer-events: none; }
+.pad-hint { display: none; }
+.leave-hint { max-width: 90%; margin: 4px auto 12px; font-size: 12px; line-height: 1.5; color: var(--muted); text-align: center; }

@@ -137,7 +137,7 @@ function route(room) {
   $('teamTag').style.background = team?.color || 'transparent';
   if (!room.winner) $('winOverlay').classList.remove('on');
   $('padName').textContent = me.name;
-  $('padHint').textContent = select.hint(me.characterId);
+  $('leaveHint').textContent = select.hint(me.characterId);   // las notas de habilidades solo se ven al presionar Salir
 
   // Al salir de la selección (todos listos o empieza la partida), el personaje se despide (menu_goodbye) 1.5 s.
   if (room.phase !== PHASE.LOBBY && screen === 'select' && me.ready && !room.paused) {

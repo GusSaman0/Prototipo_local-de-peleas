@@ -101,10 +101,10 @@
         "cooldown": 4
       }
     },
-    "X+A": {
+    "Y+A": {
       "ability": "shove",
       "name": "Empujón",
-      "desc": "Empuja al jugador de enfrente.",
+      "desc": "Y y luego A: empuja al jugador de enfrente.",
       "tipo": "golpe",
       "anim": "ncw/power_16",
       "params": {
@@ -173,7 +173,7 @@
     "mantener Y": {
       "ability": "grab",
       "name": "Inmovilizar",
-      "desc": "Mantén Y (quieto): se teletransporta encima del rival y lo atrapa.",
+      "desc": "Mantén Y: atrapa al rival a media distancia (se teletransporta encima y lo deja inmóvil).",
       "tipo": "golpe",
       "animSeq": [
         "ncw/telebuddy_grab",
@@ -181,18 +181,19 @@
         "ncw/telebuddy_land"
       ],
       "params": {
-        "reach": 3.5,
+        "reach": 5.5,
         "duration": 2,
         "damage": 6,
         "ticks": 2,
         "line": false,
         "cooldown": 8
-      }
+      },
+      "alMantener": true
     },
-    "X+Y+X": {
+    "girar+B": {
       "ability": "flurry",
       "name": "Giro de espadas",
-      "desc": "X, Y, X: avanza girando con las espadas.",
+      "desc": "Da vueltas a la palanca y luego aprieta B: avanza girando con las espadas.",
       "tipo": "golpe",
       "animSeq": [
         "ncw/power_4",

@@ -116,6 +116,8 @@ export function createCharacterModel(ch, playerColor = null) {
   const m = { ch, r, h, group, pivot, tilt, body, bodyMat, fist, board, cage, slowMark, ring, shieldG, hasShield, aura, cue, readyMark, kinetic, stunMark, yaw: 0, squash: 1, roll: 0, lean: 0, rig: null, ...extra, idn: null };
   // Modelo riggeado (GLB): reemplaza a la cápsula cuando termina de cargar.
   if (ch.modelo) {
+    // Mientras carga no se ve la cápsula (antes salía un cilindro de color); solo aparece si el modelo falla.
+    body.visible = visor.visible = false;
     Promise.all([loadRig(ch.modelo.archivo), ch.modelo.biblioteca ? loadRig(ch.modelo.biblioteca) : null]).then(([gltf, lib]) => {
       if (m.disposed) return;
       m.rig = new RigAnimator(gltf, ch.modelo, h, ch, lib);
@@ -124,7 +126,7 @@ export function createCharacterModel(ch, playerColor = null) {
       m.rig.material.transparent = true;
       pivot.add(m.rig.root);
       body.visible = visor.visible = false;
-    }).catch((e) => console.warn('No cargó el modelo de', ch.id, e));
+    }).catch((e) => { console.warn('No cargó el modelo de', ch.id, e); body.visible = visor.visible = true; });
   }
   return m;
 }
@@ -182,7 +184,7 @@ export function poseCharacter(m, s, time, dt = 1 / 60) {
   if (m.fist.visible) m.fist.position.set(m.r + 0.15 + atk * 0.7, s.st === 'sweep' ? 0.2 : m.h * 0.6, 0);
 
   m.board.visible = !!(fx & FX.glide);
-  m.cage.visible = !!(fx & FX.root);
+  m.cage.visible = !!(fx & FX.root) && !m.rig;   // con modelo, el atrapado hace su animación (tied) en vez del cilindro
   m.slowMark.visible = !!(fx & FX.slow);
   if (m.slowMark.visible) m.slowMark.position.y = m.h * 0.5 + Math.sin(time * 6) * 0.3;
   // Escudo del Capitán: al frente en guardia, en el brazo si lo trae, oculto si lo dejó/lanzó.
@@ -324,7 +326,7 @@ function poseRigged(m, s, time, dt, fx) {
   if (m.steelOn !== steel) { m.steelOn = steel; mat.metalness = steel ? 0.3 : 0; mat.roughness = steel ? 0.3 : 0.8; m.baseColor ??= mat.color.clone(); if (steel) mat.color.set('#dfe8f2'); else mat.color.copy(m.baseColor); mat.needsUpdate = true; }
   m.fist.visible = false;
   m.board.visible = !!(fx & FX.glide);
-  m.cage.visible = !!(fx & FX.root);
+  m.cage.visible = !!(fx & FX.root) && !m.rig;   // con modelo, el atrapado hace su animación (tied) en vez del cilindro
   m.slowMark.visible = !!(fx & FX.slow);
   if (m.slowMark.visible) m.slowMark.position.y = m.h * 0.5 + Math.sin(time * 6) * 0.3;
   m.aura.visible = !!(fx & FX.dr);
