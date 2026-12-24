@@ -30,7 +30,23 @@ export class Gamepad {
   }
 
   // La pantalla no se apaga mientras se juega (si se apaga, el navegador corta la conexión).
+  // wakeLock solo existe con https; en el WiFi local (http://IP) se usa un video mudo en bucle, que los teléfonos
+  // tratan como reproducción activa. El video arranca con el primer toque (los navegadores exigen un gesto).
   async keepAwake(on) {
+    if (!navigator.wakeLock) {
+      if (!this.video) {
+        const v = this.video = document.createElement('video');
+        v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+        v.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0.01;pointer-events:none';
+        for (const [src, type] of [['/assets/misc/despierto.webm', 'video/webm'], ['/assets/misc/despierto.mp4', 'video/mp4']]) { const so = document.createElement('source'); so.src = src; so.type = type; v.appendChild(so); }
+        document.body.appendChild(v);
+        const kick = () => { if (this.enabled && v.paused) v.play().catch(() => {}); };
+        document.addEventListener('pointerdown', kick, true);
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') kick(); });
+      }
+      if (on) this.video.play().catch(() => {}); else this.video.pause();
+      return;
+    }
     try {
       if (on && !this.wake && navigator.wakeLock) {
         this.wake = await navigator.wakeLock.request('screen');
